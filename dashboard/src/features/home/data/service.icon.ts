@@ -37,10 +37,14 @@ export enum ServiceIcon {
   TOGGL = 'toggl',
   FIZZY = 'fizzy',
   MEALIE = 'mealie',
+<<<<<<< HEAD:dashboard/src/features/home/data/service.icon.ts
   LASTFM = 'lastfm',
   YOUTUBE_MUSIC = 'youtube-music',
   METUBE = 'metube',
   POLLOS = 'pollos.png',
+=======
+  MINIFLUX = 'miniflux',
+>>>>>>> 7eae406 (init app miniflux for rss):welcome-page/src/features/home/data/service.icon.ts
 }
 
 export type ServiceIconName = (typeof ServiceIcon)[keyof typeof ServiceIcon]

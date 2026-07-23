@@ -44,7 +44,7 @@ tests/                vitest (blog/, cv/, i18n/, preview/), Playwright (e2e/), C
                       a component's own test lies beside it: src/**/<name>.test.tsx
 links/                link.insuit.cz — see below
 og/                   the Open Graph card's source
-infra/                Terraform: the Pages projects only — see DNS cutover below
+infra/                Terraform: Pages projects, some DNS records, zone settings
 ```
 
 Every colour, size, spacing and duration lives in `src/styles/tokens.css` — the
@@ -363,15 +363,14 @@ would count an in-app navigation twice.
    | Account              | Cloudflare Pages · Edit        | deploying the sites        |
    | Account              | Account Settings · Read + Edit | the Web Analytics site     |
    | Zone: insuit.cz only | Zone Settings · Edit           | email obfuscation          |
-   | Zone: insuit.cz only | DNS · Edit                     | the link.insuit.cz CNAME   |
+   | Zone: insuit.cz only | DNS · Edit                     | the records, see below     |
    | Zone: insuit.cz only | Zone WAF · Edit                | the rules on git.insuit.cz |
 
    Tick **both** Read and Edit on Account Settings. Unlike most Cloudflare
    permissions, Edit does not include Read here: Edit alone creates the site but
    every later refresh of it fails with a 403, and Read alone can't create it
-   (cloudflare/terraform-provider-cloudflare#3234). The only DNS record
-   Terraform manages is link.insuit.cz; apex and www stay manual (see the
-   cutover section).
+   (cloudflare/terraform-provider-cloudflare#3234). Apex and www
+   DNS stay manual (see the cutover section).
 
 4. Create an R2 token scoped to **Object Read & Write on `insuit-cz-tf-state`
    only** — R2 → Manage API tokens.
@@ -395,7 +394,7 @@ so neither project's credentials reach the other's state.
 ## CI/CD
 
 Push to `main` touching `insuit/infra/` → `.github/workflows/insuit-infra.yml`:
-`terraform apply` of what `infra/main.tf` on `main` declares, nothing else in the
+`terraform apply` of what `infra/*.tf` on `main` declares, nothing else in the
 zone. Only this run applies: after a failed one, or an edit made by hand in
 Cloudflare, start it again.
 
@@ -431,6 +430,15 @@ pages name the preview's own address, link-preview card included, and it has no
 analytics token, no Tag Manager container and the placeholder contact address.
 Once the PR is closed, `.github/workflows/insuit-previews-cleanup.yml` deletes it.
 
+## DNS in code
+
+`infra/dns.tf` holds the records nothing else recreates: the Google Workspace MX
+and the two verification TXT. `infra/main.tf` has the link.insuit.cz CNAME and the
+Maven Central TXT. The rest of the zone is not declared, so Terraform leaves it alone.
+
+Never commit a BIND export of the zone. The repo is public, and the export holds
+what Cloudflare's proxy hides: the origin IP, the Tunnel UUIDs and the tailnet name.
+
 ## DNS cutover (manual, deliberate)
 
 `insuit.cz` is a live, hand-curated zone: Google Workspace MX, nine Tunnel
@@ -457,7 +465,7 @@ To point it at this site, in the Cloudflare dashboard:
    with `CNAME www → insuit-cz.pages.dev`, proxied.
 3. **Workers & Pages → insuit-cz → Custom domains** → add `www.insuit.cz`.
 4. Leave the apex A/AAAA and the `*` wildcard alone — the apex→www rule fires at
-   the edge before origin, so the apex never needs to reach `46.28.105.54`.
+   the edge before origin, so the apex never needs to reach the origin.
 
 Verify with `curl -sI https://www.insuit.cz` before and after.
 

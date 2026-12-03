@@ -76,3 +76,10 @@ with `list_workflow_runs`, which prints both, first.
 
 `FORGEJO_MCP_ALLOW_FILE_PATH_UPLOAD` lets attachment tools upload files from the server's
 filesystem — here, the Pi's. It stays unset.
+
+So nothing uploads a file from the laptop's disk: the attachment tools take either that
+path on the Pi or the bytes as base64, which go through the agent's context (tens of
+thousands of tokens for one screenshot; a recording is impractical). Asked upstream for
+a short-lived upload URL the client sends the file to, forwarded as the signed-in user:
+[forgejo-mcp#796](https://git.b4mad.industries/agentic-forges/forgejo-mcp/issues/796).
+Until it lands, a screenshot goes to the user and is attached by hand.

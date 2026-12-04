@@ -81,8 +81,16 @@ On the Pi, as the `containers` user, in `~/dev/apps/authelia/`, after
 Authelia reloads `users/users.yml` by itself; tokens issued after that carry the new
 `forgejo_aud`.
 
-The integration gets `read:user`, `write:repository` and `write:issue` on all the user's
-repositories. Widen it (`SCOPES=…`) when a tool actually fails, not in advance.
+The integration gets `read:user`, `write:repository`, `write:issue` and `read:organization` on
+all the user's repositories. `read:organization` is for labels: the MCP's `add_issue_labels` and
+`create_issue` with labels list the organisation's labels first, and Forgejo answers 403 without
+it. Widen it (`SCOPES=…`) when a tool actually fails, not in advance.
+
+`make integration` converges: an integration whose scopes already match is left alone, one that
+differs is created again (Forgejo's CLI cannot edit or delete one) and `forgejo_aud` is rewritten
+to its new audience. The command prints the old audience; delete that integration in Forgejo
+under Settings, Applications. The user then signs in to the MCP client again, since tokens
+issued before carry the old scopes.
 
 ## Backup
 

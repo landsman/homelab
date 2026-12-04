@@ -17,14 +17,19 @@
 // anyone whose token carried this audience would act as this user. The subject is pinned
 // in Authelia's database before the first login, so the rule can name it.
 //
-// Both steps are idempotent: a user already in users.yml, or one with a forgejo_aud, is
-// left alone.
+// Both steps are idempotent. A user already in users.yml is left alone. An integration
+// converges on SCOPES: one that already has them is left alone; one that differs is made
+// again (Forgejo's CLI can create an integration but not edit or delete one), which mints
+// a new audience, so forgejo_aud is rewritten. The old one stops being issued and is
+// deleted by hand, in Forgejo under Settings, Applications; the command prints which.
 import { $ } from 'bun'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 const usersFile = process.env.USERS_FILE ?? 'users/users.yml'
-const scopes = (process.env.SCOPES ?? 'read:user,write:repository,write:issue').split(',')
+const scopes = (
+  process.env.SCOPES ?? 'read:user,write:repository,write:issue,read:organization'
+).split(',')
 
 const commands: Record<string, (args: string[]) => Promise<void>> = {
   login,
@@ -95,8 +100,12 @@ async function integration([user]: string[]) {
   if (!entry) {
     throw new Error(`${user} is not in ${usersFile} — run login first`)
   }
-  if (entry.extra?.forgejo_aud) {
-    return console.log(`${user} has a forgejo_aud`)
+  const previous = entry.extra?.forgejo_aud
+  if (previous) {
+    const have = await scopesOf(previous)
+    if (have && sameScopes(have, scopes)) {
+      return console.log(`${user} has a forgejo_aud with the wanted scopes`)
+    }
   }
 
   const sub = await subject(user)
@@ -126,6 +135,34 @@ async function integration([user]: string[]) {
   }
   writeUsers(users)
   console.log(`${user}: integration created, forgejo_aud written (sub ${sub})`)
+  if (previous) {
+    console.log(
+      `its scopes differed, so the integration with audience ${previous} is no longer used: ` +
+        'delete it in Forgejo, Settings, Applications'
+    )
+  }
+}
+
+/** The scopes Forgejo stored for an audience, or undefined when it has no such integration.
+ *  Read straight from its database: the CLI has no list command. */
+async function scopesOf(audience: string) {
+  if (!/^[\w:.-]+$/.test(audience)) {
+    throw new Error(`forgejo_aud looks wrong: ${audience}`)
+  }
+  const query = `select scope from authorized_integration where audience = '${audience}'`
+  const result = await $`docker exec forgejo sqlite3 /data/gitea/gitea.db ${query}`
+    .nothrow()
+    .quiet()
+  if (result.exitCode !== 0) {
+    throw new Error(`${result.stdout}${result.stderr}`)
+  }
+  const stored = result.stdout.toString().trim()
+  return stored ? stored.split(',') : undefined
+}
+
+function sameScopes(a: string[], b: string[]) {
+  const sorted = (list: string[]) => [...new Set(list)].sort().join(',')
+  return sorted(a) === sorted(b)
 }
 
 /** The user's opaque subject, the `sub` of their tokens. Pinned now if they have none yet,

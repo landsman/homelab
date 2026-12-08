@@ -28,6 +28,7 @@ case "$*" in
   if [ -n "$IDS" ]; then printf '%s\\n' "$IDS"
   elif [ -e "$CALLS.added" ]; then printf '%s\\n' "$IDS_ADDED"
   else echo 'Error: no data to export' >&2; exit 1; fi ;;
+*sqlite3*) printf '%s\\n' "$SCOPES_STORED" ;;
 *create-authorized-integration*) printf '%s\\n' "$FJ_OUT"; exit "\${FJ_RC:-0}" ;;
 esac
 `
@@ -42,7 +43,7 @@ beforeEach(() => {
 /** Runs user.ts; ids and fj set what Authelia's identifiers and Forgejo's CLI answer. */
 async function user(
   args: string[],
-  { stdin = '', ids = '', idsAdded = '', fj = '', fjExit = 0 } = {}
+  { stdin = '', ids = '', idsAdded = '', fj = '', fjExit = 0, stored = '' } = {}
 ) {
   const proc = Bun.spawn(['bun', script, ...args], {
     stdin: new Response(stdin),
@@ -58,6 +59,7 @@ async function user(
       IDS_ADDED: idsAdded,
       FJ_OUT: fj,
       FJ_RC: String(fjExit),
+      SCOPES_STORED: stored,
     },
   })
   const code = await proc.exited
@@ -148,4 +150,43 @@ test('integration fails when the answer has no audience', async () => {
     fj: '{ "audience_v2": "x" }',
   })
   expect(r.code).not.toBe(0)
+})
+
+const wanted = 'read:user,write:repository,write:issue,read:organization'
+
+test('integration with the wanted scopes, in any order, is left alone', async () => {
+  const before = readFileSync(users, 'utf8')
+  const r = await user(['integration', 'bob'], {
+    ids: idsFor('bob', '2222'),
+    fj: created,
+    stored: 'read:organization,write:issue,write:repository,read:user',
+  })
+  expect(r.code).toBe(0)
+  expect(r.out).toContain('wanted scopes')
+  expect(readFileSync(users, 'utf8')).toBe(before)
+  expect(readFileSync(calls, 'utf8')).not.toContain('create-authorized-integration')
+})
+
+test('integration with old scopes is made again and its new audience written', async () => {
+  const r = await user(['integration', 'bob'], {
+    ids: idsFor('bob', '2222'),
+    fj: JSON.stringify({ audience: 'u:7:new' }),
+    stored: 'read:user,write:repository,write:issue',
+  })
+  expect(r.code).toBe(0)
+  expect(parsed().bob.extra.forgejo_aud).toBe('u:7:new')
+  expect(r.out).toContain('u:7:1111')
+  for (const scope of wanted.split(',')) {
+    expect(readFileSync(calls, 'utf8')).toContain(`--scope ${scope}`)
+  }
+})
+
+test('integration whose audience Forgejo no longer knows is made again', async () => {
+  const r = await user(['integration', 'bob'], {
+    ids: idsFor('bob', '2222'),
+    fj: created,
+    stored: '',
+  })
+  expect(r.code).toBe(0)
+  expect(parsed().bob.extra.forgejo_aud).toBe('u:7:1111')
 })

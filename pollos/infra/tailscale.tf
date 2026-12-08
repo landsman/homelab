@@ -119,6 +119,15 @@ locals {
       # Admins only: signed in, it can delete buckets and keys.
       reach = ["autogroup:admin"]
     }
+    # A Mailpit catching a dev stack's test mail on a pollos box, on https://mailpit.<tailnet>/.
+    mailpit = {
+      comment = "Test mail on a pollos box"
+      ports   = [443]
+      hosts   = ["tag:pollos"]
+      # Admins only: the mail carries sign-in links of test accounts. A CI runner that has to read it gets added
+      # here when one does.
+      reach = ["autogroup:admin"]
+    }
     # MeTube on the NAS, on https://yt-archive.<tailnet>/ instead of a path under the NAS's name.
     yt-archive = {
       comment = "MeTube on the NAS"

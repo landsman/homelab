@@ -145,6 +145,21 @@ sudo chmod -R 775 /mnt/raid0
 sudo usermod -aG users pi
 ```
 
+### Disk health
+
+`disk-health.sh` judges both NVMe drives of the RAID0 and the SD card, on demand:
+
+```bash
+# from the laptop; sudo asks for the password, so run it from a terminal
+ssh -t <user-with-sudo>@nas 'sudo bash -s' < nas/disk-health.sh
+```
+
+- **NVMe**: `nvme smart-log` must show critical warning 0, no media errors, spare above its threshold, under 80 % of rated endurance used and under 70 °C. The RAID0 has no redundancy, so one failing drive loses the array.
+- **SD card**: it has no SMART. It is judged by ext4 errors and the kernel's I/O errors; the bytes written are only reported.
+- **Kernel errors**: any `I/O error`, `timeout` or `reset` line in `dmesg` that names a disk is a failure.
+- Exit 1 when any disk needs attention. `make test` in `nas/` runs its test with stubs, no Pi needed.
+- The timers from `telemetry/host/node-exporter.sh` collect the same NVMe numbers every 15 minutes for Grafana; this is the readout when you are on the box.
+
 ### Fan speed:
 
 This will keep the fan completely off until the Pi reaches 55°C, which is perfectly safe for the hardware.

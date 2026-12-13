@@ -257,6 +257,16 @@ use Xcode yourself (it refuses while one runs) and `resume` brings the runner ba
 your own user: they need a GUI session, which the `forgejo-macos-runner` user never has. Cancelling the run in the Forgejo UI is the
 gentler way to stop one job.
 
+Reaching it from another machine: SSH into your own user on the Mac and `sudo` from
+there. The runner user keeps a throwaway password and no SSH key, so nothing logs in as
+it directly.
+
+```sh
+ssh <you>@<mac>                      # over the tailnet; needs Remote Login on, and your key in ~/.ssh/authorized_keys
+sudo -iu forgejo-macos-runner        # a shell as the runner user, asks for your password
+./macos/install.sh jobs              # or btop, top -U forgejo-macos-runner, kill ...
+```
+
 Log: `/Users/forgejo-macos-runner/forgejo-runner/runner.log`. `sudo ./macos/install.sh remove` stops it.
 
 Not covered yet: signing. A distribution certificate belongs in a keychain of the

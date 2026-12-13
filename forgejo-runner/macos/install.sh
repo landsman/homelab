@@ -6,6 +6,8 @@
 #   sudo ./install.sh remove  stop the daemon and delete it; the user and its home stay
 #   ./install.sh jobs         what the runner is running now: one line per process under it
 #   ./install.sh watch        the same, refreshed every 2 s (Ctrl-C to leave)
+#   sudo ./install.sh pause   stop the runner so no job starts; refuses while one is running
+#   sudo ./install.sh resume  start it again
 #   sudo ./install.sh kill    SIGTERM every job process; the runner stays up and reports the jobs failed
 set -euo pipefail
 
@@ -102,7 +104,25 @@ kill_jobs() {
   ps -A -o pid=,ppid= | descendants "$pid" | xargs kill -TERM 2>/dev/null || true
 }
 
+pause() {
+  need_root
+  local pid; pid=$(runner_pid) || true
+  if [ -n "$pid" ] && [ -n "$(ps -A -o pid=,ppid= | descendants "$pid")" ]; then
+    echo "a job is running, cancel it first (or: install.sh kill):" >&2
+    jobs_list >&2
+    exit 1
+  fi
+  launchctl bootout "system/$LABEL"
+}
+
+resume() {
+  need_root
+  launchctl bootstrap system "$DAEMON"
+}
+
 case "${1:-}" in
+  pause) pause ;;
+  resume) resume ;;
   descendants) descendants "$2" ;;
   jobs) jobs_list ;;
   watch) while true; do clear; date; jobs_list; sleep 2; done ;;
@@ -110,5 +130,5 @@ case "${1:-}" in
   setup) setup ;;
   plist) plist ;;
   remove) remove ;;
-  *) sed -n '2,9p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,11p' "$0" >&2; exit 2 ;;
 esac

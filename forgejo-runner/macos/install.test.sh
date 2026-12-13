@@ -21,6 +21,8 @@ got=$("$script" descendants 10 <<<"$tree" | sort -n | paste -sd' ' -)
 if [ "$got" = "11 12 13" ]; then ok "kill reaches every depth below the runner and nothing beside it"; else bad "descendants of the runner: got '$got'"; fi
 
 if [ "$(id -u)" -ne 0 ]; then
-  if "$script" setup 2>/dev/null; then bad "setup refuses without root"; else ok "setup refuses without root"; fi
+  for cmd in setup pause resume kill; do
+    if "$script" "$cmd" 2>/dev/null; then bad "$cmd refuses without root"; else ok "$cmd refuses without root"; fi
+  done
 fi
 exit "$rc"

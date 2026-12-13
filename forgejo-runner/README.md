@@ -252,7 +252,9 @@ One-time, as the Mac's owner:
 Watch and stop jobs from your own user: `./macos/install.sh jobs` lists what runs under
 the runner, `watch` refreshes it every 2 s, and `sudo ./macos/install.sh kill` sends
 SIGTERM to every job process (the runner stays up and the workflow reports a failure).
-`top -U runner` is the full-screen view. Cancelling the run in the Forgejo UI is the
+`top -U runner` is the full-screen view. `sudo ./macos/install.sh pause` keeps jobs away while you
+use Xcode yourself (it refuses while one runs) and `resume` brings the runner back. UI tests belong on
+your own user: they need a GUI session, which the `runner` user never has. Cancelling the run in the Forgejo UI is the
 gentler way to stop one job.
 
 Log: `/Users/runner/forgejo-runner/runner.log`. `sudo ./macos/install.sh remove` stops it.

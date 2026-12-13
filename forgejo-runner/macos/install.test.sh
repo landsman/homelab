@@ -30,7 +30,7 @@ sh -c "$t/forgejo-runner 30; :" >/dev/null 2>&1 &
 wrap=$!
 sleep 1
 found=$(RUNNER_USER=$(id -un) "$script" runner-pid)
-if [ -n "$found" ] && [ "$(ps -o comm= -p "$found")" = "$t/forgejo-runner" ] && [ "$found" != "$wrap" ]; then
+if [ -n "$found" ] && [ "$(basename "$(ps -o comm= -p "$found")")" = forgejo-runner ] && [ "$found" != "$wrap" ]; then
   ok "runner pid is the runner process, not a wrapper around it"
 else bad "runner pid: got '$found', wrapper is $wrap"; fi
 

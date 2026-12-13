@@ -9,7 +9,7 @@ BACKUP_DIR := /home/containers/backup/forgejo
 #                 image layer is one request, so a push cannot go through it at all.
 #   /tools-mirror the mirrored actions the CI runner fetches, ten times per run. Not impossible
 #                 through Cloudflare, just a trip to Prague and back for a box two hops away —
-#                 which has timed out twice. ../forgejo-runner sends its fetches here.
+#                 which has timed out twice. ../forgejo-runner/linux sends its fetches here.
 #
 # Nothing but these paths is reachable on that name: the web UI, the API and /user/login answer 404.
 # Requires the one-time `sudo tailscale set --operator=containers`, same as yt-archive.
@@ -20,7 +20,7 @@ BACKUP_DIR := /home/containers/backup/forgejo
 #
 # No hostname appears here on purpose — `tailscale serve` publishes on the node's own name, so
 # renaming the box needs no change in this file. What does need changing then is every client that
-# names it; ../forgejo-runner/.env and the deploy's REGISTRY variable are the two today.
+# names it; ../forgejo-runner/linux/.env and the deploy's REGISTRY variable are the two today.
 SERVE_PATHS ?= /v2 /tools-mirror
 
 .PHONY: help

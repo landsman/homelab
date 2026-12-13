@@ -60,7 +60,7 @@ flowchart LR
 | Rule | Why |
 |---|---|
 | `autogroup:member → *:*` | My own devices run nothing that is not mine. `*:*` also covers `autogroup:internet`, so the exit nodes keep working. It replaced `* → *:*`, which gave the same to every node. |
-| `tag:pollos → tag:pollos:*, tag:nas:443` | The CI boxes get what CI really takes from the Pi, the [runner's mirrors](../../forgejo-runner), and each other for the swarm. Git over SSH on 222 is refused on purpose. |
+| `tag:pollos → tag:pollos:*, tag:nas:443` | The CI boxes get what CI really takes from the Pi, the [runner's mirrors](../../forgejo-runner/linux), and each other for the swarm. Git over SSH on 222 is refused on purpose. |
 | `tag:nas → *:*` | The Pi is tagged because a Tailscale Service (yt-archive) is hosted only by a tagged device. That took it out of `autogroup:member`, and without this rule it could start nothing, not even Forgejo's check of forgejo-mcp's issuer. |
 | `tag:forgejo-mcp → tag:authelia:443` | forgejo-mcp fetches Authelia's discovery document and key set to check every agent's token. It needs nothing else from the tailnet. |
 | `grants` for `svc:*` | Built from `local.tailnet_services`: the deploy console and Swarmpit for admins only, since they start deploys; yt-archive for every member. |

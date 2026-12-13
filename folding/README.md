@@ -2,7 +2,7 @@
 
 [Folding@home](https://foldingathome.org) on the pollos boxes, using CPU time
 nothing else wants. Tried on `saul` first; meant for the
-[forgejo-runner](../forgejo-runner) boxes next, so they fold between CI jobs.
+[forgejo-runner](../forgejo-runner/linux) boxes next, so they fold between CI jobs.
 
 ## Only when idle
 

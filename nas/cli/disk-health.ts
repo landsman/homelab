@@ -37,11 +37,14 @@ type Row = {
   disk: string
   kind: 'NVMe' | 'SD'
   model: string
+  size: string
   temp: string
   worn: string
   spare: string
   errors: string
   written: string
+  // what was written, in whole drive sizes: 2.4x means the drive was filled 2.4 times over
+  fills: string
   problems: string[]
 }
 
@@ -50,9 +53,10 @@ async function nvmeRows(): Promise<Row[]> {
   for (const name of disks(/^nvme\d+n1$/)) {
     const model = read(join(sys, 'block', name, 'device/model'))?.replace(/\s+/g, ' ') ?? '?'
     const log = await $`nvme smart-log ${join(dev, name)}`.nothrow().quiet()
+    const size = sizeOf(name)
     const row =
       log.exitCode === 0
-        ? judgeNvme(name, model, log.text())
+        ? judgeNvme(name, model, size, log.text())
         : unreadable(
             name,
             'NVMe',
@@ -71,7 +75,8 @@ async function sdRows(): Promise<Row[]> {
     const card = join(sys, 'block', name, 'device')
     const model = `${read(join(card, 'name'))} (${read(join(card, 'date'))})`
     const parts = readdirSafe(join(sys, 'fs/ext4')).filter(p => p.startsWith(`${name}p`))
-    const found = parts.map(part => judgeSd(part, model, join(sys, 'fs/ext4', part)))
+    const size = sizeOf(name)
+    const found = parts.map(part => judgeSd(part, model, size, join(sys, 'fs/ext4', part)))
     const kernel = await kernelErrors(name)
     if (found.length === 0) {
       found.push(unreadable(name, 'SD', model, 'no ext4 partition found'))
@@ -82,7 +87,7 @@ async function sdRows(): Promise<Row[]> {
   return rows
 }
 
-function judgeNvme(disk: string, model: string, log: string): Row {
+function judgeNvme(disk: string, model: string, size: number, log: string): Row {
   const warning = field(log, 'critical_warning')
   const temp = field(log, 'temperature')
   const spare = field(log, 'available_spare')
@@ -104,21 +109,25 @@ function judgeNvme(disk: string, model: string, log: string): Row {
     disk,
     kind: 'NVMe',
     model,
+    size: bytes(size),
     temp: `${temp}°C`,
     worn: `${used}%`,
     spare: `${spare}%`,
     errors: String(media),
     // a data unit is 1000 blocks of 512 bytes
-    written: units === undefined ? '-' : `${((units * 512_000) / 1e12).toFixed(1)} TB`,
+    written: units === undefined ? '-' : bytes(units * 512_000),
+    fills: units === undefined ? '-' : fills(units * 512_000, size),
     problems,
   }
 }
 
-function judgeSd(disk: string, model: string, ext4Dir: string): Row {
+function judgeSd(disk: string, model: string, size: number, ext4Dir: string): Row {
   const errors = read(join(ext4Dir, 'errors_count'))
   const kb = Number(read(join(ext4Dir, 'lifetime_write_kbytes')) ?? 0)
   const row = unreadable(disk, 'SD', model)
-  row.written = `${Math.floor(kb / 1048576)} GiB`
+  row.size = bytes(size)
+  row.written = bytes(kb * 1024)
+  row.fills = fills(kb * 1024, size)
   if (errors === undefined) {
     row.problems.push(`no ext4 error counter in ${ext4Dir}`)
   } else {
@@ -134,11 +143,13 @@ function unreadable(disk: string, kind: Row['kind'], model: string, problem?: st
     disk,
     kind,
     model,
+    size: '-',
     temp: '-',
     worn: '-',
     spare: '-',
     errors: '-',
     written: '-',
+    fills: '-',
     problems: problem ? [problem] : [],
   }
 }
@@ -152,17 +163,31 @@ async function kernelErrors(name: string): Promise<string[]> {
 }
 
 function table(rows: Row[]): string {
-  const head = ['DISK', 'KIND', 'MODEL', 'STATUS', 'TEMP', 'WORN', 'SPARE', 'MEDIA ERR', 'WRITTEN']
+  const head = [
+    'DISK',
+    'KIND',
+    'MODEL',
+    'SIZE',
+    'STATUS',
+    'TEMP',
+    'WORN',
+    'SPARE',
+    'MEDIA ERR',
+    'WRITTEN',
+    'FILLS',
+  ]
   const cells = rows.map(r => [
     r.disk,
     r.kind,
     r.model,
+    r.size,
     r.problems.length ? 'FAIL' : 'ok',
     r.temp,
     r.worn,
     r.spare,
     r.errors,
     r.written,
+    r.fills,
   ])
   const widths = head.map((h, i) => Math.max(h.length, ...cells.map(c => c[i]!.length)))
   const line = (c: string[]) =>
@@ -180,6 +205,20 @@ function field(log: string, key: string): number | undefined {
   const spelled = key.replaceAll('_', '[_ ]')
   const match = log.match(new RegExp(`^${spelled}\\s*:\\s*([\\d,]+)`, 'im'))
   return match ? Number(match[1]!.replaceAll(',', '')) : undefined
+}
+
+// The disk's size in bytes, from its 512-byte sector count in /sys.
+function sizeOf(name: string): number {
+  return Number(read(join(sys, 'block', name, 'size')) ?? 0) * 512
+}
+
+// Decimal units, as drives are sold: 2.0 TB, not 1.8 TiB.
+function bytes(n: number): string {
+  return n >= 1e12 ? `${(n / 1e12).toFixed(1)} TB` : `${(n / 1e9).toFixed(1)} GB`
+}
+
+function fills(written: number, size: number): string {
+  return size > 0 ? `${(written / size).toFixed(1)}x` : '-'
 }
 
 function disks(pattern: RegExp): string[] {

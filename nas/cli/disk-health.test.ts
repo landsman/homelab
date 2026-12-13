@@ -48,8 +48,10 @@ beforeEach(() => {
   for (const n of ['nvme0n1', 'nvme1n1']) {
     mkdirSync(join(sys, 'block', n, 'device'), { recursive: true })
     writeFileSync(join(sys, 'block', n, 'device/model'), 'KINGSTON SNV3S2000G\n')
+    writeFileSync(join(sys, 'block', n, 'size'), '3907029168\n') // 2.0 TB
   }
   mkdirSync(join(sys, 'block/mmcblk0/device'), { recursive: true })
+  writeFileSync(join(sys, 'block/mmcblk0/size'), '123633664\n') // 63.3 GB card
   writeFileSync(join(sys, 'block/mmcblk0/device/name'), 'USD00\n')
   writeFileSync(join(sys, 'block/mmcblk0/device/date'), '03/2025\n')
   mkdirSync(ext4, { recursive: true })
@@ -80,9 +82,11 @@ test('healthy drives and card pass, and the card writes are reported', async () 
   const { out, code } = await run()
   expect(code).toBe(0)
   expect(out).toContain('all disks ok')
-  expect(out).toContain('3076 GiB')
+  expect(out).toContain('3.3 TB')
   expect(out).toContain('KINGSTON SNV3S2000G')
-  expect(out).toMatch(/nvme0n1\s+NVMe\s+KINGSTON SNV3S2000G\s+ok\s+38°C\s+3%\s+100%\s+0\s+6\.3 TB/)
+  expect(out).toMatch(
+    /nvme0n1\s+NVMe\s+KINGSTON SNV3S2000G\s+2\.0 TB\s+ok\s+38°C\s+3%\s+100%\s+0\s+6\.3 TB\s+3\.2x/
+  )
 })
 
 test('a critical warning fails', async () => {

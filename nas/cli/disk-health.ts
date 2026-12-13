@@ -16,6 +16,7 @@ import { join } from 'node:path'
 
 const sys = process.env.SYS ?? '/sys'
 const dev = process.env.DEV ?? '/dev'
+const now = process.env.NOW ? Date.parse(process.env.NOW) : Date.now() // NOW is for a test
 
 if (process.argv.length > 2) {
   console.error('usage: sudo bun nas/cli/disk-health.ts')
@@ -23,6 +24,9 @@ if (process.argv.length > 2) {
 }
 const rows = [...(await nvmeRows()), ...(await sdRows())]
 console.log(table(rows))
+console.log(
+  'AGE: NVMe = time powered (no manufacturing date exists); SD = since its manufacturing date'
+)
 const bad = rows.filter(row => row.problems.length)
 for (const row of bad) {
   for (const problem of row.problems) console.log(`  ${row.disk}: ${problem}`)
@@ -47,6 +51,7 @@ type Row = {
   fills: string
   // hours the drive has been powered, from its own counter
   hours: string
+  age: string
   problems: string[]
 }
 
@@ -75,10 +80,11 @@ async function sdRows(): Promise<Row[]> {
   const rows: Row[] = []
   for (const name of disks(/^mmcblk\d+$/)) {
     const card = join(sys, 'block', name, 'device')
-    const model = `${read(join(card, 'name'))} (${read(join(card, 'date'))})`
+    const made = read(join(card, 'date')) ?? ''
+    const model = `${read(join(card, 'name'))} (${made})`
     const parts = readdirSafe(join(sys, 'fs/ext4')).filter(p => p.startsWith(`${name}p`))
     const size = sizeOf(name)
-    const found = parts.map(part => judgeSd(part, model, size, join(sys, 'fs/ext4', part)))
+    const found = parts.map(part => judgeSd(part, model, size, made, join(sys, 'fs/ext4', part)))
     const kernel = await kernelErrors(name)
     if (found.length === 0) {
       found.push(unreadable(name, 'SD', model, 'no ext4 partition found'))
@@ -121,17 +127,19 @@ function judgeNvme(disk: string, model: string, size: number, log: string): Row 
     written: units === undefined ? '-' : bytes(units * 512_000),
     fills: units === undefined ? '-' : fills(units * 512_000, size),
     hours: hours === undefined ? '-' : `${hours.toLocaleString('en-US')} h`,
+    age: hours === undefined ? '-' : years(hours * 3_600_000),
     problems,
   }
 }
 
-function judgeSd(disk: string, model: string, size: number, ext4Dir: string): Row {
+function judgeSd(disk: string, model: string, size: number, made: string, ext4Dir: string): Row {
   const errors = read(join(ext4Dir, 'errors_count'))
   const kb = Number(read(join(ext4Dir, 'lifetime_write_kbytes')) ?? 0)
   const row = unreadable(disk, 'SD', model)
   row.size = bytes(size)
   row.written = bytes(kb * 1024)
   row.fills = fills(kb * 1024, size)
+  row.age = manufactured(made)
   if (errors === undefined) {
     row.problems.push(`no ext4 error counter in ${ext4Dir}`)
   } else {
@@ -155,6 +163,7 @@ function unreadable(disk: string, kind: Row['kind'], model: string, problem?: st
     written: '-',
     fills: '-',
     hours: '-',
+    age: '-',
     problems: problem ? [problem] : [],
   }
 }
@@ -181,6 +190,7 @@ function table(rows: Row[]): string {
     'WRITTEN',
     'FILLS',
     'POWER ON',
+    'AGE',
   ]
   const cells = rows.map(r => [
     r.disk,
@@ -195,6 +205,7 @@ function table(rows: Row[]): string {
     r.written,
     r.fills,
     r.hours,
+    r.age,
   ])
   const widths = head.map((h, i) => Math.max(h.length, ...cells.map(c => c[i]!.length)))
   const line = (c: string[]) =>
@@ -222,6 +233,16 @@ function sizeOf(name: string): number {
 // Decimal units, as drives are sold: 2.0 TB, not 1.8 TiB.
 function bytes(n: number): string {
   return n >= 1e12 ? `${(n / 1e12).toFixed(1)} TB` : `${(n / 1e9).toFixed(1)} GB`
+}
+
+// Years since the card's MM/YYYY manufacturing date, "-" when it has none.
+function manufactured(date: string): string {
+  const [, month, year] = date.match(/^(\d{2})\/(\d{4})$/) ?? []
+  return month ? years(now - Date.UTC(Number(year), Number(month) - 1, 1)) : '-'
+}
+
+function years(ms: number): string {
+  return `${(ms / (365.25 * 24 * 3_600_000)).toFixed(1)} y`
 }
 
 function fills(written: number, size: number): string {

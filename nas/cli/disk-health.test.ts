@@ -70,6 +70,7 @@ async function run(env: Record<string, string> = {}, ...args: string[]) {
       FIRST: smartLog({}),
       NVME_FAIL: '',
       DMESG: '',
+      NOW: '2026-12-13T00:00:00Z',
       ...env,
     },
     stdout: 'pipe',
@@ -86,11 +87,17 @@ test('healthy drives and card pass, and the card writes are reported', async () 
   expect(out).toContain('3.3 TB')
   expect(out).toContain('KINGSTON SNV3S2000G')
   expect(out.split('\n')[0]).toMatch(
-    /^DISK\s+KIND\s+MODEL\s+SIZE\s+STATUS\s+TEMP\s+WORN\s+SPARE\s+MEDIA ERR\s+WRITTEN\s+FILLS\s+POWER ON$/
+    /^DISK\s+KIND\s+MODEL\s+SIZE\s+STATUS\s+TEMP\s+WORN\s+SPARE\s+MEDIA ERR\s+WRITTEN\s+FILLS\s+POWER ON\s+AGE$/
   )
   expect(out).toMatch(
-    /nvme0n1\s+NVMe\s+KINGSTON SNV3S2000G\s+2\.0 TB\s+ok\s+38°C\s+3%\s+100%\s+0\s+6\.3 TB\s+3\.2x\s+12,536 h/
+    /nvme0n1\s+NVMe\s+KINGSTON SNV3S2000G\s+2\.0 TB\s+ok\s+38°C\s+3%\s+100%\s+0\s+6\.3 TB\s+3\.2x\s+12,536 h\s+1\.4 y/
   )
+})
+
+test('the card is aged from its manufacturing date, the drives from their powered hours', async () => {
+  const { out } = await run()
+  expect(out).toMatch(/mmcblk0p2\s+SD.*\s1\.8 y\s*$/m)
+  expect(out).toContain('AGE: NVMe = time powered')
 })
 
 test('a critical warning fails', async () => {

@@ -24,20 +24,17 @@ Each part exists for one question. Before adding another, check that no part bel
 | Alloy in Docker | ship container logs | Reads the Docker API through the proxy, sees no host files | no container logs |
 | Alloy on the host | ship the journal | Runs outside Docker so it can drop sudo and SSH lines before anything is stored | no kernel or systemd errors |
 | Socket proxy | read Docker safely | Answers only list, inspect, logs and stats; no create, exec or archive | Telegraf and Alloy lose Docker |
-| Grafana | look at all of it | The only door in: login, and from the internet Cloudflare Access too | nothing to look at; data keeps collecting |
-| `infra/` (Terraform) | who may reach Grafana from outside | The Access policy is code, so a rebuild brings it back | Grafana is unreachable away from home |
+| Grafana | look at all of it | The only door in: its own login, on the LAN and the tailnet only | nothing to look at; data keeps collecting |
 
 ## How it fits together
 
 ```mermaid
 flowchart TB
   subgraph clients["Who looks"]
-    viewer(["You, away"]) --> access{{"Cloudflare Access<br/>your login AND home IP"}}
     you(["You, at home<br/>or on Tailscale"])
   end
 
   subgraph host["nas — host, root side: touches what is sensitive"]
-    tunnel["cloudflared<br/>main tunnel"]
     ufw[["ufw<br/>incoming dropped unless allowed"]]
     journal[("systemd journal<br/>sudo · SSH · kernel")] --> hostalloy["Alloy on the host<br/>drops auth + authpriv"]
     nodex["node-exporter :9100<br/>Tailscale address only"]
@@ -60,7 +57,6 @@ flowchart TB
 
   others["gus · mike · walter · jesse<br/>node-exporter :9100, Tailscale only"]
 
-  access --> tunnel --> grafana
   you --> ufw --> grafana
   grafana --> prom & loki
   prom --> telegraf & blackbox
@@ -72,7 +68,7 @@ flowchart TB
 
   classDef guard fill:#fff4e0,stroke:#d98a00,color:#5a3a00
   classDef secret fill:#fde8e8,stroke:#c62828,color:#5b0b0b
-  class access,ufw,proxy guard
+  class ufw,proxy guard
   class journal,sock secret
   style host fill:#eaf2ff,stroke:#2f6fdb,color:#0b2a5b
   style rootless fill:#f6f6f6,stroke:#777,stroke-dasharray:5 4,color:#333
@@ -83,9 +79,9 @@ flowchart TB
 
 - **Blue box** — the host, outside Docker: it touches what is sensitive and hands on only what is safe.
 - **Grey dashed box** — rootless Docker: assumed breakable, so nothing worth stealing is put in it.
-- **Orange** — a gate: Cloudflare Access, the firewall, the socket proxy.
+- **Orange** — a gate: the firewall, the socket proxy.
 - **Red** — what a container must never get: the journal (only its non-auth lines reach Loki) and the Docker socket (only the proxy holds it, answering reads).
-- Everything in the rootless box is the `containers` user on the host, so the design assumes any of it can be compromised and keeps anything worth stealing out of it. Prometheus and Loki have no authentication, so they bind loopback only; the only way in from outside is Grafana, behind its login, and from the internet also behind Cloudflare Access.
+- Everything in the rootless box is the `containers` user on the host, so the design assumes any of it can be compromised and keeps anything worth stealing out of it. Prometheus and Loki have no authentication, so they bind loopback only; the only way in is Grafana, behind its login, from the LAN or the tailnet. There is no public hostname, on purpose.
 
 ## Ports
 
@@ -129,7 +125,7 @@ sudo ufw allow in on tailscale0 to any port 9100 proto tcp
 
 - **At home** — `http://<pi>:3211`.
 - **Away, on Tailscale** — the same address, over the tailnet.
-- **Public hostname** — on the Pi's Cloudflare Tunnel, behind Cloudflare Access. See [Public hostname](#public-hostname).
+- **From the internet** — not at all; Grafana has no public hostname. Reach it over Tailscale.
 
 Prometheus and Loki are not reachable from outside the Pi; their data is in Grafana. For the raw API, `ssh -L 3210:127.0.0.1:3210 containers@<pi>`.
 
@@ -252,48 +248,3 @@ What this does not do yet, so nobody assumes it does:
 - **No logs at all** — Loki refuses writes once its disk is over 90 % full. The Homelab dashboard's disk panel shows it.
 - **Every host and service down after a reboot** — the containers started before Tailscale took over DNS, so MagicDNS names do not resolve inside them. `docker compose up -d --force-recreate prometheus blackbox-exporter`, and check with `docker compose exec prometheus wget -qO- nas:9100/metrics | head`.
 - **A service shows down that is running** — the probes go to `nas:<port>` over the tailnet, so the service has to publish on all interfaces, not `127.0.0.1`.
-
-## Public hostname
-
-Grafana can have a public hostname on the Pi's Cloudflare Tunnel, behind [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/). A request passes only when **both** hold:
-
-- the Cloudflare login is the owner's email, and
-- it comes from one of the home public ranges.
-
-That second rule is how "only over Tailscale" is expressed. Cloudflare cannot see Tailscale; it sees the public address a request leaves from. Away from home that is the home address only through a Tailscale **exit node** on the home network, so switch one on before opening the hostname.
-
-The Access rules are Terraform in [`infra/`](infra/), applied by `.github/workflows/telemetry-deploy.yml` on merge — merging is the deploy. `make -C infra ci` checks it locally without credentials. The tunnel itself is not in Terraform; its route is added by hand.
-
-### Credentials
-
-The deploy runs in the **`production`** GitHub environment, insuit's: the state is `telemetry.tfstate` in insuit's R2 bucket, so its R2 keys and account id are reused as they are. A secret that is missing or in another environment arrives as an empty string, and the variable validation then fails the deploy.
-
-Reused, already there: `INSUIT_CZ_R2_ACCESS_KEY_ID`, `INSUIT_CZ_R2_SECRET_ACCESS_KEY`, `INSUIT_CZ_CF_ACCOUNT_ID`. New:
-
-| Name | Kind | Where to get it |
-|------|------|-----------------|
-| `CF_ACCESS_API_TOKEN` | secret | Cloudflare → My Profile → API Tokens. One scope: `Account · Access: Apps and Policies · Edit` |
-| `CF_ACCESS_EMAIL` | secret | the email of the Cloudflare login allowed through |
-| `HOME_IP_RANGES` | secret | home public ranges as a list, IPv4 and IPv6: `["203.0.113.7/32", "2001:db8:1234::/56"]` |
-| `GRAFANA_HOSTNAME` | var | the hostname Grafana gets on the tunnel |
-
-`gh` prompts for the value, so it never lands in shell history:
-
-```bash
-gh secret set CF_ACCESS_API_TOKEN --repo landsman/homelab --env production
-gh variable set GRAFANA_HOSTNAME --repo landsman/homelab --env production
-```
-
-### Order
-
-So the hostname is never public without Access in front of it:
-
-1. Create the API token and set the four new values above.
-2. Merge. The deploy creates the Access application and its policies.
-3. Only then, on the Pi's tunnel (Zero Trust → Networks → Tunnels → **Published application routes**), route the hostname to `http://<pi-host>:3211`.
-4. On that route, under **Additional application settings → Access**, turn on **Protect with Access** (the `originRequest.access` setting: `required`, the team name, and the application's AUD tag from Zero Trust → Access → Applications → grafana → Overview). cloudflared then drops any request without a valid Access token itself, so Grafana stays behind Access even if the Access application were removed or another hostname pointed at the route.
-5. Set `GF_SERVER_ROOT_URL` in `.env` to the hostname and `make up`, which recreates Grafana with it; `make restart` would keep the old environment.
-
-Login is whatever the Zero Trust organization offers; new organizations sign in with the Cloudflare account itself, so no identity provider is created here.
-
-When the home address changes, update `HOME_IP_RANGES` and re-run the deploy (`workflow_dispatch`); until then Access turns every request away.

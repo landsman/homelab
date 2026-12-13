@@ -358,23 +358,3 @@ updates:
       default-days: 7
     commit-message:
       prefix: deps(pollos)
-
-  ## telemetry
-  - package-ecosystem: terraform
-    directory: /telemetry/infra
-    schedule:
-      interval: weekly
-    ignore:
-      # breaks every DNS record apply; drop once a fixed release is out
-      # (https://github.com/cloudflare/terraform-provider-cloudflare/issues/7387)
-      - dependency-name: cloudflare/cloudflare
-        versions: ["5.26.0"]
-    open-pull-requests-limit: 5
-    groups:
-      all:
-        patterns:
-          - "*"
-    cooldown:
-      default-days: 7
-    commit-message:
-      prefix: deps(telemetry)

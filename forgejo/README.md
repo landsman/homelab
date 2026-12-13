@@ -150,7 +150,8 @@ version created there stay behind.
 The Actions runner runs on a dedicated box — see [../forgejo-runner/linux](../forgejo-runner/linux/README.md).
 Nothing runner-related lives here anymore.
 
-Known Forgejo registry/package and Actions limitations: see
+Known Forgejo registry and package limitations: see
+[forgejo-runner/CAVEATS.md](../forgejo-runner/CAVEATS.md); those of the Linux runner's Actions:
 [forgejo-runner/linux/CAVEATS.md](../forgejo-runner/linux/CAVEATS.md).
 
 ## Caveats

@@ -14,7 +14,8 @@ afterAll(() => rmSync(dir, { recursive: true }))
 const sys = join(dir, 'sys')
 const ext4 = join(sys, 'fs/ext4/mmcblk0p2')
 
-// A smart-log as nvme-cli prints it, for the drive named in $1, from NVME_<counter> variables.
+// A smart-log as nvme-cli prints it, with its mixed spellings (`Data Units Written`, `media_errors`)
+// and a second sensor that is hotter than the composite one, which is not the drive's temperature.
 const smartLog = (counter: Record<string, string>) =>
   [
     `critical_warning                    : ${counter.warning ?? 0}`,
@@ -22,7 +23,8 @@ const smartLog = (counter: Record<string, string>) =>
     `available_spare                     : ${counter.spare ?? 100}%`,
     `available_spare_threshold           : 5%`,
     `percentage_used                     : ${counter.used ?? 3}%`,
-    `data_units_written                  : 12,345,678 (6.32 TB)`,
+    `Data Units Written\t\t\t: 12,345,678 (6.32 TB)`,
+    `Temperature Sensor 2           : 77°C (350 Kelvin)`,
     `media_errors                        : ${counter.media ?? 0}`,
   ].join('\n')
 

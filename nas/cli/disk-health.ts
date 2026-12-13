@@ -173,9 +173,12 @@ function table(rows: Row[]): string {
   return [line(head), line(widths.map(w => '-'.repeat(w))), ...cells.map(line)].join('\n')
 }
 
-// The value of one `key : value` line of smart-log, digits only (6,536 -> 6536).
+// The value of one `key : value` line of smart-log, digits only (6,536 -> 6536). A key is
+// written with underscores and matched in any case, for `data_units_written` is printed as
+// `Data Units Written` while `media_errors` keeps its underscore.
 function field(log: string, key: string): number | undefined {
-  const match = log.match(new RegExp(`^${key}\\s*:\\s*([\\d,]+)`, 'm'))
+  const spelled = key.replaceAll('_', '[_ ]')
+  const match = log.match(new RegExp(`^${spelled}\\s*:\\s*([\\d,]+)`, 'im'))
   return match ? Number(match[1]!.replaceAll(',', '')) : undefined
 }
 

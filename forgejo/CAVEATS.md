@@ -2,7 +2,7 @@
 
 What the Forgejo application itself cannot do, on this instance (16.0.5), and what to do
 instead. The registry, package and Actions limits are the runner's:
-[forgejo-runner/CAVEATS.md](../forgejo-runner/CAVEATS.md).
+[forgejo-runner/linux/CAVEATS.md](../forgejo-runner/linux/CAVEATS.md).
 
 ## A review conversation cannot be resolved, or replied to, over the API
 

@@ -36,7 +36,7 @@ through it. Both are published on this box's own tailnet name:
 | Path | For | Why not through Cloudflare |
 |---|---|---|
 | `/v2` | the container registry | Cloudflare refuses a request body over 100 MiB and a registry push sends each layer as one request. Measured 2026-09-16: 100 MiB reached Forgejo (`401`), 101 MiB was refused (`413`), and a JVM app's dependency layer is 106 MiB — so a push cannot go through it at all |
-| `/tools-mirror` | the mirrored actions the CI runner fetches | possible, but it is a trip to a Prague edge and back for a box two hops away, about ten times per run, and it has timed out twice. See [../forgejo-runner](../forgejo-runner) |
+| `/tools-mirror` | the mirrored actions the CI runner fetches | possible, but it is a trip to a Prague edge and back for a box two hops away, about ten times per run, and it has timed out twice. See [../forgejo-runner/linux](../forgejo-runner/linux/README.md) |
 
 ```bash
 make serve         # publish both paths — `make up` does this too
@@ -83,7 +83,7 @@ name, which is why no client needs `insecure-registries` or a private CA.
 
 **Renaming the box** changes that name, and with it the URL every client uses. Nothing in this
 directory has to change — `tailscale serve` publishes on whatever the node is called — but
-`../forgejo-runner/.env` and the deploy's `REGISTRY` variable both name it, and the certificate is
+`../forgejo-runner/linux/.env` and the deploy's `REGISTRY` variable both name it, and the certificate is
 reissued for the new name.
 
 Who may push is a bot account, not a person: [registry-bot.sh](registry-bot.sh), whose decisions
@@ -147,11 +147,11 @@ version created there stay behind.
 
 ## Runner
 
-The Actions runner runs on a dedicated box — see [../forgejo-runner](../forgejo-runner).
+The Actions runner runs on a dedicated box — see [../forgejo-runner/linux](../forgejo-runner/linux/README.md).
 Nothing runner-related lives here anymore.
 
 Known Forgejo registry/package and Actions limitations: see
-[forgejo-runner/CAVEATS.md](../forgejo-runner/CAVEATS.md).
+[forgejo-runner/linux/CAVEATS.md](../forgejo-runner/linux/CAVEATS.md).
 
 ## Caveats
 

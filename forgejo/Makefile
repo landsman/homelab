@@ -20,7 +20,7 @@ BACKUP_DIR := /home/containers/backup/forgejo
 #
 # No hostname appears here on purpose — `tailscale serve` publishes on the node's own name, so
 # renaming the box needs no change in this file. What does need changing then is every client that
-# names it; ../forgejo-runner/.env and the deploy's REGISTRY variable are the two today.
+# names it; ../forgejo-runner/linux/.env and the deploy's REGISTRY variable are the two today.
 SERVE_PATHS ?= /v2 /tools-mirror
 
 .PHONY: help

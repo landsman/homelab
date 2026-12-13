@@ -11,7 +11,7 @@
 #   sudo ./install.sh kill    SIGTERM every job process; the runner stays up and reports the jobs failed
 set -euo pipefail
 
-RUNNER_USER=${RUNNER_USER:-runner}
+RUNNER_USER=${RUNNER_USER:-forgejo-macos-runner}
 LABEL=local.forgejo-runner
 DAEMON=/Library/LaunchDaemons/$LABEL.plist
 BIN=${BIN:-/opt/homebrew/bin/forgejo-runner}

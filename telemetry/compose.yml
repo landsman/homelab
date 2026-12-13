@@ -19,7 +19,7 @@ services:
   # Alloy or Telegraf cannot start a container that mounts the host.
   socket-proxy:
     <<: *hardened
-    image: wollomatic/socket-proxy:1.13.1
+    image: wollomatic/socket-proxy:1.14.0
     container_name: socket-proxy
     restart: unless-stopped
     # the socket belongs to root inside the user namespace (the Docker user)
@@ -37,7 +37,7 @@ services:
 
   prometheus:
     <<: *hardened
-    image: prom/prometheus:v3.14.0
+    image: prom/prometheus:v3.16.0
     container_name: prometheus
     restart: unless-stopped
     # no auth and an open OTLP receiver, so loopback only
@@ -57,7 +57,7 @@ services:
   # slices (google/cadvisor#3728)
   telegraf:
     <<: *hardened
-    image: telegraf:1.40.1
+    image: telegraf:1.40.4
     container_name: telegraf
     restart: unless-stopped
     # its own unprivileged user, not the entrypoint's root-then-drop
@@ -71,7 +71,7 @@ services:
 
   blackbox-exporter:
     <<: *hardened
-    image: prom/blackbox-exporter:v0.28.0
+    image: prom/blackbox-exporter:v0.30.0
     container_name: blackbox-exporter
     restart: unless-stopped
     user: "65534:65534"
@@ -80,7 +80,7 @@ services:
 
   loki:
     <<: *hardened
-    image: grafana/loki:3.7.8
+    image: grafana/loki:3.7.11
     container_name: loki
     restart: unless-stopped
     # no auth, anyone who reaches it reads every log; loopback only, as prometheus
@@ -92,7 +92,7 @@ services:
 
   alloy:
     <<: *hardened
-    image: grafana/alloy:v1.19.2
+    image: grafana/alloy:v1.22.0
     container_name: alloy
     restart: unless-stopped
     # the image's own alloy user, which owns /var/lib/alloy/data
@@ -114,7 +114,7 @@ services:
 
   grafana:
     <<: *hardened
-    image: grafana/grafana:13.2.2
+    image: grafana/grafana:13.3.2
     container_name: grafana
     restart: unless-stopped
     # backend plugins, the Prometheus and Loki data sources included, unpack

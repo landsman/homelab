@@ -109,7 +109,9 @@ function field(log: string, key: string): number | undefined {
 }
 
 function disks(pattern: RegExp): string[] {
-  return readdirSafe(join(sys, 'block')).filter(n => pattern.test(n))
+  return readdirSafe(join(sys, 'block'))
+    .filter(n => pattern.test(n))
+    .sort()
 }
 function readdirSafe(dir: string): string[] {
   return existsSync(dir) ? readdirSync(dir) : []

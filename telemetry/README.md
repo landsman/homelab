@@ -10,6 +10,23 @@ Hardware metrics, container metrics and logs for the homelab, in one Grafana. Th
 - **Alloy** ships every container's logs into Loki; a second Alloy on the Pi itself ships the host journal (kernel, systemd, disk errors) without sudo and SSH lines
 - **Grafana** opens on a Homelab overview, with both data sources and the dashboards in place
 
+## Why these parts
+
+Each part exists for one question. Before adding another, check that no part below already answers it.
+
+| Part | Answers | Why it is built this way | If it is gone |
+|------|---------|--------------------------|---------------|
+| Node Exporter, on the host | how is this machine doing | It reads `/sys`, SMART and NVMe, which a container cannot see; it runs on every host, so one install script covers all | no hardware panels for that host |
+| Telegraf | how is each container doing | It reads the Docker API through the socket proxy, so Prometheus never gets the socket | container panels empty |
+| Blackbox Exporter | does the service answer | A crashed container vanishes from Telegraf, only a probe notices | no up/down for services |
+| Prometheus | what were the numbers | Pull model: a down host shows as down, not as silence; loopback only, it has no login | no history, dashboards empty |
+| Loki | what did it say | Logs next to metrics in one Grafana; loopback only, no login | no log panels |
+| Alloy in Docker | ship container logs | Reads the Docker API through the proxy, sees no host files | no container logs |
+| Alloy on the host | ship the journal | Runs outside Docker so it can drop sudo and SSH lines before anything is stored | no kernel or systemd errors |
+| Socket proxy | read Docker safely | Answers only list, inspect, logs and stats; no create, exec or archive | Telegraf and Alloy lose Docker |
+| Grafana | look at all of it | The only door in: login, and from the internet Cloudflare Access too | nothing to look at; data keeps collecting |
+| `infra/` (Terraform) | who may reach Grafana from outside | The Access policy is code, so a rebuild brings it back | Grafana is unreachable away from home |
+
 ## How it fits together
 
 ```mermaid

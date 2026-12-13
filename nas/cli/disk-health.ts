@@ -57,7 +57,7 @@ async function nvmeRows(): Promise<Row[]> {
             name,
             'NVMe',
             model,
-            `nvme smart-log failed (root? nvme-cli?): ${log.text().split('\n')[0]}`
+            `nvme smart-log failed (root? nvme-cli?): ${(log.stderr.toString() || log.text()).split('\n')[0]}`
           )
     row.problems.push(...(await kernelErrors(name)))
     rows.push(row)

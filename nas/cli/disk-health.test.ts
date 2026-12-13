@@ -162,6 +162,9 @@ test('spare under its threshold fails, equal to it passes', async () => {
 
 test('a smart-log that could not be read is a failure with the reason, not a pass', async () => {
   await fails({ NVME_FAIL: '1' }, 'nvme0n1: nvme smart-log failed: Permission denied')
+  expect((await run({ NVME_FAIL: '1' })).out).toMatch(
+    /nvme0n1\s+NVMe\s+KINGSTON SNV3S2000G\s+2\.0 TB\s+FAIL/
+  )
   await fails({ NVME_EMPTY: '1' }, 'nvme0n1: smart-log has no readable counters')
   await fails({ FIRST: 'something else' }, 'nvme0n1: smart-log has no readable counters')
 })

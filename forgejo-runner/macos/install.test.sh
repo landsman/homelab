@@ -20,6 +20,20 @@ tree=$(printf '1 0\n10 1\n11 10\n12 11\n13 12\n20 1\n21 20\n')
 got=$("$script" descendants 10 <<<"$tree" | sort -n | paste -sd' ' -)
 if [ "$got" = "11 12 13" ]; then ok "kill reaches every depth below the runner and nothing beside it"; else bad "descendants of the runner: got '$got'"; fi
 
+# The runner is found by its own name. A wrapper whose command line says "forgejo-runner" must not be taken for it.
+t=$(mktemp -d)
+trap 'kill "${wrap:-}" 2>/dev/null || true; rm -rf "$t"' EXIT
+cp /bin/sleep "$t/forgejo-runner"
+# macOS kills a copied system binary until it is signed again.
+! command -v codesign >/dev/null || codesign -s - -f "$t/forgejo-runner" 2>/dev/null
+sh -c "$t/forgejo-runner 30; :" >/dev/null 2>&1 &
+wrap=$!
+sleep 1
+found=$(RUNNER_USER=$(id -un) "$script" runner-pid)
+if [ -n "$found" ] && [ "$(ps -o comm= -p "$found")" = "$t/forgejo-runner" ] && [ "$found" != "$wrap" ]; then
+  ok "runner pid is the runner process, not a wrapper around it"
+else bad "runner pid: got '$found', wrapper is $wrap"; fi
+
 if [ "$(id -u)" -ne 0 ]; then
   for cmd in setup pause resume kill; do
     if "$script" "$cmd" 2>/dev/null; then bad "$cmd refuses without root"; else ok "$cmd refuses without root"; fi

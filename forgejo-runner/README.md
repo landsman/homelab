@@ -235,8 +235,9 @@ and not as the Mac's owner: they cannot read the owner's files, login keychain o
 password manager session.
 
 The daemon starts at boot and needs no login, so the `forgejo-macos-runner` account is never
-signed in and costs no RAM beyond the jobs. The Mac sleeps when the lid closes;
-`caffeinate` only stops idle sleep, so keep it open and on power while builds matter.
+signed in and costs no RAM beyond the jobs. Nothing keeps the Mac awake: it sleeps whenever
+you let it, a running job is suspended or fails with it, and the runner is offline until the
+Mac wakes. A job started during sleep waits in the queue. On an always-on Mac mini, `macos/daemon.plist` says how to keep it awake.
 
 One-time, as the Mac's owner:
 
@@ -253,7 +254,8 @@ Watch and stop jobs from your own user: `./macos/install.sh jobs` lists what run
 the runner, `watch` refreshes it every 2 s, and `sudo ./macos/install.sh kill` sends
 SIGTERM to every job process (the runner stays up and the workflow reports a failure).
 `top -U forgejo-macos-runner` is the full-screen view. `sudo ./macos/install.sh pause` keeps jobs away while you
-use Xcode yourself (it refuses while one runs) and `resume` brings the runner back. UI tests belong on
+use Xcode yourself (it refuses while one runs) and `resume` brings the runner back. A pause lasts until the
+next reboot: the daemon file stays installed and starts again at boot. UI tests belong on
 your own user: they need a GUI session, which the `forgejo-macos-runner` user never has. Cancelling the run in the Forgejo UI is the
 gentler way to stop one job.
 
@@ -263,8 +265,8 @@ it directly.
 
 ```sh
 ssh <you>@<mac>                      # over the tailnet; needs Remote Login on, and your key in ~/.ssh/authorized_keys
-sudo -iu forgejo-macos-runner        # a shell as the runner user, asks for your password
-./macos/install.sh jobs              # or btop, top -U forgejo-macos-runner, kill ...
+cd <this checkout>/forgejo-runner && ./macos/install.sh jobs   # from your own user, where the checkout is
+sudo -iu forgejo-macos-runner        # a shell as the runner user (asks for your password), for btop or ls ~
 ```
 
 Log: `/Users/forgejo-macos-runner/forgejo-runner/runner.log`. `sudo ./macos/install.sh remove` stops it.

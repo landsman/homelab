@@ -5,10 +5,12 @@
   <key>Label</key><string>@LABEL@</string>
   <key>UserName</key><string>@USER@</string>
   <key>WorkingDirectory</key><string>@DIR@</string>
+  <!-- No caffeinate on purpose: this runs on a laptop that must be free to sleep at any time, a running
+       build included. On a dedicated always-on Mac (a Mac mini in the rack), put
+       <string>/usr/bin/caffeinate</string><string>-i</string> first in the array below, or set
+       `sudo pmset -a sleep 0`, so the Mac never idles into sleep and the runner stays online. -->
   <key>ProgramArguments</key>
   <array>
-    <!-- caffeinate -i: no idle sleep while the runner lives. Closing the lid still sleeps the Mac. -->
-    <string>/usr/bin/caffeinate</string><string>-i</string>
     <string>@BIN@</string><string>daemon</string><string>--config</string><string>@DIR@/config.yml</string>
   </array>
   <key>EnvironmentVariables</key>

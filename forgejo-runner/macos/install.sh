@@ -32,12 +32,13 @@ setup() {
   if ! id "$RUNNER_USER" >/dev/null 2>&1; then
     # The password is thrown away: the daemon never logs in, and no password means no prompt.
     sysadminctl -addUser "$RUNNER_USER" -fullName "Forgejo runner" -home "$HOME_DIR" \
-      -password "$(openssl rand -base64 24)" >/dev/null 2>&1
+      -password "$(openssl rand -base64 24)" >/dev/null
+    id "$RUNNER_USER" >/dev/null || { echo "could not create user $RUNNER_USER" >&2; exit 1; }
     dscl . create "/Users/$RUNNER_USER" IsHidden 1
   fi
   install -d -o "$RUNNER_USER" -g staff -m 700 "$DIR"
   [ -f "$DIR/config.yml" ] || install -o "$RUNNER_USER" -g staff -m 600 "$here/config.example.yml" "$DIR/config.yml"
-  if grep -q '<TOKEN' "$DIR/config.yml"; then
+  if grep -qE '<(TOKEN|UUID)' "$DIR/config.yml"; then
     echo "fill the UUID and token in $DIR/config.yml (sudo -u $RUNNER_USER), then run setup again" >&2
     exit 1
   fi
@@ -45,6 +46,8 @@ setup() {
   chown root:wheel "$DAEMON"
   chmod 644 "$DAEMON"
   launchctl bootout "system/$LABEL" 2>/dev/null || true
+  # bootout returns before the old instance is gone, and bootstrap fails while it still is.
+  for _ in $(seq 20); do launchctl print "system/$LABEL" >/dev/null 2>&1 || break; sleep 0.5; done
   launchctl bootstrap system "$DAEMON"
   echo "running: tail -f $DIR/runner.log"
 }
@@ -62,15 +65,16 @@ descendants() {
     END { walk(root) }'
 }
 
-# The pid of the runner itself: caffeinate starts it, so launchd's pid would also take caffeinate down.
-runner_pid() { pgrep -u "$RUNNER_USER" -f "$BIN daemon" 2>/dev/null | head -1; }
+# The pid of the runner process itself, matched by its exact name so a wrapper's command line cannot match.
+runner_pid() { pgrep -u "$RUNNER_USER" -x forgejo-runner 2>/dev/null | head -1; }
 
 jobs_list() {
   local pid; pid=$(runner_pid) || true
   [ -n "$pid" ] || { echo "runner not running"; return 0; }
   local pids; pids=$(ps -A -o pid=,ppid= | descendants "$pid" | paste -sd, -)
   [ -n "$pids" ] || { echo "runner up (pid $pid), no job running"; return 0; }
-  ps -o pid,etime,%cpu,%mem,command -p "$pids"
+  # A process can exit between the two ps calls; that is not an error.
+  ps -o pid,etime,%cpu,%mem,command -p "$pids" || true
 }
 
 kill_jobs() {
@@ -100,6 +104,7 @@ case "${1:-}" in
   pause) pause ;;
   resume) resume ;;
   descendants) descendants "$2" ;;
+  runner-pid) runner_pid ;;
   jobs) jobs_list ;;
   watch) while true; do clear; date; jobs_list; sleep 2; done ;;
   kill) kill_jobs ;;

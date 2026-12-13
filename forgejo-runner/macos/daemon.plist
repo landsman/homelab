@@ -20,7 +20,10 @@
   </dict>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>@DIR@/runner.log</string>
-  <key>StandardErrorPath</key><string>@DIR@/runner.log</string>
+  <key>StandardOutPath</key><string>@LOG@</string>
+  <key>StandardErrorPath</key><string>@LOG@</string>
+  <!-- Job files private to the runner user; and time to finish the graceful cancel (shutdown_timeout is 30 s). -->
+  <key>Umask</key><integer>63</integer>
+  <key>ExitTimeOut</key><integer>45</integer>
 </dict>
 </plist>

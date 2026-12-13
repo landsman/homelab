@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Tests what install.sh would get wrong silently: a daemon that runs as root instead of the runner user, one that does
-# not restart, a config path pointing at the wrong user, and setup running without sudo. Nothing touches the machine.
+# Tests what install.sh would get wrong silently: a daemon that runs as root instead of the runner user, a placeholder
+# left in what launchd loads, an odd user name reaching sed, the owner's own shell counted as a job, a wrapper or a
+# stale process taken for the runner, and a privileged command running without sudo. Nothing touches the machine.
 set -euo pipefail
 
 script="$(cd "$(dirname "$0")" && pwd)/install.sh"
@@ -14,33 +15,35 @@ pre='import sys, plistlib; d = plistlib.loads(sys.stdin.read().encode())'
 check "daemon runs as the runner user, not root" "$pre; assert d['UserName'] == 'ci'"
 check "daemon restarts and starts at boot" "$pre; assert d['KeepAlive'] and d['RunAtLoad']"
 check "config comes from the runner user's home" "$pre; assert d['ProgramArguments'][-1] == '/Users/ci/forgejo-runner/config.yml'"
+check "the log is outside the runner user's reach" "$pre; assert d['StandardOutPath'] == '/Library/Logs/ci/runner.log'"
+if grep -q '@[A-Z]*@' <<<"$plist"; then bad "a placeholder is left in the daemon file"; else ok "no placeholder is left in the daemon file"; fi
+if RUNNER_USER='a&b' "$script" plist >/dev/null 2>&1; then bad "a user name with & is refused"; else ok "a user name with & is refused"; fi
+if BIN='/x/y|z' "$script" plist >/dev/null 2>&1; then bad "a binary path with | is refused"; else ok "a binary path with | is refused"; fi
 
-# runner(10) > job(11) > xcodebuild(12) > compiler(13); sibling tree 20 > 21 must stay out.
-tree=$(printf '1 0\n10 1\n11 10\n12 11\n13 12\n20 1\n21 20\n')
-got=$("$script" descendants 10 <<<"$tree" | sort -n | paste -sd' ' -)
-if [ "$got" = "11 12 13" ]; then ok "kill reaches every depth below the runner and nothing beside it"; else bad "descendants of the runner: got '$got'"; fi
+# runner 10; job 11 and its detached helper 12 (parent 1) have no terminal; the owner's shell 20 has one.
+got=$(printf '10 ??\n11 ??\n12 ??\n20 ttys001\n21 ?\n' | "$script" select-jobs 10 | paste -sd' ' -)
+if [ "$got" = "11 12 21" ]; then ok "jobs are the terminal-less processes, detached ones too, not the runner or an owner's shell"
+else bad "select-jobs: got '$got'"; fi
 
-# The runner is found by its own name. A wrapper whose command line says "forgejo-runner" must not be taken for it.
+# The runner is found by its own name, and the oldest such process. A wrapper whose command line says the same must
+# not be taken for it, and neither may a leftover: the fake runner has a name of its own and writes its pid.
 t=$(mktemp -d)
-trap 'kill "${wrap:-}" 2>/dev/null || true; rm -rf "$t"' EXIT
-cp "$(command -v bash)" "$t/forgejo-runner"
+name=fjr-test-$$
+trap 'kill "$(cat "$t/pid" 2>/dev/null)" 2>/dev/null || true; rm -rf "$t"' EXIT
+cp "$(command -v bash)" "$t/$name"
 # macOS kills a copied system binary until it is signed again.
-! command -v codesign >/dev/null || codesign -s - -f "$t/forgejo-runner" 2>/dev/null
-sh -c "\"$t/forgejo-runner\" -c 'sleep 30; :'; :" >"$t/out" 2>&1 &
-wrap=$!
-sleep 1
-found=$(RUNNER_USER=$(id -un) "$script" runner-pid || true)
+! command -v codesign >/dev/null || codesign -s - -f "$t/$name" 2>/dev/null
+sh -c "\"$t/$name\" -c 'echo \$\$ >\"$t/pid\"; sleep 30; :'; :" >"$t/out" 2>&1 &
+for _ in $(seq 50); do [ -s "$t/pid" ] && break; sleep 0.1; done
+found=$(RUNNER_USER=$(id -un) RUNNER_PROC=$name "$script" runner-pid || true)
 if ! command -v pgrep >/dev/null; then ok "runner pid check skipped, no pgrep here"
-elif [ -n "$found" ] && [ "$(basename "$(ps -o comm= -p "$found")")" = forgejo-runner ] && [ "$found" != "$wrap" ]; then
-  ok "runner pid is the runner process, not a wrapper around it"
-else
-  bad "runner pid: got '$found', wrapper is $wrap"
-  cat "$t/out"; pgrep -la forgejo || true; ls -l "$t"
-fi
+elif [ -n "$found" ] && [ "$found" = "$(cat "$t/pid")" ]; then ok "runner pid is the runner process, not a wrapper around it"
+else bad "runner pid: got '$found', want '$(cat "$t/pid" 2>/dev/null)'"; cat "$t/out"; fi
 
 if [ "$(id -u)" -ne 0 ]; then
   for cmd in setup pause resume kill; do
-    if "$script" "$cmd" 2>/dev/null; then bad "$cmd refuses without root"; else ok "$cmd refuses without root"; fi
+    out=$("$script" "$cmd" 2>&1 || true)
+    if grep -q 'run with sudo' <<<"$out"; then ok "$cmd refuses without root"; else bad "$cmd refuses without root"; fi
   done
 fi
 exit "$rc"

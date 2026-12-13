@@ -229,51 +229,75 @@ gid never land in the public `homelab` repo.
 
 A macOS job cannot run in Docker, so this runner is the `forgejo-runner` binary on a
 Mac, as a LaunchDaemon (`macos/`). Label `macos`, `capacity: 1`; a workflow asks for
-it with `runs-on: macos`. It is registered for the whole instance, so any repo on it
-can run code on that Mac. That is why jobs run as a hidden non-admin `forgejo-macos-runner` user
-and not as the Mac's owner: they cannot read the owner's files, login keychain or
-password manager session.
+it with `runs-on: macos`.
 
-The daemon starts at boot and needs no login, so the `forgejo-macos-runner` account is never
-signed in and costs no RAM beyond the jobs. Nothing keeps the Mac awake: it sleeps whenever
+**What it protects, and what it cannot.** Jobs run as a hidden, non-admin
+`forgejo-macos-runner` user, not as the Mac's owner, so a job cannot read the owner's
+files, login keychain or sessions. The daemon and every job share that one user, though,
+so a job can read the runner's own `config.yml` (UUID and token), edit it, register a
+runner of its own under the `macos` label and read the secrets of every job that asks for
+that label, or leave a process behind that outlives its job. Registered for the whole
+instance, any repo on it can do this. Register it for the one org that releases, and
+revoke the token in Forgejo if the Mac is ever in doubt.
+
+The daemon starts at boot and needs no login, so the account is never signed in and costs
+no RAM beyond the jobs. With FileVault on, a reboot still waits at the disk unlock screen,
+so nothing starts until someone unlocks it. Nothing keeps the Mac awake: it sleeps whenever
 you let it, a running job is suspended or fails with it, and the runner is offline until the
-Mac wakes. A job started during sleep waits in the queue. On an always-on Mac mini, `macos/daemon.plist` says how to keep it awake.
+Mac wakes. A job started during sleep waits in the queue. On an always-on Mac mini,
+`macos/daemon.plist` says how to keep it awake.
 
 One-time, as the Mac's owner:
 
-1. `brew install forgejo-runner node` (node: JavaScript actions such as `checkout`).
+1. `brew install forgejo-runner node` (node: JavaScript actions such as `checkout`). Do not
+   also run `brew services start forgejo-runner`: that starts a second runner as you.
 2. Xcode installed, then `sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch`.
-   Both are machine-wide, so the `forgejo-macos-runner` user needs nothing of its own.
-3. Forgejo UI → Settings → Actions → Runners → Create new runner (instance scope).
-4. `sudo ./macos/install.sh setup` creates the user and `~forgejo-macos-runner/forgejo-runner/config.yml`
-   from the example, and stops, asking you to fill in the UUID and token.
-5. `sudo -u forgejo-macos-runner ${EDITOR:-vi} /Users/forgejo-macos-runner/forgejo-runner/config.yml`, fill them in,
-   then `sudo ./macos/install.sh setup` again. The runner shows online in the Forgejo UI.
+   Both are machine-wide, and so is `xcode-select -p`, which must point at Xcode and not at the
+   command line tools. A simulator runtime a job needs is also installed once, for the Mac.
+3. Forgejo UI → Settings → Actions → Runners → Create new runner (the org that releases).
+4. `sudo ./macos/install.sh setup` creates the user and its `config.yml` from the example,
+   and stops, asking you to fill in the UUID and token.
+5. `./macos/install.sh shell`, then `vi -u NONE ~/forgejo-runner/config.yml`, fill them in,
+   `exit`, and run `sudo ./macos/install.sh setup` again. The runner shows online in the
+   Forgejo UI. macOS may announce a new background item; if it is switched off in System
+   Settings → Login Items, the daemon does not start.
 
-Watch and stop jobs from your own user: `./macos/install.sh jobs` lists what runs under
-the runner, `watch` refreshes it every 2 s, and `sudo ./macos/install.sh kill` sends
-SIGTERM to every job process (the runner stays up and the workflow reports a failure).
-`top -U forgejo-macos-runner` is the full-screen view. `sudo ./macos/install.sh pause` keeps jobs away while you
-use Xcode yourself (it refuses while one runs) and `resume` brings the runner back. A pause lasts until the
-next reboot: the daemon file stays installed and starts again at boot. UI tests belong on
-your own user: they need a GUI session, which the `forgejo-macos-runner` user never has. Cancelling the run in the Forgejo UI is the
-gentler way to stop one job.
+`setup` also keeps the log at `/Library/Logs/forgejo-macos-runner/runner.log`, which the
+runner user can write but not replace and which you can read without sudo, rotates it
+(`/etc/newsyslog.d`), and refuses SSH logins for the runner user
+(`/etc/ssh/sshd_config.d`), so a key a job plants in its home opens nothing.
 
-Reaching it from another machine: SSH into your own user on the Mac and `sudo` from
-there. The runner user keeps a throwaway password and no SSH key, so nothing logs in as
-it directly.
+Watch and stop jobs from your own user. A job is any process of the runner user without a
+terminal, so a helper a job detached counts too, and your own `sudo` shell does not.
+`./macos/install.sh jobs` lists them, `watch` refreshes it every 2 s, and
+`sudo ./macos/install.sh kill` sends SIGTERM to all of them; the runner stays up and the
+workflow reports a failure. `top -U forgejo-macos-runner` is the full-screen view.
+Cancelling the run in the Forgejo UI is the gentler way to stop one job.
+
+`sudo ./macos/install.sh pause` keeps jobs away while you use Xcode yourself. It refuses while
+one runs, and it lasts until the next reboot: the daemon file stays installed and starts again at
+boot. `resume` brings the runner back. `setup` refuses while a job runs, too.
+
+Reaching it from another machine: SSH into your own user on the Mac, then use the runner
+user through `sudo`. The runner user has a random password nobody knows and SSH is refused for
+it. Use `shell` and not `sudo -iu`: a job can write that user's dotfiles, and `shell` starts
+without them.
 
 ```sh
 ssh <you>@<mac>                      # over the tailnet; needs Remote Login on, and your key in ~/.ssh/authorized_keys
-cd <this checkout>/forgejo-runner && ./macos/install.sh jobs   # from your own user, where the checkout is
-sudo -iu forgejo-macos-runner        # a shell as the runner user (asks for your password), for btop or ls ~
+cd <this checkout>/forgejo-runner
+./macos/install.sh jobs              # from your own user
+./macos/install.sh shell             # a shell as the runner user (asks for your password), for btop or ls ~
 ```
 
-Log: `/Users/forgejo-macos-runner/forgejo-runner/runner.log`. `sudo ./macos/install.sh remove` stops it.
+UI tests belong on your own user: they need a GUI session, which the runner user never has.
 
-Not covered yet: signing. A distribution certificate belongs in a keychain of the
-`forgejo-macos-runner` user, created with a password stored in 1Password, never in this repo.
-Simulator tests may also need a GUI session; builds and archives do not.
+Not covered yet: signing. The runner user has no login keychain and a daemon cannot create one
+interactively, so a job makes a temporary keychain, imports the certificate from a Forgejo
+secret and deletes it after, or signs with an App Store Connect API key. A certificate is never
+installed on the runner user, and never in this repo.
+
+`sudo ./macos/install.sh remove` stops the daemon and takes its files out; the user and its home stay.
 
 ## Deploy runner
 

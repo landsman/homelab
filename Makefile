@@ -2,7 +2,7 @@
 
 # The scripts that are not an app of their own. The apps (dashboard, insuit, ip-service)
 # have their own Makefile, package.json and checks; .oxfmtrc.json here is shared by all.
-SCRIPTS := authelia .cli
+SCRIPTS := authelia nas .cli
 
 .PHONY: help
 help: ## show this help

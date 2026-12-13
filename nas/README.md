@@ -3,11 +3,10 @@
 I wanted to build a custom NAS for my local network, primarily to serve media to an Apple TV.
 My goal was to have a fast drive capable of delivering large files (like 4K video content) at high speed.
 
-
 ## v1
 
 | Component                                                      | Type             | Link                                                                                                                                                                 |
-|----------------------------------------------------------------|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| -------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Raspberry Pi 5, 8 GB RAM                                       | Computer         | [link](https://rpishop.cz/raspberry-pi-5/6498-raspberry-pi-5-8gb-ram.html)                                                                                           |
 | Raspberry Pi 5 Active Cooler                                   | Cooling          | [link](https://rpishop.cz/chladice-pro-raspberry-pi-5/6496-raspberry-pi-5-active-cooler.html)                                                                        |
 | Suptronics - X1016 PCIe 3.0 (4x M.2 NVMe SSD Shield)           | Storage Board    | [discussion](https://github.com/geerlingguy/raspberry-pi-pcie-devices/issues/618), [shop](https://rpishop.cz/604155/suptronics-x1016-pcie-3-na-4slotovy-m-2-shield/) |
@@ -18,7 +17,7 @@ My goal was to have a fast drive capable of delivering large files (like 4K vide
 | Raspberry Pi 5 RTC battery                                     | BIOS Battery     | [link](https://rpishop.cz/knoflikove/6499-raspberry-pi-5-rtc-baterie.html)                                                                                           |
 | PremiumCord Flexi HDMI Type A female - micro HDMI Typ D male   | Video Adapter    | [link](https://rpishop.cz/499888/premiumcord-flexi-adapter-hdmi-typ-a-samice-micro-hdmi-typ-d-samec-pro-ohebne-zapojeni/)                                            |
 
-The first build works really well! The only issue is the case: there’s almost no space above the M.2 drives, which generate a lot of heat. 
+The first build works really well! The only issue is the case: there’s almost no space above the M.2 drives, which generate a lot of heat.
 I had to adjust the cooler settings to run constantly; otherwise, temperatures would exceed 75 °C, which made me uncomfortable.
 
 ### SSD board
@@ -37,10 +36,12 @@ PSU_MAX_CURRENT=5000
 ```
 
 `BOOT_UART=1`
+
 - Enables the UART (serial) console during boot.
 - Useful for debugging with a serial cable.
 
 `BOOT_ORDER=0xf461`
+
 - Value 0xf461 is a bitmask. Here’s how it decodes:
 - 0x1 = SD card
 - 0x4 = USB boot
@@ -49,10 +50,12 @@ PSU_MAX_CURRENT=5000
 - So, boot tries: SD → USB → Network → Loop (if failed).
 
 `NET_INSTALL_AT_POWER_ON=1`
+
 - Runs the Raspberry Pi Imager (network installer) automatically on power-on if no OS is found.
 - Good for headless setup via Ethernet.
 
 `PSU_MAX_CURRENT=5000`
+
 - Sets the max allowed current from the power supply to 5000mA (5A).
 - Needed if you’re using high-power USB devices (e.g. SSDs) directly on the Pi.
 
@@ -62,15 +65,15 @@ PSU_MAX_CURRENT=5000
 
 You need to mount your SSD and configure it to mount automatically on every reboot.
 
-First, you have to decide how important your data is. 
+First, you have to decide how important your data is.
 **If a drive fails, are you okay with losing all data, or do you need a backup?**
 
 | RAID Type | Capacity | Data Protection                  | Performance                                        |
-|-----------|----------|----------------------------------|----------------------------------------------------|
+| --------- | -------- | -------------------------------- | -------------------------------------------------- |
 | RAID 1    | 2 TB     | Yes, mirroring (1 disk can fail) | Better read speed, write same as single disk       |
 | RAID 0    | 4 TB     | No, no protection                | Maximum speed, but total data loss if 1 disk fails |
 
-I chose to live with the risk, so I didn’t use any RAID (4 TB). 
+I chose to live with the risk, so I didn’t use any RAID (4 TB).
 If you need redundancy, go with at least RAID 1 (2 TB).
 
 If you don't need any backup like me, you can do RAID 0:
@@ -145,6 +148,21 @@ sudo chmod -R 775 /mnt/raid0
 sudo usermod -aG users pi
 ```
 
+### Disk health
+
+`cli/disk-health.ts` judges both NVMe drives of the RAID0 and the SD card, on demand:
+
+```bash
+# from the laptop; sudo asks for the password, so run it from a terminal
+scp nas/cli/disk-health.ts <user-with-sudo>@nas:/tmp/ && ssh -t <user-with-sudo>@nas 'sudo bun /tmp/disk-health.ts'
+```
+
+- **NVMe**: `nvme smart-log` must show critical warning 0, no media errors, spare above its threshold, under 80 % of rated endurance used and under 70 °C. The RAID0 has no redundancy, so one failing drive loses the array.
+- **SD card**: it has no SMART. It is judged by ext4 errors and the kernel's I/O errors; the bytes written are only reported.
+- **Kernel errors**: any `I/O error`, `timeout` or `reset` line in `dmesg` that names a disk is a failure.
+- Exit 1 when any disk needs attention. `make test` at the repo root runs its test with stubs, no Pi needed, and CI does the same; CI never reaches the Pi.
+- The timers from `telemetry/host/node-exporter.sh` collect the same NVMe numbers every 15 minutes for Grafana; this is the readout when you are on the box.
+
 ### Fan speed:
 
 This will keep the fan completely off until the Pi reaches 55°C, which is perfectly safe for the hardware.
@@ -209,11 +227,12 @@ chmod 777 /home/pi/shared
 ```
 
 Samba config
+
 ```bash
 sudo nano /etc/samba/smb.conf
 ```
 
-You can configure shared folders. 
+You can configure shared folders.
 The first folder is on internal micro sd card, the second one on SSDs.
 
 ```
@@ -234,10 +253,10 @@ The first folder is on internal micro sd card, the second one on SSDs.
 ```
 
 now configure samba user password (different from OS user)
+
 ```bash
 sudo smbpasswd -a pi
 ```
-
 
 Apple TV
 
@@ -248,6 +267,7 @@ sudo nano /etc/minidlna.conf
 ```
 
 content
+
 ```dotenv
 media_dir=V,/home/pi/nas/video
 media_dir=P,/home/pi/nas/photos
@@ -267,6 +287,7 @@ sudo minidlnad -R
 ```
 
 Ensure Network Visibility
+
 - Make sure your Raspberry Pi and Apple TV are on the same network.
 - Allow 1900/UDP and 8200/TCP through the firewall if enabled.
 
@@ -278,11 +299,8 @@ sudo systemctl enable wsdd
 sudo systemctl start wsdd
 ```
 
-
 ### Recommended Apps
 
 - Use [Infuse app](https://firecore.com/infuse) on Apple TV (or any other device) for the best content viewing experience. Highly recommended — it’s excellent.
 - Set up [Tailscale VPN](https://tailscale.com) to make your Pi an exit node. Even on the free tier, you can access it from anywhere or proxy into your homelab network. It also runs on Apple TV and has a simple GUI.
 - Send files via [LocalSend](https://localsend.org/?ref=selfh.st) between Pi Desktop and macOS/iPhone/Linux/Windows.
-
-

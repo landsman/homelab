@@ -26,14 +26,17 @@ trap 'kill "${wrap:-}" 2>/dev/null || true; rm -rf "$t"' EXIT
 cp /bin/sleep "$t/forgejo-runner"
 # macOS kills a copied system binary until it is signed again.
 ! command -v codesign >/dev/null || codesign -s - -f "$t/forgejo-runner" 2>/dev/null
-sh -c "$t/forgejo-runner 30; :" >/dev/null 2>&1 &
+sh -c "$t/forgejo-runner 30; :" >"$t/out" 2>&1 &
 wrap=$!
 sleep 1
 found=$(RUNNER_USER=$(id -un) "$script" runner-pid || true)
 if ! command -v pgrep >/dev/null; then ok "runner pid check skipped, no pgrep here"
 elif [ -n "$found" ] && [ "$(basename "$(ps -o comm= -p "$found")")" = forgejo-runner ] && [ "$found" != "$wrap" ]; then
   ok "runner pid is the runner process, not a wrapper around it"
-else bad "runner pid: got '$found', wrapper is $wrap"; fi
+else
+  bad "runner pid: got '$found', wrapper is $wrap"
+  cat "$t/out"; pgrep -la forgejo || true; ls -l "$t"
+fi
 
 if [ "$(id -u)" -ne 0 ]; then
   for cmd in setup pause resume kill; do

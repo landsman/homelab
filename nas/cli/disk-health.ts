@@ -82,6 +82,7 @@ async function nvmeRows(): Promise<Row[]> {
       log.code === 0
         ? judgeNvme(name, model, size, log.out)
         : unreadable(name, 'NVMe', model, `nvme smart-log failed: ${firstLine(log.err || log.out)}`)
+    row.size = bytes(size) // known even when the SMART log was not
     row.problems.push(...(await kernelErrors([name, controllerOf(name)])))
     rows.push(row)
   }

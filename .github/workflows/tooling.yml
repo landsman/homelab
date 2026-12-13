@@ -6,6 +6,8 @@ on:
     # The tools in .cli/, the migrations and their runner among them.
     paths:
       - '.cli/**'
+      - 'nas/**'
+      - '!**/*.md'
 
 # A new push to the same PR cancels the run still going for the previous one.
 # Everything else runs to the end.

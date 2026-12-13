@@ -21,3 +21,8 @@ make up
 
 The app connects to the shared PostgreSQL instance (see `../database`).
 Set `DATABASE_URL` in `.env` with the Pi's IP address (e.g. `192.168.1.x`).
+
+## Ports
+| Port | What |
+|------|------|
+| 8005 | web UI (`8005:8080`) |

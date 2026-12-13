@@ -75,6 +75,13 @@
 - Add the new port to `.docs/PORTS.md` and to the service's own README under `## Ports`
 - Suggest exposing the service via a new Cloudflare Zero Trust Tunnel subdomain pointing at `http://<pi-host>:<port>` — remind the user to add it under **Published application routes** on the tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels)
 
+## The Pi's disks (`nas/`)
+- To check the NVMe drives, the RAID and the SD card, run `make nas-disk-health` (`BOX=<user>@<host>` if `nas.local` does not resolve). It copies `nas/cli/disk-health.ts` to the Pi and runs it as `containers`; exit 0 is healthy, 1 needs attention, 2 is an argument. Read the table and the problem lines under it, and report them; the thresholds are in the script
+- NVMe SMART needs root, which `containers` gets through `nas/sudoers.d/disk-health`: two exact `nvme smart-log` commands, nothing else. If a drive says `sudo: a password is required`, the rule is not installed on that box (the command is in `nas/README.md`, "Disk health"); say so, never switch to an account with unrestricted sudo to get around it
+- A failed read, a missing drive and an unreadable `dmesg` are failures by design, so a FAIL is not a flaky check: find the cause before rerunning
+- The check only reads. Anything that changes a disk, the RAID or sudo rules on the Pi is a change in this repo first, then run by the user
+- Test it with `make test`; its stubs of `nvme`, `sudo` and `dmesg` need no Pi. Change a decision in the script and its test in the same commit
+
 ## Deployment
 - Docker: multi-stage build (`node:20-alpine` → `nginx:alpine`)
 - Target: `linux/arm64` (Raspberry Pi)

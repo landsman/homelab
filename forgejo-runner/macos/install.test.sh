@@ -15,6 +15,11 @@ check "daemon runs as the runner user, not root" "$pre; assert d['UserName'] == 
 check "daemon restarts and starts at boot" "$pre; assert d['KeepAlive'] and d['RunAtLoad']"
 check "config comes from the runner user's home" "$pre; assert d['ProgramArguments'][-1] == '/Users/ci/forgejo-runner/config.yml'"
 
+# runner(10) > job(11) > xcodebuild(12) > compiler(13); sibling tree 20 > 21 must stay out.
+tree=$(printf '1 0\n10 1\n11 10\n12 11\n13 12\n20 1\n21 20\n')
+got=$("$script" descendants 10 <<<"$tree" | sort -n | paste -sd' ' -)
+if [ "$got" = "11 12 13" ]; then ok "kill reaches every depth below the runner and nothing beside it"; else bad "descendants of the runner: got '$got'"; fi
+
 if [ "$(id -u)" -ne 0 ]; then
   if "$script" setup 2>/dev/null; then bad "setup refuses without root"; else ok "setup refuses without root"; fi
 fi

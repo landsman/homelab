@@ -4,6 +4,9 @@
 #   sudo ./install.sh setup   create the user, the files and the daemon; idempotent
 #   ./install.sh plist        print the daemon definition
 #   sudo ./install.sh remove  stop the daemon and delete it; the user and its home stay
+#   ./install.sh jobs         what the runner is running now: one line per process under it
+#   ./install.sh watch        the same, refreshed every 2 s (Ctrl-C to leave)
+#   sudo ./install.sh kill    SIGTERM every job process; the runner stays up and reports the jobs failed
 set -euo pipefail
 
 RUNNER_USER=${RUNNER_USER:-runner}
@@ -74,9 +77,38 @@ remove() {
   rm -f "$DAEMON"
 }
 
+# Reads `ps -A -o pid=,ppid=` on stdin, prints the pids below $1 (not $1 itself), all depths.
+descendants() {
+  awk -v root="$1" '{ kids[$2] = kids[$2] " " $1 }
+    function walk(p,  n, a, i) { n = split(kids[p], a, " "); for (i = 1; i <= n; i++) { print a[i]; walk(a[i]) } }
+    END { walk(root) }'
+}
+
+# The pid of the runner itself: caffeinate starts it, so launchd's pid would also take caffeinate down.
+runner_pid() { pgrep -u "$RUNNER_USER" -f "$BIN daemon" 2>/dev/null | head -1; }
+
+jobs_list() {
+  local pid; pid=$(runner_pid) || true
+  [ -n "$pid" ] || { echo "runner not running"; return 0; }
+  local pids; pids=$(ps -A -o pid=,ppid= | descendants "$pid" | paste -sd, -)
+  [ -n "$pids" ] || { echo "runner up (pid $pid), no job running"; return 0; }
+  ps -o pid,etime,%cpu,%mem,command -p "$pids"
+}
+
+kill_jobs() {
+  need_root
+  local pid; pid=$(runner_pid) || true
+  [ -n "$pid" ] || { echo "runner not running"; return 0; }
+  ps -A -o pid=,ppid= | descendants "$pid" | xargs kill -TERM 2>/dev/null || true
+}
+
 case "${1:-}" in
+  descendants) descendants "$2" ;;
+  jobs) jobs_list ;;
+  watch) while true; do clear; date; jobs_list; sleep 2; done ;;
+  kill) kill_jobs ;;
   setup) setup ;;
   plist) plist ;;
   remove) remove ;;
-  *) sed -n '2,6p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,9p' "$0" >&2; exit 2 ;;
 esac

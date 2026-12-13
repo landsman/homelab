@@ -249,6 +249,12 @@ One-time, as the Mac's owner:
 5. `sudo -u runner ${EDITOR:-vi} /Users/runner/forgejo-runner/config.yml`, fill them in,
    then `sudo ./macos/install.sh setup` again. The runner shows online in the Forgejo UI.
 
+Watch and stop jobs from your own user: `./macos/install.sh jobs` lists what runs under
+the runner, `watch` refreshes it every 2 s, and `sudo ./macos/install.sh kill` sends
+SIGTERM to every job process (the runner stays up and the workflow reports a failure).
+`top -U runner` is the full-screen view. Cancelling the run in the Forgejo UI is the
+gentler way to stop one job.
+
 Log: `/Users/runner/forgejo-runner/runner.log`. `sudo ./macos/install.sh remove` stops it.
 
 Not covered yet: signing. A distribution certificate belongs in a keychain of the

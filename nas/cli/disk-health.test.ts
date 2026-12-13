@@ -78,7 +78,9 @@ test('healthy drives and card pass, and the card writes are reported', async () 
   const { out, code } = await run()
   expect(code).toBe(0)
   expect(out).toContain('all disks ok')
-  expect(out).toContain('written so far: 3076 GiB')
+  expect(out).toContain('3076 GiB')
+  expect(out).toContain('KINGSTON SNV3S2000G')
+  expect(out).toMatch(/nvme0n1\s+NVMe\s+KINGSTON SNV3S2000G\s+ok\s+38°C\s+3%\s+100%\s+0\s+6\.3 TB/)
 })
 
 test('a critical warning fails', async () => {
@@ -90,7 +92,8 @@ test('a critical warning fails', async () => {
 test('media errors on the second drive fail, the first being fine', async () => {
   const { out, code } = await run({ SECOND: smartLog({ media: '2' }) })
   expect(code).toBe(1)
-  expect(out).toContain('2 media errors')
+  expect(out).toContain('nvme1n1: 2 media errors')
+  expect(out).toMatch(/nvme0n1\s+NVMe.*\sok\s/)
 })
 
 test('wear fails at 80 %, not at 79 %', async () => {
@@ -109,7 +112,7 @@ test('spare under its threshold fails', async () => {
 test('a smart-log that did not print is a failure, not a pass', async () => {
   const { out, code } = await run({ NVME_FAIL: '1' })
   expect(code).toBe(1)
-  expect(out).toContain('smart-log failed')
+  expect(out).toContain('nvme0n1: nvme smart-log failed')
 })
 
 test('a smart-log with no counters is a failure', async () => {
@@ -125,7 +128,7 @@ test('ext4 errors on the card fail', async () => {
   writeFileSync(join(ext4, 'errors_count'), '7\n')
   const { out, code } = await run()
   expect(code).toBe(1)
-  expect(out).toContain('7 ext4 errors')
+  expect(out).toContain('mmcblk0p2: 7 ext4 errors')
 })
 
 test('a missing ext4 counter is a failure', async () => {

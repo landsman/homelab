@@ -4,7 +4,7 @@
 //
 // usage:
 //   sudo bun nas/cli/disk-health.ts
-//       every disk; exit 1 when any needs attention
+//       a table with one row per disk, what is wrong below it; exit 1 when any needs attention
 //
 // An SD card has no SMART, so it is judged by what the kernel counts: ext4 errors and its
 // own I/O errors for it. Its writes are only reported, nothing says how many it has left.
@@ -21,85 +21,156 @@ if (process.argv.length > 2) {
   console.error('usage: sudo bun nas/cli/disk-health.ts')
   process.exit(2)
 }
-const ok = await check()
-console.log(ok ? 'all disks ok' : 'a disk needs attention')
-process.exit(ok ? 0 : 1)
+const rows = [...(await nvmeRows()), ...(await sdRows())]
+console.log(table(rows))
+const bad = rows.filter(row => row.problems.length)
+for (const row of bad) {
+  for (const problem of row.problems) console.log(`  ${row.disk}: ${problem}`)
+}
+console.log(bad.length ? '\na disk needs attention' : '\nall disks ok')
+process.exit(bad.length ? 1 : 0)
 
-async function check(): Promise<boolean> {
-  const results: boolean[] = []
+// Functions, not consts, below: the code above runs first, before a const down here would exist.
+
+// One disk, as a table row. A cell is "-" where the disk cannot tell (an SD card has no SMART).
+type Row = {
+  disk: string
+  kind: 'NVMe' | 'SD'
+  model: string
+  temp: string
+  worn: string
+  spare: string
+  errors: string
+  written: string
+  problems: string[]
+}
+
+async function nvmeRows(): Promise<Row[]> {
+  const rows: Row[] = []
   for (const name of disks(/^nvme\d+n1$/)) {
-    console.log(`${name}  ${read(join(sys, 'block', name, 'device/model'))?.replace(/\s+/g, ' ')}`)
+    const model = read(join(sys, 'block', name, 'device/model'))?.replace(/\s+/g, ' ') ?? '?'
     const log = await $`nvme smart-log ${join(dev, name)}`.nothrow().quiet()
-    const verdict =
+    const row =
       log.exitCode === 0
-        ? judgeNvme(log.text())
-        : fail(`nvme smart-log failed (root? nvme-cli?): ${log.text().split('\n')[0]}`)
-    results.push(report(verdict), await kernelErrors(name))
+        ? judgeNvme(name, model, log.text())
+        : unreadable(
+            name,
+            'NVMe',
+            model,
+            `nvme smart-log failed (root? nvme-cli?): ${log.text().split('\n')[0]}`
+          )
+    row.problems.push(...(await kernelErrors(name)))
+    rows.push(row)
   }
+  return rows
+}
+
+async function sdRows(): Promise<Row[]> {
+  const rows: Row[] = []
   for (const name of disks(/^mmcblk\d+$/)) {
     const card = join(sys, 'block', name, 'device')
-    console.log(`${name}  SD card ${read(join(card, 'name'))} made ${read(join(card, 'date'))}`)
-    for (const part of readdirSafe(join(sys, 'fs/ext4')).filter(p => p.startsWith(`${name}p`))) {
-      console.log(` ${part}`)
-      results.push(report(judgeSd(join(sys, 'fs/ext4', part))))
+    const model = `${read(join(card, 'name'))} (${read(join(card, 'date'))})`
+    const parts = readdirSafe(join(sys, 'fs/ext4')).filter(p => p.startsWith(`${name}p`))
+    const found = parts.map(part => judgeSd(part, model, join(sys, 'fs/ext4', part)))
+    const kernel = await kernelErrors(name)
+    if (found.length === 0) {
+      found.push(unreadable(name, 'SD', model, 'no ext4 partition found'))
     }
-    results.push(await kernelErrors(name))
+    found[0]!.problems.push(...kernel)
+    rows.push(...found)
   }
-  return results.every(Boolean)
+  return rows
 }
 
-// Functions, not consts: check() runs from the top, before a const below would exist.
-// What one disk says, as lines to print; `ok` is false when any line is a failure.
-type Verdict = { ok: boolean; lines: string[] }
-function fail(...lines: string[]): Verdict {
-  return { ok: false, lines: lines.map(l => `FAIL ${l}`) }
-}
-
-function judgeNvme(log: string): Verdict {
+function judgeNvme(disk: string, model: string, log: string): Row {
   const warning = field(log, 'critical_warning')
   const temp = field(log, 'temperature')
   const spare = field(log, 'available_spare')
   const threshold = field(log, 'available_spare_threshold')
   const used = field(log, 'percentage_used')
   const media = field(log, 'media_errors')
+  const units = field(log, 'data_units_written')
   if ([warning, temp, spare, threshold, used, media].includes(undefined)) {
-    return fail('smart-log has no readable counters')
+    return unreadable(disk, 'NVMe', model, 'smart-log has no readable counters')
   }
-  const failures = [
+  const problems = [
     warning !== 0 && `critical warning bitmap is ${warning}, anything but 0 is a problem`,
     media !== 0 && `${media} media errors`,
     spare! < threshold! && `spare ${spare}% is under its ${threshold}% threshold`,
     used! >= 80 && `${used}% of rated endurance used`,
-    temp! >= 70 && `${temp}°C`,
-  ].filter((f): f is string => f !== false)
-  return failures.length
-    ? fail(...failures)
-    : {
-        ok: true,
-        lines: [`ok   warning 0, ${media} media errors, spare ${spare}%, ${used}% worn, ${temp}°C`],
-      }
+    temp! >= 70 && `${temp}°C is too hot`,
+  ].filter((p): p is string => p !== false)
+  return {
+    disk,
+    kind: 'NVMe',
+    model,
+    temp: `${temp}°C`,
+    worn: `${used}%`,
+    spare: `${spare}%`,
+    errors: String(media),
+    // a data unit is 1000 blocks of 512 bytes
+    written: units === undefined ? '-' : `${((units * 512_000) / 1e12).toFixed(1)} TB`,
+    problems,
+  }
 }
 
-function judgeSd(ext4Dir: string): Verdict {
+function judgeSd(disk: string, model: string, ext4Dir: string): Row {
   const errors = read(join(ext4Dir, 'errors_count'))
-  if (errors === undefined) return fail(`no ext4 error counter in ${ext4Dir}`)
-  const written = `written so far: ${Math.floor(Number(read(join(ext4Dir, 'lifetime_write_kbytes')) ?? 0) / 1048576)} GiB`
-  return Number(errors) === 0
-    ? { ok: true, lines: [written, 'ok   no ext4 errors'] }
-    : { ok: false, lines: [written, `FAIL ${Number(errors)} ext4 errors`] }
+  const kb = Number(read(join(ext4Dir, 'lifetime_write_kbytes')) ?? 0)
+  const row = unreadable(disk, 'SD', model)
+  row.written = `${Math.floor(kb / 1048576)} GiB`
+  if (errors === undefined) {
+    row.problems.push(`no ext4 error counter in ${ext4Dir}`)
+  } else {
+    row.errors = errors
+    if (Number(errors) !== 0) row.problems.push(`${Number(errors)} ext4 errors`)
+  }
+  return row
 }
 
-function report({ ok, lines }: Verdict): boolean {
-  for (const line of lines) console.log(`  ${line}`)
-  return ok
+// A disk that could not be read: every cell "-", and the reason as its problem.
+function unreadable(disk: string, kind: Row['kind'], model: string, problem?: string): Row {
+  return {
+    disk,
+    kind,
+    model,
+    temp: '-',
+    worn: '-',
+    spare: '-',
+    errors: '-',
+    written: '-',
+    problems: problem ? [problem] : [],
+  }
 }
 
 // The kernel's own I/O errors for a device name, from the ring buffer.
-async function kernelErrors(name: string): Promise<boolean> {
+async function kernelErrors(name: string): Promise<string[]> {
   const dmesg = (await $`dmesg`.nothrow().quiet()).text()
   const pattern = new RegExp(`${name}.*(I/O error|timeout|reset|error)`, 'i')
   const lines = dmesg.split('\n').filter(l => pattern.test(l)).length
-  return lines === 0 || report(fail(`${lines} kernel lines about ${name}`))
+  return lines === 0 ? [] : [`${lines} kernel lines about ${name}`]
+}
+
+function table(rows: Row[]): string {
+  const head = ['DISK', 'KIND', 'MODEL', 'STATUS', 'TEMP', 'WORN', 'SPARE', 'MEDIA ERR', 'WRITTEN']
+  const cells = rows.map(r => [
+    r.disk,
+    r.kind,
+    r.model,
+    r.problems.length ? 'FAIL' : 'ok',
+    r.temp,
+    r.worn,
+    r.spare,
+    r.errors,
+    r.written,
+  ])
+  const widths = head.map((h, i) => Math.max(h.length, ...cells.map(c => c[i]!.length)))
+  const line = (c: string[]) =>
+    c
+      .map((v, i) => v.padEnd(widths[i]!))
+      .join('  ')
+      .trimEnd()
+  return [line(head), line(widths.map(w => '-'.repeat(w))), ...cells.map(line)].join('\n')
 }
 
 // The value of one `key : value` line of smart-log, digits only (6,536 -> 6536).
@@ -113,9 +184,11 @@ function disks(pattern: RegExp): string[] {
     .filter(n => pattern.test(n))
     .sort()
 }
+
 function readdirSafe(dir: string): string[] {
   return existsSync(dir) ? readdirSync(dir) : []
 }
+
 function read(file: string): string | undefined {
   return existsSync(file) ? readFileSync(file, 'utf8').trim() : undefined
 }

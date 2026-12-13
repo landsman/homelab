@@ -3,11 +3,11 @@ name: "tooling"
 on:
   workflow_dispatch:
   pull_request:
-    # The tools in .cli/, the migrations and their runner among them.
+    # The tools in .cli/ (the migrations and their runner among them) and nas/. make qa also
+    # formats nas/README.md, so a change to a doc there runs it too.
     paths:
       - '.cli/**'
       - 'nas/**'
-      - '!**/*.md'
 
 # A new push to the same PR cancels the run still going for the previous one.
 # Everything else runs to the end.
@@ -28,7 +28,8 @@ jobs:
         with:
           bun-version-file: package.json
 
-      # The test runs migrate.ts on throwaway migrations in a temp folder, no box needed.
+      # The tests run migrate.ts on throwaway migrations in a temp folder, and disk-health.ts with
+      # nvme, sudo and dmesg stubbed and /sys a folder: no box needed, CI never reaches the Pi.
       # Type-checking loads every migration, so one that breaks the interface fails here.
       - name: "Format-check, lint, type-check and test the scripts"
         run: make qa

@@ -150,18 +150,29 @@ sudo usermod -aG users pi
 
 ### Disk health
 
-`cli/disk-health.ts` judges both NVMe drives of the RAID0 and the SD card, on demand:
+`cli/disk-health.ts` is a table of every disk, one row each, and what is wrong below it: both NVMe
+drives of the RAID0, the array, and the SD card. Exit 0 when all is well, 1 when a disk needs attention.
 
 ```bash
-# from the laptop; sudo asks for the password, so run it from a terminal
-scp nas/cli/disk-health.ts <user-with-sudo>@nas:/tmp/ && ssh -t <user-with-sudo>@nas 'sudo bun /tmp/disk-health.ts'
+make nas-disk-health   # copies it to the Pi (BOX, default containers@nas.local) and runs it there
 ```
 
-- **NVMe**: `nvme smart-log` must show critical warning 0, no media errors, spare above its threshold, under 80 % of rated endurance used and under 70 °C. The RAID0 has no redundancy, so one failing drive loses the array.
-- **SD card**: it has no SMART. It is judged by ext4 errors and the kernel's I/O errors; the bytes written are only reported.
-- **Kernel errors**: any `I/O error`, `timeout` or `reset` line in `dmesg` that names a disk is a failure.
-- Exit 1 when any disk needs attention. `make test` at the repo root runs its test with stubs, no Pi needed, and CI does the same; CI never reaches the Pi.
-- The timers from `telemetry/host/node-exporter.sh` collect the same NVMe numbers every 15 minutes for Grafana; this is the readout when you are on the box.
+- **NVMe**: `nvme smart-log` (the `nvme-cli` package, `apt install nvme-cli`) must show critical warning 0, no media errors, spare not below its threshold, under 80 % of rated endurance used and under 70 °C. The RAID0 has no redundancy, so one failing drive loses the array.
+- **RAID**: the array state must be clean, and its ext4 error counter 0. A missing drive fails the check (`DISK_HEALTH_NVME_COUNT`, default 2).
+- **SD card**: it has no SMART, so it is judged by its ext4 error counter. Its FILLS and WRITTEN are those of the filesystem, which came along when it was copied from an older card, so they are not this card's alone.
+- **Kernel errors**: a line in `dmesg` that names a disk or its controller with `I/O error`, `timeout`, `reset` or `error` is a failure. `dmesg` is the whole boot, so a recovered error keeps failing until the next reboot.
+- **Unreadable is a failure**: a `smart-log`, `dmesg` or counter that cannot be read fails the check, it never passes it.
+- **AGE**: an NVMe drive has no manufacturing date, so its age is its powered time. The card's is from the date in its CID register.
+
+Reading an NVMe SMART log needs root. The CLI runs `nvme` directly as root and `sudo -n nvme` as anyone else, so the `containers` user (and an agent that SSHes in as it) can run the check without a password once, and only once, this rule is installed:
+
+```bash
+scp nas/sudoers.d/disk-health <user-with-sudo>@nas:/tmp/ \
+  && ssh -t <user-with-sudo>@nas 'sudo visudo -cf /tmp/disk-health && sudo install -o root -g root -m 0440 /tmp/disk-health /etc/sudoers.d/disk-health'
+```
+
+It allows two exact commands, `nvme smart-log /dev/nvme0n1` and `/dev/nvme1n1`, and nothing else.
+The test (`make test`, which CI also runs as `make qa`) stubs `nvme`, `sudo` and `dmesg`, so it needs no Pi.
 
 ### Fan speed:
 

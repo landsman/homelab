@@ -1,0 +1,4 @@
+# Lets the containers user read the two NVMe drives' SMART logs without a password, and nothing else:
+# two exact commands, no wildcard, so no other nvme subcommand and no other device. nas/cli/disk-health.ts
+# runs them as `sudo -n`. Install: see "Disk health" in nas/README.md.
+containers ALL=(root) NOPASSWD: /usr/sbin/nvme smart-log /dev/nvme0n1, /usr/sbin/nvme smart-log /dev/nvme1n1

@@ -42,3 +42,9 @@ BOX ?= containers@nas.local
 migrate: ## copy the migrations to BOX (default the Pi) and run the ones it has not run yet
 	git ls-files -z .cli/migrations ':!*.test.ts' | rsync -a --from0 --files-from=- ./ $(BOX):
 	ssh $(BOX) 'bun .cli/migrations/tool/migrate.ts run'
+
+##@ The Pi
+.PHONY: nas-disk-health
+nas-disk-health: ## check the NVMe drives, the RAID and the SD card of BOX (needs nas/sudoers.d/disk-health installed once)
+	scp -q nas/cli/disk-health.ts $(BOX):/tmp/disk-health.ts
+	ssh $(BOX) 'bun /tmp/disk-health.ts'

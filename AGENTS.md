@@ -82,6 +82,13 @@
 - The check only reads. Anything that changes a disk, the RAID or sudo rules on the Pi is a change in this repo first, then run by the user
 - Test it with `make test`; its stubs of `nvme`, `sudo` and `dmesg` need no Pi. Change a decision in the script and its test in the same commit
 
+## Telemetry (`telemetry/`)
+- Prometheus, Loki and Grafana for every host's hardware, the Pi's containers and their logs. Read `telemetry/README.md` first: "Why these parts" says what each component is for, the diagram shows the trust boundary
+- Prometheus, Loki and node-exporter have no login, so they bind loopback or the Tailscale address only; a new port is never published on the LAN, and a container never gets the Docker socket (only the socket proxy has it)
+- Dashboards are committed JSON in `telemetry/grafana/dashboards/`; change them as the README's "Changing a dashboard" says, never only in the Grafana UI
+- Host scripts in `telemetry/host/` run as `sudo sh` (dash on the Pi): POSIX sh, and each has a `.test.sh`. `make lint`, `make test` and `make check` in `telemetry/` are what CI runs; `make test` needs GNU sed and a non-root user
+- A new image or plugin is pinned and held back by the 7-day cooldown in Dependabot and Renovate
+
 ## Deployment
 - Docker: multi-stage build (`node:20-alpine` → `nginx:alpine`)
 - Target: `linux/arm64` (Raspberry Pi)

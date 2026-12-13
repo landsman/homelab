@@ -113,7 +113,7 @@ sudo ufw allow in on tailscale0 to any port 3211 proto tcp
 sudo ufw allow from <LAN>/24 to any port 3211 proto tcp
 ```
 
-Nothing else on the Pi needs one. Prometheus and Loki bind `127.0.0.1`; Prometheus scraping the Pi's own node-exporter and the probes to `nas:<port>` stay on the host and arrive over `lo`, which `ufw` accepts; the Cloudflare Tunnel only dials out.
+Nothing else on the Pi needs one. Prometheus and Loki bind `127.0.0.1`; Prometheus scraping the Pi's own node-exporter and the probes to `nas:<port>` stay on the host and arrive over `lo`, which `ufw` accepts.
 
 On every other host running node-exporter, the Pi's Prometheus arrives over Tailscale, so if that host runs `ufw`:
 

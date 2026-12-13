@@ -7,7 +7,7 @@
 #
 # The acls block lets my own devices reach everything. The tagged boxes reach
 # each other, and the Pi on 443 only: the runner fetches mirrored actions and
-# images there (../../forgejo-runner). They reach neither tag:forgejo-mcp nor
+# images there (../../forgejo-runner/linux). They reach neither tag:forgejo-mcp nor
 # tag:authelia: both ask for a login, but jesse runs arbitrary CI jobs, and a
 # login page it cannot reach is one it cannot attack. That is why each is a node
 # of its own and not a path on the Pi's 443: an ACL cannot tell `tailscale

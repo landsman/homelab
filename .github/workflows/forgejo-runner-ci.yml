@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The git wrapper's test stubs git on PATH, so it needs no runner, no box
-      # and no network.
-      - name: "shellcheck + git wrapper test"
+      # Every test stubs what it calls out to (git, ssh, docker, launchctl), so none
+      # needs a runner, a box, a Mac or a network.
+      - name: "shellcheck + script tests (linux, macos)"
         run: make test

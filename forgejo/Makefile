@@ -9,7 +9,7 @@ BACKUP_DIR := /home/containers/backup/forgejo
 #                 image layer is one request, so a push cannot go through it at all.
 #   /tools-mirror the mirrored actions the CI runner fetches, ten times per run. Not impossible
 #                 through Cloudflare, just a trip to Prague and back for a box two hops away —
-#                 which has timed out twice. ../forgejo-runner sends its fetches here.
+#                 which has timed out twice. ../forgejo-runner/linux sends its fetches here.
 #
 # Nothing but these paths is reachable on that name: the web UI, the API and /user/login answer 404.
 # Requires the one-time `sudo tailscale set --operator=containers`, same as yt-archive.

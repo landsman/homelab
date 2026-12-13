@@ -20,32 +20,8 @@ DIR=$HOME_DIR/forgejo-runner
 here=$(cd "$(dirname "$0")" && pwd)
 
 plist() {
-  # caffeinate -i: no idle sleep while the runner lives. Closing the lid still sleeps the Mac.
-  cat <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>$LABEL</string>
-  <key>UserName</key><string>$RUNNER_USER</string>
-  <key>WorkingDirectory</key><string>$DIR</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/usr/bin/caffeinate</string><string>-i</string>
-    <string>$BIN</string><string>daemon</string><string>--config</string><string>$DIR/config.yml</string>
-  </array>
-  <key>EnvironmentVariables</key>
-  <dict>
-    <key>HOME</key><string>$HOME_DIR</string>
-    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
-  </dict>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>$DIR/runner.log</string>
-  <key>StandardErrorPath</key><string>$DIR/runner.log</string>
-</dict>
-</plist>
-PLIST
+  sed -e "s|@LABEL@|$LABEL|g" -e "s|@USER@|$RUNNER_USER|g" -e "s|@DIR@|$DIR|g" \
+    -e "s|@BIN@|$BIN|g" -e "s|@HOME@|$HOME_DIR|g" "$here/daemon.plist"
 }
 
 need_root() { [ "$(id -u)" -eq 0 ] || { echo "run with sudo" >&2; exit 1; }; }

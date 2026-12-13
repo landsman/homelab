@@ -231,6 +231,11 @@ export const HOME_CATEGORIES: HomeCategory[] = [
         shortcut: Hotkey.SHIFT_FOUR,
       },
       {
+        name: 'Miniflux',
+        url: 'https://rss.insuit.cz',
+        icon: ServiceIcon.MINIFLUX,
+      },
+      {
         name: 'Music',
         url: 'https://music.insuit.cz',
         shortcut: Hotkey.SHIFT_FIVE,

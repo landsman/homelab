@@ -1,0 +1,17 @@
+services:
+  miniflux:
+    image: ghcr.io/miniflux/miniflux:2.3.6
+    container_name: miniflux
+    restart: unless-stopped
+    ports:
+      - "8005:8080"
+    env_file:
+      - .env
+    environment:
+      - RUN_MIGRATIONS=1
+      - CREATE_ADMIN=1
+    healthcheck:
+      test: ["CMD", "miniflux", "-healthcheck", "auto"]
+      interval: 30s
+      timeout: 3s
+      retries: 3

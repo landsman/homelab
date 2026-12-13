@@ -23,10 +23,10 @@ if [ "$got" = "11 12 13" ]; then ok "kill reaches every depth below the runner a
 # The runner is found by its own name. A wrapper whose command line says "forgejo-runner" must not be taken for it.
 t=$(mktemp -d)
 trap 'kill "${wrap:-}" 2>/dev/null || true; rm -rf "$t"' EXIT
-cp /bin/sleep "$t/forgejo-runner"
+cp "$(command -v bash)" "$t/forgejo-runner"
 # macOS kills a copied system binary until it is signed again.
 ! command -v codesign >/dev/null || codesign -s - -f "$t/forgejo-runner" 2>/dev/null
-sh -c "$t/forgejo-runner 30; :" >"$t/out" 2>&1 &
+sh -c "\"$t/forgejo-runner\" -c 'sleep 30; :'; :" >"$t/out" 2>&1 &
 wrap=$!
 sleep 1
 found=$(RUNNER_USER=$(id -un) "$script" runner-pid || true)

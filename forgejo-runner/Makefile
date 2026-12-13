@@ -98,10 +98,11 @@ qemu: ## register multiarch binfmt once (for cross-arch image builds)
 ##@ Checks
 .PHONY: test
 test: ## shellcheck the scripts and run their tests (no box needed)
-	@shellcheck runner/git runner/git.test.sh deploy.sh deploy.test.sh cleanup.sh cleanup.test.sh
+	@shellcheck runner/git runner/git.test.sh deploy.sh deploy.test.sh cleanup.sh cleanup.test.sh macos/install.sh macos/install.test.sh
 	@./runner/git.test.sh
 	@./deploy.test.sh
 	@./cleanup.test.sh
+	@./macos/install.test.sh
 
 ##@ Deploy
 .PHONY: deploy

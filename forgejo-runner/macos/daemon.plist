@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>@LABEL@</string>
+  <key>UserName</key><string>@USER@</string>
+  <key>WorkingDirectory</key><string>@DIR@</string>
+  <!-- No caffeinate on purpose: this runs on a laptop that must be free to sleep at any time, a running
+       build included. On a dedicated always-on Mac (a Mac mini in the rack), put
+       <string>/usr/bin/caffeinate</string><string>-i</string> first in the array below, or set
+       `sudo pmset -a sleep 0`, so the Mac never idles into sleep and the runner stays online. -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>@BIN@</string><string>daemon</string><string>--config</string><string>@DIR@/config.yml</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key><string>@HOME@</string>
+    <key>PATH</key><string>/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>StandardOutPath</key><string>@LOG@</string>
+  <key>StandardErrorPath</key><string>@LOG@</string>
+  <!-- Job files private to the runner user; and time to finish the graceful cancel (shutdown_timeout is 30 s). -->
+  <key>Umask</key><integer>63</integer>
+  <key>ExitTimeOut</key><integer>45</integer>
+</dict>
+</plist>

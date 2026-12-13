@@ -1,0 +1,22 @@
+log:
+  level: info
+
+runner:
+  # One at a time: an Xcode build uses every core and a lot of RAM on a laptop.
+  capacity: 1
+  timeout: 3h
+  shutdown_timeout: 30s
+  labels:
+    # Runs in the runner user's own shell, no container: a macOS job cannot run in Docker.
+    - "macos:host"
+
+# Off: it serves actions/cache, which the macOS jobs do not use, and a listener on a laptop's network is not worth it.
+cache:
+  enabled: false
+
+server:
+  connections:
+    forgejo:
+      url: 'https://git.insuit.cz/'
+      uuid: '<UUID from Forgejo UI>'
+      token: '<TOKEN from Forgejo UI>'

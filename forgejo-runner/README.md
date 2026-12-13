@@ -225,6 +225,36 @@ image CI on this instance.
 `runner/config.yml`, `.env` and `data/` are gitignored — the token and socket
 gid never land in the public `homelab` repo.
 
+## macOS runner (iOS and macOS builds)
+
+A macOS job cannot run in Docker, so this runner is the `forgejo-runner` binary on a
+Mac, as a LaunchDaemon (`macos/`). Label `macos`, `capacity: 1`; a workflow asks for
+it with `runs-on: macos`. It is registered for the whole instance, so any repo on it
+can run code on that Mac. That is why jobs run as a hidden non-admin `runner` user
+and not as the Mac's owner: they cannot read the owner's files, login keychain or
+password manager session.
+
+The daemon starts at boot and needs no login, so the `runner` account is never
+signed in and costs no RAM beyond the jobs. The Mac sleeps when the lid closes;
+`caffeinate` only stops idle sleep, so keep it open and on power while builds matter.
+
+One-time, as the Mac's owner:
+
+1. `brew install forgejo-runner node` (node: JavaScript actions such as `checkout`).
+2. Xcode installed, then `sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch`.
+   Both are machine-wide, so the `runner` user needs nothing of its own.
+3. Forgejo UI → Settings → Actions → Runners → Create new runner (instance scope).
+4. `sudo ./macos/install.sh setup` creates the user and `~runner/forgejo-runner/config.yml`
+   from the example, and stops asking for the UUID and token.
+5. `sudo -u runner ${EDITOR:-vi} /Users/runner/forgejo-runner/config.yml`, fill them in,
+   then `sudo ./macos/install.sh setup` again. The runner shows online in the Forgejo UI.
+
+Log: `/Users/runner/forgejo-runner/runner.log`. `sudo ./macos/install.sh remove` stops it.
+
+Not covered yet: signing. A distribution certificate belongs in a keychain of the
+`runner` user, created with a password stored in 1Password, never in this repo.
+Simulator tests may also need a GUI session; builds and archives do not.
+
 ## Deploy runner
 
 Forgejo has no setting that lets a started run finish first: a job released by

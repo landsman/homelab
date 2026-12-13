@@ -246,7 +246,7 @@ One-time, as the Mac's owner:
    Both are machine-wide, so the `forgejo-macos-runner` user needs nothing of its own.
 3. Forgejo UI → Settings → Actions → Runners → Create new runner (instance scope).
 4. `sudo ./macos/install.sh setup` creates the user and `~forgejo-macos-runner/forgejo-runner/config.yml`
-   from the example, and stops asking for the UUID and token.
+   from the example, and stops, asking you to fill in the UUID and token.
 5. `sudo -u forgejo-macos-runner ${EDITOR:-vi} /Users/forgejo-macos-runner/forgejo-runner/config.yml`, fill them in,
    then `sudo ./macos/install.sh setup` again. The runner shows online in the Forgejo UI.
 

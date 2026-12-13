@@ -42,6 +42,7 @@ setup() {
     echo "fill the UUID and token in $DIR/config.yml (sudo -u $RUNNER_USER), then run setup again" >&2
     exit 1
   fi
+  refuse_when_busy
   plist >"$DAEMON"
   chown root:wheel "$DAEMON"
   chmod 644 "$DAEMON"
@@ -84,19 +85,28 @@ kill_jobs() {
   ps -A -o pid=,ppid= | descendants "$pid" | xargs kill -TERM 2>/dev/null || true
 }
 
-pause() {
-  need_root
+loaded() { launchctl print "system/$LABEL" >/dev/null 2>&1; }
+
+# Refuses while a job runs: stopping or restarting the runner takes the job down with it.
+refuse_when_busy() {
   local pid; pid=$(runner_pid) || true
   if [ -n "$pid" ] && [ -n "$(ps -A -o pid=,ppid= | descendants "$pid")" ]; then
     echo "a job is running, cancel it first (or: install.sh kill):" >&2
     jobs_list >&2
     exit 1
   fi
+}
+
+pause() {
+  need_root
+  loaded || { echo "already paused"; return 0; }
+  refuse_when_busy
   launchctl bootout "system/$LABEL"
 }
 
 resume() {
   need_root
+  ! loaded || { echo "already running"; return 0; }
   launchctl bootstrap system "$DAEMON"
 }
 

@@ -26,6 +26,7 @@ const smartLog = (counter: Record<string, string>) =>
     `Data Units Written\t\t\t: 12,345,678 (6.32 TB)`,
     `Temperature Sensor 2           : 77°C (350 Kelvin)`,
     `media_errors                        : ${counter.media ?? 0}`,
+    `power_on_hours                      : 12,536`,
   ].join('\n')
 
 mkdirSync(join(dir, 'bin'))
@@ -84,8 +85,11 @@ test('healthy drives and card pass, and the card writes are reported', async () 
   expect(out).toContain('all disks ok')
   expect(out).toContain('3.3 TB')
   expect(out).toContain('KINGSTON SNV3S2000G')
+  expect(out.split('\n')[0]).toMatch(
+    /^DISK\s+KIND\s+MODEL\s+SIZE\s+STATUS\s+TEMP\s+WORN\s+SPARE\s+MEDIA ERR\s+WRITTEN\s+FILLS\s+POWER ON$/
+  )
   expect(out).toMatch(
-    /nvme0n1\s+NVMe\s+KINGSTON SNV3S2000G\s+2\.0 TB\s+ok\s+38°C\s+3%\s+100%\s+0\s+6\.3 TB\s+3\.2x/
+    /nvme0n1\s+NVMe\s+KINGSTON SNV3S2000G\s+2\.0 TB\s+ok\s+38°C\s+3%\s+100%\s+0\s+6\.3 TB\s+3\.2x\s+12,536 h/
   )
 })
 

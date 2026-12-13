@@ -45,6 +45,8 @@ type Row = {
   written: string
   // what was written, in whole drive sizes: 2.4x means the drive was filled 2.4 times over
   fills: string
+  // hours the drive has been powered, from its own counter
+  hours: string
   problems: string[]
 }
 
@@ -95,6 +97,7 @@ function judgeNvme(disk: string, model: string, size: number, log: string): Row 
   const used = field(log, 'percentage_used')
   const media = field(log, 'media_errors')
   const units = field(log, 'data_units_written')
+  const hours = field(log, 'power_on_hours')
   if ([warning, temp, spare, threshold, used, media].includes(undefined)) {
     return unreadable(disk, 'NVMe', model, 'smart-log has no readable counters')
   }
@@ -117,6 +120,7 @@ function judgeNvme(disk: string, model: string, size: number, log: string): Row 
     // a data unit is 1000 blocks of 512 bytes
     written: units === undefined ? '-' : bytes(units * 512_000),
     fills: units === undefined ? '-' : fills(units * 512_000, size),
+    hours: hours === undefined ? '-' : `${hours.toLocaleString('en-US')} h`,
     problems,
   }
 }
@@ -150,6 +154,7 @@ function unreadable(disk: string, kind: Row['kind'], model: string, problem?: st
     errors: '-',
     written: '-',
     fills: '-',
+    hours: '-',
     problems: problem ? [problem] : [],
   }
 }
@@ -175,6 +180,7 @@ function table(rows: Row[]): string {
     'MEDIA ERR',
     'WRITTEN',
     'FILLS',
+    'POWER ON',
   ]
   const cells = rows.map(r => [
     r.disk,
@@ -188,6 +194,7 @@ function table(rows: Row[]): string {
     r.errors,
     r.written,
     r.fills,
+    r.hours,
   ])
   const widths = head.map((h, i) => Math.max(h.length, ...cells.map(c => c[i]!.length)))
   const line = (c: string[]) =>

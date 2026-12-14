@@ -1,0 +1,11 @@
+[Unit]
+Description=zoo database backup, encrypted and copied off the box
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# backup.env holds the rclone remote's credentials and the heartbeat URL; .env the remote's name and the age key.
+EnvironmentFile=/srv/zoo/.env
+EnvironmentFile=/srv/zoo/secrets/backup.env
+ExecStart=/srv/zoo/deploy/backup.sh nightly

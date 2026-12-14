@@ -48,3 +48,23 @@ migrate: ## copy the migrations to BOX (default the Pi) and run the ones it has 
 nas-disk-health: ## check the NVMe drives, the RAID and the SD card of BOX (needs nas/sudoers.d/disk-health installed once)
 	scp -q nas/cli/disk-health.ts $(BOX):/tmp/disk-health.ts
 	ssh $(BOX) 'bun /tmp/disk-health.ts'
+
+##@ zoo, the pet app backend on a pollos box
+.PHONY: zoo-bootstrap zoo-secrets zoo-deploy zoo-rollback zoo-status zoo-restore-drill
+zoo-bootstrap: ## prepare the box, once (zoo/README.md)
+	@$(MAKE) -s -C zoo bootstrap
+
+zoo-secrets: ## write the secrets from 1Password to the box
+	@$(MAKE) -s -C zoo secrets
+
+zoo-deploy: ## roll the box to a release: make zoo-deploy TAG=v0.1.0
+	@$(MAKE) -s -C zoo deploy TAG=$(TAG)
+
+zoo-rollback: ## roll the box to the image before the current one
+	@$(MAKE) -s -C zoo rollback
+
+zoo-status: ## what runs on the box
+	@$(MAKE) -s -C zoo status
+
+zoo-restore-drill: ## monthly, here: restore the newest dump into a throwaway database
+	@$(MAKE) -s -C zoo restore-drill

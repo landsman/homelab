@@ -71,6 +71,11 @@ case ${1:-} in
 		key=$(mktemp)
 		trap 'rm -f "$key"' EXIT
 		op read "op://$ZOO_OP_VAULT/zoo age key/credential" >"$key"
+		# The rclone remote of the bucket, as the box has it (backup.env); a drill reads the dumps with it.
+		set -a
+		# shellcheck disable=SC1090
+		. <(op read "op://$ZOO_OP_VAULT/zoo backup.env/credential")
+		set +a
 		dir=$(mktemp -d)
 		trap 'rm -f "$key"; rm -rf "$dir"' EXIT
 		gh release download -R "$REPO" -p deploy.tar.gz -D "$dir"

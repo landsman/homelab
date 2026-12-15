@@ -27,6 +27,9 @@ One-time, as the Mac's owner:
 2. Xcode installed, then `sudo xcodebuild -license accept && sudo xcodebuild -runFirstLaunch`.
    Both are machine-wide, and so is `xcode-select -p`, which must point at Xcode and not at the
    command line tools. A simulator runtime a job needs is also installed once, for the Mac.
+   `xcodebuild -checkFirstLaunchStatus; echo $?` prints 0 when this is done. A job fails with
+   "xcodebuild failed to load a required plug-in ... run 'xcodebuild -runFirstLaunch'" until it is,
+   and again after every Xcode update, so run the second command again then.
 3. Forgejo UI → Settings → Actions → Runners → Create new runner (the org that releases).
 4. `sudo ./install.sh setup` creates the user and its `config.yml` from the example,
    and stops, asking you to fill in the UUID and token.

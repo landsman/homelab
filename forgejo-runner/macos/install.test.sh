@@ -44,6 +44,25 @@ if ! command -v pgrep >/dev/null; then ok "runner pid check skipped, no pgrep he
 elif [ -n "$found" ] && [ "$found" = "$(cat "$t/pid")" ]; then ok "runner pid is the runner process, not a wrapper around it"
 else bad "runner pid: got '$found', want '$(cat "$t/pid" 2>/dev/null)'"; cat "$t/out"; fi
 
+# Xcode's first-launch step runs when missing, once, and not when done; the license failure is named.
+st=$(mktemp -d)
+cat >"$st/xcodebuild" <<'STUB'
+#!/bin/sh
+case $1 in
+  -checkFirstLaunchStatus) [ -e "$XSTATE/done" ] && exit 0 || exit 69 ;;
+  -runFirstLaunch) echo run >>"$XSTATE/calls"; [ -e "$XSTATE/nolicense" ] && exit 1; touch "$XSTATE/done" ;;
+esac
+STUB
+printf '#!/bin/sh\necho /Applications/Xcode.app/Contents/Developer\n' >"$st/xcode-select"
+chmod +x "$st/xcodebuild" "$st/xcode-select"
+xrun() { XSTATE=$st PATH="$st:$PATH" "$script" xcode 2>&1; }
+xrun >/dev/null || true; xrun >/dev/null || true
+if [ "$(wc -l <"$st/calls" 2>/dev/null | tr -d ' ')" = 1 ]; then ok "first launch runs once, not again when done"; else bad "first launch ran '$(cat "$st/calls" 2>/dev/null)'"; fi
+rm -f "$st/done"; touch "$st/nolicense"
+out=$(xrun || true)
+if grep -q 'license' <<<"$out"; then ok "a failed first launch names the license"; else bad "a failed first launch names the license"; fi
+rm -rf "$st"
+
 if [ "$(id -u)" -ne 0 ]; then
   for cmd in setup pause resume kill; do
     out=$("$script" "$cmd" 2>&1 || true)

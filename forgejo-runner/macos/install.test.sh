@@ -39,7 +39,7 @@ cp "$(command -v bash)" "$t/$name"
 ! command -v codesign >/dev/null || codesign -s - -f "$t/$name" 2>/dev/null
 sh -c "\"$t/$name\" -c 'echo \$\$ >\"$t/pid\"; sleep 30; :'; :" >"$t/out" 2>&1 &
 for _ in $(seq 50); do [ -s "$t/pid" ] && break; sleep 0.1; done
-found=$(RUNNER_USER=$(id -un) RUNNER_PROC=$name "$script" runner-pid || true)
+found=$(LABEL=local.test-none RUNNER_USER=$(id -un) RUNNER_PROC=$name "$script" runner-pid || true)
 if ! command -v pgrep >/dev/null; then ok "runner pid check skipped, no pgrep here"
 elif [ -n "$found" ] && [ "$found" = "$(cat "$t/pid")" ]; then ok "runner pid is the runner process, not a wrapper around it"
 else bad "runner pid: got '$found', want '$(cat "$t/pid" 2>/dev/null)'"; cat "$t/out"; fi

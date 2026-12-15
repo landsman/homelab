@@ -15,7 +15,7 @@ set -euo pipefail
 
 RUNNER_USER=${RUNNER_USER:-forgejo-macos-runner}
 RUNNER_PROC=${RUNNER_PROC:-forgejo-runner}
-LABEL=local.forgejo-runner
+LABEL=${LABEL:-local.forgejo-runner}
 DAEMON=/Library/LaunchDaemons/$LABEL.plist
 BIN=${BIN:-/opt/homebrew/bin/forgejo-runner}
 HOME_DIR=/Users/$RUNNER_USER

@@ -51,14 +51,15 @@ runner_pid() {
   echo "$p"
 }
 
-# Reads `ps -o pid=,tty=` on stdin and prints the pids of processes without a terminal, except $1 (the runner).
-# A job has no terminal; an owner's `sudo -u` shell has one, and must not count as a job.
-select_jobs() { awk -v runner="$1" '$2 ~ /^\?/ && $1 != runner { print $1 }'; }
+# Reads `ps -o pid=,tty=,comm=` on stdin and prints the pids of processes without a terminal, except $1 (the runner).
+# A job has no terminal; an owner's `sudo -u` shell has one, and must not count as a job. macOS starts its own agents
+# (distnoted, cfprefsd, lsd, ...) for any user that runs anything, from these folders, and respawns them when killed.
+select_jobs() { awk -v runner="$1" '$2 ~ /^\?/ && $1 != runner && $3 !~ /^\/(usr\/libexec|usr\/sbin|System)\// { print $1 }'; }
 
 job_pids() {
   id "$RUNNER_USER" >/dev/null 2>&1 || return 0
   local snapshot
-  snapshot=$(ps -u "$RUNNER_USER" -o pid=,tty=) || { echo "ps failed, cannot tell what runs" >&2; exit 1; }
+  snapshot=$(ps -u "$RUNNER_USER" -o pid=,tty=,comm=) || { echo "ps failed, cannot tell what runs" >&2; exit 1; }
   select_jobs "$(runner_pid)" <<<"$snapshot"
 }
 

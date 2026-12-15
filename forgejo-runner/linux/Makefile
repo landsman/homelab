@@ -53,9 +53,23 @@ cache: ## create the job caches (mise toolchains, Gradle) and check the path
 	fi
 
 ##@ Runner
-.PHONY: up restart cleanup down logs status register qemu
-up: ## start the runner
+.PHONY: up restart cleanup down logs status register qemu mirror-check
+up: ## start the runner, then check that it fetches actions over the tailnet
 	docker compose up -d
+	@sleep 3
+	@$(MAKE) --no-print-directory mirror-check || true
+
+# A box without FORGEJO_INTERNAL_URL still works: the git wrapper passes everything
+# through, so every mirror fetch goes out through Cloudflare and nothing says so
+# until one of them times out. saul ran like that from 2026-11-02 to 2026-12-15 and
+# a deploy failed on it, so `up` now says it out loud.
+mirror-check: ## fail when the runner would fetch the mirrored actions through Cloudflare
+	@url=$$(docker compose exec -T runner git --no-replace-objects ls-remote --get-url https://git.insuit.cz/tools-mirror/checkout); \
+	if [ "$$url" = "https://git.insuit.cz/tools-mirror/checkout" ]; then \
+		echo "WARNING: FORGEJO_INTERNAL_URL is not set in .env, so the mirrored actions are fetched through Cloudflare."; \
+		echo "         Set it to this tailnet's forge name and run: docker compose up -d   (README: Fetching actions over the tailnet)"; \
+		exit 1; \
+	fi; echo "Mirrored actions are fetched from $$url"
 
 # `make up` does not apply a runner/config.yml change. compose only recreates a
 # container when the *service definition* changes, and the config is a bind mount

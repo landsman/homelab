@@ -217,8 +217,10 @@ image CI on this instance.
    `https://git.insuit.cz/`), and replacing `<box>` in `runner.labels` with the
    box's name — see [Labels](#labels).
 4. `make prepare` — one-time: owns `data/` for uid `1001` and writes `.env`
-   with the docker group gid
-5. `make up`
+   with the docker group gid. Then add `FORGEJO_INTERNAL_URL` to `.env`
+   ([Fetching actions over the tailnet](#fetching-actions-over-the-tailnet)); it is not
+   written for you, and without it the box works but fetches through Cloudflare.
+5. `make up` — ends with `make mirror-check`, which warns when step 4 was skipped
 6. Verify the runner shows **online** in the Forgejo UI.
 7. One-time, for cross-arch image builds: `make qemu`
 
@@ -233,7 +235,15 @@ can hold a deploy between its jobs. `saul` therefore carries only `deploy` and
 `saul`, with `capacity: 1`. A job matches a runner only if the runner has its
 label, so nothing on `ubuntu-latest` can take this slot.
 
-Setup is the same as above, with `make config-deploy` in step 2. Register it for
+Setup is the same as above, with `make config-deploy` in step 2, and step 4's
+`FORGEJO_INTERNAL_URL` is not optional here: a deploy job fetches the mirrored checkout
+first, so a timeout on the public path fails the deploy before any of its code runs.
+`saul` missed that line when it was set up on 2026-11-02. On 2026-12-15 a deploy
+workflow failed with `Failed to connect to git.insuit.cz:443 after 12234 ms` in its
+checkout step; `git ls-remote --get-url` inside `saul`'s runner printed the public
+address while `jesse` and `walter` printed the tailnet one. The line was added to
+`saul`'s `.env`, the runner recreated while idle, and the check below printed the
+tailnet address and the pinned commit of `checkout` (2026-12-15). Register it for
 the organisation whose deploys it runs, and bring it online before a workflow asks
 for `runs-on: deploy`: until then the job waits in the queue and does not fail.
 

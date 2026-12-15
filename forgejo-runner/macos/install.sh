@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Sets up the macOS Forgejo runner as a LaunchDaemon that runs as a hidden, non-admin user, so it needs no login
 # session and no GUI, and a job cannot read the owner's files or keychain.
-#   sudo ./install.sh setup   create the user, the files and the daemon; idempotent, refuses while a job runs
+#   sudo ./install.sh setup   check Xcode (runs its first-launch step), create the user, the files and the daemon;
+#                             idempotent, refuses while a job runs
 #   ./install.sh plist        print the daemon definition
 #   sudo ./install.sh remove  stop the daemon and delete it; the user and its home stay
 #   ./install.sh jobs         what the runner user runs besides the runner: processes without a terminal
@@ -14,7 +15,7 @@ set -euo pipefail
 
 RUNNER_USER=${RUNNER_USER:-forgejo-macos-runner}
 RUNNER_PROC=${RUNNER_PROC:-forgejo-runner}
-LABEL=local.forgejo-runner
+LABEL=${LABEL:-local.forgejo-runner}
 DAEMON=/Library/LaunchDaemons/$LABEL.plist
 BIN=${BIN:-/opt/homebrew/bin/forgejo-runner}
 HOME_DIR=/Users/$RUNNER_USER
@@ -74,8 +75,19 @@ refuse_when_busy() {
   [ -z "$(job_pids)" ] || { echo "a job is running, cancel it first (or: install.sh kill):" >&2; jobs_list >&2; exit 1; }
 }
 
+# xcodebuild fails a job with "failed to load a required plug-in" until its first-launch step has run, machine-wide,
+# and again after an Xcode update. The license is not accepted here: that is a decision for the Mac's owner.
+xcode_ready() {
+  command -v xcodebuild >/dev/null || { echo "xcodebuild missing: install Xcode" >&2; exit 1; }
+  case $(xcode-select -p) in *CommandLineTools*) echo "xcode-select points at the command line tools: sudo xcode-select -s /Applications/Xcode.app" >&2; exit 1 ;; esac
+  ! xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1 || return 0
+  echo "running xcodebuild -runFirstLaunch"
+  xcodebuild -runFirstLaunch || { echo "it failed: accept the license first, sudo xcodebuild -license accept" >&2; exit 1; }
+}
+
 setup() {
   need_root
+  xcode_ready
   [ -x "$BIN" ] || { echo "$BIN missing: brew install forgejo-runner node (as your own user)" >&2; exit 1; }
   if ! id "$RUNNER_USER" >/dev/null 2>&1; then
     # A random password nobody learns: the daemon never logs in, and you reach the user through sudo.
@@ -163,6 +175,7 @@ case "${1:-}" in
   resume) resume ;;
   select-jobs) select_jobs "${2:?runner pid}" ;;
   runner-pid) runner_pid ;;
+  xcode) xcode_ready ;;
   jobs) jobs_list ;;
   watch) while true; do clear || true; date; jobs_list; sleep 2; done ;;
   shell) user_shell ;;

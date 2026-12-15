@@ -21,9 +21,13 @@ if RUNNER_USER='a&b' "$script" plist >/dev/null 2>&1; then bad "a user name with
 if BIN='/x/y|z' "$script" plist >/dev/null 2>&1; then bad "a binary path with | is refused"; else ok "a binary path with | is refused"; fi
 
 # runner 10; job 11 and its detached helper 12 (parent 1) have no terminal; the owner's shell 20 has one.
-got=$(printf '10 ??\n11 ??\n12 ??\n20 ttys001\n21 ?\n' | "$script" select-jobs 10 | paste -sd' ' -)
+got=$(printf '10 ?? /opt/homebrew/bin/forgejo-runner\n11 ?? /usr/bin/xcodebuild\n12 ?? /bin/sleep\n20 ttys001 -zsh\n21 ? /tmp/x\n' | "$script" select-jobs 10 | paste -sd' ' -)
 if [ "$got" = "11 12 21" ]; then ok "jobs are the terminal-less processes, detached ones too, not the runner or an owner's shell"
 else bad "select-jobs: got '$got'"; fi
+
+# macOS's own agents for the runner user are not jobs: setup must not refuse on them, and kill must not chase them.
+got=$(printf '10 ?? /opt/homebrew/bin/forgejo-runner\n30 ?? /usr/sbin/distnoted\n31 ?? /usr/libexec/lsd\n32 ?? /System/Library/x/mdbulkimport\n' | "$script" select-jobs 10 | paste -sd' ' -)
+if [ -z "$got" ]; then ok "system agents are not jobs"; else bad "select-jobs counted system agents: '$got'"; fi
 
 # The runner is found by its own name, and the oldest such process. A wrapper whose command line says the same must
 # not be taken for it, and neither may a leftover: the fake runner has a name of its own and writes its pid.

@@ -114,7 +114,7 @@ services:
 
   grafana:
     <<: *hardened
-    image: grafana/grafana:13.3.2
+    image: grafana/grafana:13.4.0
     container_name: grafana
     restart: unless-stopped
     # backend plugins, the Prometheus and Loki data sources included, unpack

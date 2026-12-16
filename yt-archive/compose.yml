@@ -1,6 +1,6 @@
 services:
   metube:
-    image: alexta69/metube:2026.11.24
+    image: alexta69/metube:2026.12.08
     container_name: yt-archive
     restart: unless-stopped
     ports:

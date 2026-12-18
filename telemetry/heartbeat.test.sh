@@ -31,6 +31,9 @@ run 0 "$some" || fail "a healthy stack exits 0"
 grep -q s3cret "$tmp/pinged" || fail "a healthy stack pings"
 ! grep -q s3cret "$tmp/args" || fail "the URL reached a command line"
 echo "ok   pings a healthy stack, URL only on stdin"
+for job in docker journal; do
+  grep -qF "{job=\"$job\"}" "$tmp/args" || fail "$job logs are not asked for on their own"
+done
 
 for port in 3211 3210 3215; do
   ! run "$port" "$some" || fail "port $port down must fail"

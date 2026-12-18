@@ -484,7 +484,7 @@
       "gridPos": {
         "x": 0,
         "y": 8,
-        "w": 18,
+        "w": 20,
         "h": 7
       },
       "targets": [
@@ -531,6 +531,17 @@
           "format": "table",
           "instant": true,
           "range": false
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (up{job=\"node\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
         }
       ],
       "transformations": [
@@ -546,11 +557,12 @@
             },
             "indexByName": {
               "instance": 0,
-              "Value #A": 1,
-              "Value #B": 2,
-              "mountpoint": 3,
-              "Value #C": 4,
-              "Value #D": 5
+              "Value #E": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "mountpoint": 4,
+              "Value #C": 5,
+              "Value #D": 6
             },
             "renameByName": {
               "instance": "Machine",
@@ -558,7 +570,8 @@
               "Value #B": "Memory used",
               "mountpoint": "Fullest disk",
               "Value #C": "Disk used",
-              "Value #D": "Disk free"
+              "Value #D": "Disk free",
+              "Value #E": "Status"
             }
           }
         }
@@ -725,6 +738,38 @@
                 "value": 0
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "online",
+                        "color": "green"
+                      },
+                      "0": {
+                        "text": "offline",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
           }
         ]
       },
@@ -753,9 +798,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 18,
+        "x": 20,
         "y": 8,
-        "w": 6,
+        "w": 4,
         "h": 7
       },
       "targets": [

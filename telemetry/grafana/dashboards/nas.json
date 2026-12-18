@@ -354,7 +354,7 @@
       },
       "targets": [
         {
-          "expr": "sum(apt_upgrades_pending{instance=\"$host\"}) or vector(0)",
+          "expr": "sum(apt_upgrades_pending{instance=\"$host\"}) or 0 * max(apt_autoremove_pending{instance=\"$host\"})",
           "legendFormat": "",
           "refId": "A",
           "datasource": {

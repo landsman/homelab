@@ -185,13 +185,13 @@ curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/hos
 
 ## What is where in Grafana
 
-Five committed dashboards, linked to each other in their headers, and Node Exporter Full, all in the Homelab folder. Reboots and container restarts are marked on every graph of the five.
+Five committed dashboards, linked to each other in their headers, and Node Exporter Full, all in the Homelab folder. Reboots and container restarts are marked on the graphs; Forgejo - Runners marks reboots only.
 
-- **Homelab** (home) — is anything wrong right now: services down, hosts not reporting, NVMe warnings, read-only filesystems, RAID, pending reboots, the hottest CPU, the fullest disk, memory, and the latest error lines. Each tile links to the dashboard with the detail.
+- **Homelab** (home) — is anything wrong right now: services down, hosts not reporting, NVMe warnings, read-only filesystems, RAID, pending reboots, each machine's CPU temperature, memory and fullest disk, and the latest error lines. Each tile links to the dashboard with the detail.
 - **Hardware** — one table row per host (up, uptime, CPU temperature, CPU, memory, fullest disk, read-only filesystems, NVMe wear and warnings, updates, reboot), coloured only where something needs attention; click a host to show only its row, then expand it. Below, a collapsed row per host: load, memory, swap, every temperature sensor, CPU and I/O wait, disks, disk and network throughput, fan, NVMe health, and how old the 15-minute collector data is. At the bottom, the Pi's kernel and systemd errors.
 - **Applications** — the service probes (up/down over time, response time), then a collapsed row per compose project: memory, CPU as a share of the Pi, network and uptime of each container, error lines and the logs. There are no request metrics yet; an app that pushes OTLP shows up under **Drilldown → Metrics**. Containers started outside compose have no project and do not appear here, and the CPU panel is empty while the Pi's node-exporter is down, since it divides by the Pi's core count.
 - **Forgejo - Runners** — whether each box that runs a Forgejo runner is up, its OS, pending updates, free disk, CPU and memory, the last day by default.
-- **NAS** — the Pi alone: what Hardware shows for it, free space on every filesystem, memory by container and its system errors.
+- **NAS** — the Pi alone: its hardware graphs and NVMe health, free space on every filesystem, memory by container and its system errors.
 - **Node Exporter Full** — every metric of one host, from grafana.com.
 - **Drilldown → Logs / Metrics** — everything, with no query to write.
 

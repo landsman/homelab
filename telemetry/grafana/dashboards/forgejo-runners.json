@@ -132,7 +132,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (instance) (apt_upgrades_pending{instance=~\"$host\"})",
+          "expr": "sum by (instance) (apt_upgrades_pending{instance=~\"$host\"}) or 0 * max by (instance) (apt_autoremove_pending{instance=~\"$host\"})",
           "format": "table",
           "instant": true,
           "range": false
@@ -187,7 +187,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (instance) (apt_upgrades_pending{instance=~\"$host\", origin=~\".*security.*\"}) or max by (instance) (0 * up{job=\"node\", instance=~\"$host\"})",
+          "expr": "sum by (instance) (apt_upgrades_pending{instance=~\"$host\", origin=~\".*security.*\"}) or 0 * max by (instance) (apt_autoremove_pending{instance=~\"$host\"})",
           "format": "table",
           "instant": true,
           "range": false
@@ -229,8 +229,8 @@
               "Value #G": 9
             },
             "renameByName": {
-              "instance": "Host",
-              "Value #A": "Machine",
+              "instance": "Machine",
+              "Value #A": "Status",
               "os": "OS",
               "Value #C": "Updates",
               "Value #H": "Security updates",
@@ -330,7 +330,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Machine"
+              "options": "Status"
             },
             "properties": [
               {

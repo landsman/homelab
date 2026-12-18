@@ -57,9 +57,9 @@ serve-status: ## show what tailscale serves
 ##@ Heartbeat
 LOG ?= $(HOME)/logs/telemetry-heartbeat.log
 
-.PHONY: preview
-preview: ## these dashboards in a throwaway Grafana here, on the Pi's data (PI=<ssh host>)
-	@./preview.sh "$(PI)"
+.PHONY: dashboard-preview
+dashboard-preview: ## these dashboards in a throwaway Grafana here, on the Pi's data (PI=<ssh host>)
+	@./dashboard-preview/dashboard-preview.sh "$(PI)"
 
 .PHONY: cron-install
 cron-install: ## ping Better Stack every minute while the stack is healthy

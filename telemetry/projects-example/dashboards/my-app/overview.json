@@ -1,6 +1,7 @@
 {
   "uid": "my-app-overview",
   "title": "my-app",
+  "tags": [],
   "schemaVersion": 39,
   "panels": [
     {

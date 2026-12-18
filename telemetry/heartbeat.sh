@@ -23,7 +23,7 @@ get -o /dev/null http://127.0.0.1:3211/api/health || { echo "Grafana is not heal
 get -o /dev/null http://127.0.0.1:3210/-/ready || { echo "Prometheus is not ready"; failed=1; }
 # a scrape file Prometheus refused: it runs on with the old one, and would not start again
 loaded="$(get -G http://127.0.0.1:3210/api/v1/query \
-  --data-urlencode 'query=prometheus_config_last_reload_successful == 1')" || loaded=
+  --data-urlencode 'query=prometheus_config_last_reload_successful{job="prometheus"} == 1')" || loaded=
 case "$loaded" in
   *'"result":[{'*) ;;
   *) echo "Prometheus refused its latest config"; failed=1 ;;

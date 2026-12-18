@@ -85,5 +85,6 @@ destroy: ## stop all services, remove images, and delete all metrics and logs (n
 	docker compose down --rmi all --volumes --remove-orphans
 
 APPLY = make up && make restart
+export NEEDS = .env
 -include ../pi.mk
 -include ../pi-deploy.mk

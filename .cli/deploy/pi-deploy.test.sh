@@ -15,7 +15,7 @@ shift \$n
 PATH='$PATH' exec rsync "\$@"
 STUB
 # shellcheck disable=SC2016 # the stub expands it, not this script
-printf '#!/bin/sh\necho "$2" >> "$CALLS"\ncase $2 in mkdir*) cd "$BOX" && sh -c "$2" ;; esac\n' > "$tmp/bin/ssh"
+printf '#!/bin/sh\necho "$2" >> "$CALLS"\ncase $2 in mkdir* | test*) cd "$BOX" && sh -c "$2" ;; esac\n' > "$tmp/bin/ssh"
 chmod +x "$tmp/bin/rsync" "$tmp/bin/ssh"
 
 g() { git -C "$tmp/repo" -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null "$@"; }
@@ -47,4 +47,5 @@ deploy yes
 [ "$(cat "$tmp/box/new/app/.env")" = secret ] || fail ".env was touched"
 [ "$(cat "$tmp"/box/new/app/.deploy-backup/*/config)" = old ] || fail "the replaced file was not kept"
 grep -qx "cd 'new/app' && make up" "$tmp/calls" || fail "the command did not run in the folder"
+if (export NEEDS=missing; deploy yes) 2>/dev/null; then fail "a missing file on the box must stop it"; fi
 echo ok

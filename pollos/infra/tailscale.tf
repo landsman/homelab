@@ -141,7 +141,7 @@ locals {
       comment = "Grafana on the NAS"
       ports   = [443]
       hosts   = ["tag:nas"]
-      # Admins only: it shows every container's logs.
+      # Admins only, for this name: it shows every container's logs. Members still reach the Pi's port 3211 itself.
       reach = ["autogroup:admin"]
     }
   }

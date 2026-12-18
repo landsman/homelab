@@ -123,7 +123,7 @@ sudo ufw allow in on tailscale0 to any port 9100 proto tcp
 
 ## Reaching Grafana
 
-- **On Tailscale**: `https://grafana.<tailnet>.ts.net`, the Tailscale Service `svc:grafana` declared in [`pollos/infra/tailscale.tf`](../pollos/infra/tailscale.tf), for tailnet admins. `make up` publishes it (`make serve`), and the Docker user must be the tailscale operator (`sudo tailscale set --operator=containers`). For Grafana's own links to use it, set `GF_SERVER_ROOT_URL` in `.env`.
+- **On Tailscale**: `https://grafana.<tailnet>.ts.net`, the Tailscale Service `svc:grafana` declared in [`pollos/infra/tailscale.tf`](../pollos/infra/tailscale.tf), granted to tailnet admins. The grant covers that name only: any member device can still reach port 3211 on the Pi, where the same login applies. `make up` publishes it (`make serve`), and the Docker user must be the tailscale operator (`sudo tailscale set --operator=containers`). For Grafana's own links to use it, set `GF_SERVER_ROOT_URL` in `.env`.
 - **At home**: `http://<pi>:3211`.
 - **From the internet** — not at all; Grafana has no public hostname. Reach it over Tailscale.
 
@@ -131,7 +131,7 @@ Prometheus and Loki are not reachable from outside the Pi; their data is in Graf
 
 ## Heartbeat
 
-Nothing outside the tailnet can probe Grafana, so the Pi reports instead. [`heartbeat.sh`](heartbeat.sh) runs every minute and pings a Better Stack heartbeat only while Grafana and Prometheus answer and Loki has a recent log line. Better Stack alerts after 10 minutes of silence, which covers a dead stack, a dead Pi and a lost uplink. The heartbeat is `betteruptime_heartbeat.telemetry` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf).
+Nothing outside the tailnet can probe Grafana, so the Pi reports instead. [`heartbeat.sh`](heartbeat.sh) runs every minute and pings a Better Stack heartbeat only while Grafana and Prometheus answer and Loki has both a recent container log and a recent journal line. Better Stack alerts after 10 minutes of silence, which covers a dead stack, a dead Pi and a lost uplink. The heartbeat is `betteruptime_heartbeat.telemetry` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf).
 
 Its URL is a secret and stays out of git. Once, after the Terraform apply:
 

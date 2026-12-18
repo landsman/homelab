@@ -16,8 +16,10 @@ NODE_EXPORTER_FULL := grafana/dashboards/node-exporter-full.$(NODE_EXPORTER_FULL
 
 ##@ Run
 .PHONY: up down restart logs ps
-up: $(NODE_EXPORTER_FULL) ## start all services
+# a warning, not a failure, on a box where the name cannot be published yet
+up: $(NODE_EXPORTER_FULL) ## start all services, and publish Grafana's tailnet name
 	docker compose up -d
+	@$(MAKE) --no-print-directory serve || echo "warning: $(SERVICE) is not published, see README"
 
 down: ## stop all services
 	docker compose down
@@ -37,6 +39,31 @@ $(NODE_EXPORTER_FULL):
 	curl -fsSL -o $@.tmp https://grafana.com/api/dashboards/1860/revisions/$(NODE_EXPORTER_FULL_REVISION)/download
 	jq '.tags += ["homelab"]' $@.tmp > $@
 	rm -f $@.tmp $(filter-out $@,$(wildcard grafana/dashboards/node-exporter-full*.json))
+
+##@ Tailnet
+SERVICE ?= svc:grafana
+
+.PHONY: serve unserve serve-status
+# the service itself is declared in ../pollos/infra/tailscale.tf
+serve: ## publish Grafana as https://grafana.<tailnet>
+	tailscale serve --service=$(SERVICE) --bg --https=443 http://127.0.0.1:3211
+
+unserve: ## stop publishing it
+	tailscale serve --service=$(SERVICE) --https=443 off
+
+serve-status: ## show what tailscale serves
+	tailscale serve status
+
+##@ Heartbeat
+LOG ?= $(HOME)/logs/telemetry-heartbeat.log
+
+.PHONY: cron-install
+cron-install: ## ping Better Stack every minute while the stack is healthy
+	@test -s heartbeat.url || { echo "put the heartbeat URL in heartbeat.url first, see README"; exit 1; }
+	@mkdir -p $(dir $(LOG))
+	@crontab -l 2>/dev/null | grep -qF "$(CURDIR)/heartbeat.sh" \
+		&& echo "cron job already installed" \
+		|| { (crontab -l 2>/dev/null; echo "* * * * * $(CURDIR)/heartbeat.sh >> $(LOG) 2>&1") | crontab - && echo "cron job installed"; }
 
 ##@ Checks
 .PHONY: lint test check

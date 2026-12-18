@@ -34,7 +34,7 @@ ci: fmt-check validate ## what CI runs on a PR
 ##@ Outputs, from the real state
 # Each asks for the R2 credentials it reads the state with, from 1Password, typed without echo and
 # kept nowhere (state.sh). Already in the environment, for instance under `op run`, they are not asked.
-.PHONY: authkey forgejo-mcp-authkey authelia-authkey tunnel-tokens
+.PHONY: authkey forgejo-mcp-authkey authelia-authkey tunnel-tokens telemetry-heartbeat-url
 # Never copy a key out of the terminal by eye: it is printed without a trailing newline, so zsh
 # marks the end of the line with an inverse `%` that gets selected along with the key and makes
 # it invalid. Capture it instead:
@@ -48,6 +48,9 @@ forgejo-mcp-authkey: ## print the forgejo-mcp sidecar's one login on the Pi (../
 
 authelia-authkey: ## print the Authelia sidecar's one login on the Pi (../../authelia)
 	@./state.sh output -raw authelia_authkey
+
+telemetry-heartbeat-url: ## print the telemetry stack's heartbeat URL (../../telemetry)
+	@./state.sh output -raw telemetry_heartbeat_url
 
 tunnel-tokens: ## print the cloudflared tokens per node, for setup/003-monitoring.sh
 	@./state.sh output -json health_tunnel_tokens

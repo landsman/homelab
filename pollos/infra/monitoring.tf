@@ -127,3 +127,24 @@ output "health_tunnel_tokens" {
     for n in local.monitor_nodes : n => data.cloudflare_zero_trust_tunnel_cloudflared_token.health[n].token
   }
 }
+
+# The telemetry stack on the Pi (../../telemetry) is reachable only over the
+# tailnet, so it cannot be polled: it pings this instead, while it is healthy
+# (../../telemetry/heartbeat.sh), and silence raises the alert.
+resource "betteruptime_heartbeat" "telemetry" {
+  name   = "nas telemetry"
+  period = 300
+  grace  = 300
+  email  = true
+
+  maintenance_from     = local.maintenance.from
+  maintenance_to       = local.maintenance.to
+  maintenance_timezone = local.maintenance.timezone
+  maintenance_days     = local.maintenance.days
+}
+
+# Anyone holding the URL can keep the heartbeat green, so it is a secret.
+output "telemetry_heartbeat_url" {
+  value     = betteruptime_heartbeat.telemetry.url
+  sensitive = true
+}

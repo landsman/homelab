@@ -141,9 +141,9 @@ services:
       - GF_PLUGINS_PREINSTALL_AUTO_UPDATE=false
       # the two Drilldown apps the stack uses, pinned: they are not in the image
       # and would otherwise download whatever is newest on first start.
-      # Renovate bumps them (renovate.json); the three unused apps are off
+      # Renovate bumps them (renovate.json); the four unused apps are off
       - GF_PLUGINS_PREINSTALL=grafana-lokiexplore-app@2.5.2,grafana-metricsdrilldown-app@2.5.1
-      - GF_PLUGINS_DISABLE_PLUGINS=grafana-pyroscope-app,grafana-exploretraces-app,grafana-advisor-app
+      - GF_PLUGINS_DISABLE_PLUGINS=grafana-pyroscope-app,grafana-exploretraces-app,grafana-advisor-app,grafana-assistantonboarding-app
       # both publish without a login: a snapshot to snapshots.raintank.io, log
       # lines included, and a public dashboard to anyone who reaches the LAN
       - GF_SNAPSHOTS_EXTERNAL_ENABLED=false

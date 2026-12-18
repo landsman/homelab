@@ -220,7 +220,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
     services: [
       {
         name: 'Grafana',
-        url: 'http://nas:3211',
+        url: 'https://grafana.dog-macaroni.ts.net/',
         icon: ServiceIcon.GRAFANA,
         tags: ['telemetry', 'logs', 'metrics', 'nas', 'pollos'],
       },

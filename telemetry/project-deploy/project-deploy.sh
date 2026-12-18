@@ -17,7 +17,8 @@ case $repo in *[!A-Za-z0-9_-]* | -*) echo "letters, digits, dash and underscore 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/files"
-(cd "$dir" && find . -type f -name '*.yml') > "$tmp/list"
+# -L: a symlinked file counts, or it would be removed from the box
+(cd "$dir" && find -L . -name '*.yml') > "$tmp/list"
 while IFS= read -r path; do
   rel=${path#./}
   case $rel in *[!A-Za-z0-9._/-]*) echo "letters, digits, dot, dash and underscore only: $rel" >&2; exit 1 ;; esac

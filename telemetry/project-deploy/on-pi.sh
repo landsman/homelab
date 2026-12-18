@@ -7,7 +7,9 @@ rm -f "$0"
 : "${DOCKER_HOST:=unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock}"; export DOCKER_HOST
 cd "${PROJECTS_DIR:-dev/apps/telemetry/prometheus/projects}"
 new=".new.$repo" old=".old.$repo"
-mkdir .lock 2>/dev/null || { echo "another deploy is running; if none is, remove $PWD/.lock" >&2; exit 1; }
+# held by the process, so a killed or rebooted deploy leaves nothing locked
+exec 9>>.lock
+flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
 changed='' signalled=''
 
 # puts the backup in place of whatever this repository has now
@@ -21,7 +23,9 @@ finish() {
     restore
     [ -z "$signalled" ] || docker kill --signal HUP prometheus >/dev/null || true
   fi
-  rm -rf "$new" "$old" "$new.tar"; rmdir .lock
+  # renamed first: a kill during the removal must not leave half a backup
+  [ ! -d "$old" ] || { rm -rf "$old.done"; mv "$old" "$old.done"; }
+  rm -rf "$new" "$old.done" "$new.tar"
 }
 trap finish EXIT
 trap "exit 1" HUP INT TERM PIPE
@@ -33,8 +37,10 @@ rm -rf "$new"; mkdir "$new"
 tar -xf "$new.tar" -C "$new"
 # a backup still there is from a run that was killed: it is the good one
 [ ! -d "$old" ] || restore
-rm -rf "$old"; mkdir "$old"
-for f in "$repo".*.yml; do [ ! -e "$f" ] || cp -p "$f" "$old/"; done
+# built aside and renamed: a kill during the copy must not leave half a backup
+rm -rf "$old" "$old.part"; mkdir "$old.part"
+for f in "$repo".*.yml; do [ ! -e "$f" ] || cp -p "$f" "$old.part/"; done
+mv "$old.part" "$old"
 changed=1
 rm -f "$repo".*.yml
 for f in "$new"/*.yml; do

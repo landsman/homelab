@@ -26,11 +26,18 @@ case "$*" in
     grep -q stuck "$PROJECTS_DIR"/*.yml 2>/dev/null || echo "$(date +%s).$$" > "$PROJECTS_DIR/../time" ;;
 esac
 STUB
+# flock: the real one where there is one
+real=$(command -v flock || true)
+cat > "$tmp/bin/flock" <<STUB
+#!/bin/sh
+[ -z "\${BUSY:-}" ] || exit 1
+[ -z "$real" ] || exec "$real" "\$@"
+STUB
 chmod +x "$tmp/bin/"*
 run() { rm -f "$tmp/calls"; PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" PROJECTS_DIR="$tmp/box" RELOAD_TRIES=2 sh "$here/project-deploy.sh" "$@" >/dev/null 2>&1; }
 fail() { echo "FAIL: $1"; exit 1; }
-# shellcheck disable=SC2012
-box() { ls -A "$tmp/box" | tr '\n' ' '; }
+# shellcheck disable=SC2010,SC2012
+box() { ls -A "$tmp/box" | grep -vx .lock | tr '\n' ' '; }  # the lock file stays, unlocked
 src=$tmp/scrape
 put() { mkdir -p "$src/$(dirname "$1")"; echo "$2" > "$src/$1"; }
 
@@ -43,6 +50,10 @@ grep -q kill "$tmp/calls" || fail "Prometheus was not reloaded"
 rm -r "$src/b"
 run work "$src" || fail "deploying after a removal"
 [ "$(box)" = "other.app.yml work.a.metrics.yml " ] || fail "a removed file must leave the box: $(box)"
+mkdir "$tmp/shared"; echo good > "$tmp/shared/s.yml"; ln -s "$tmp/shared/s.yml" "$src/a/linked.yml"
+run work "$src" || fail "a symlinked file deploys"
+[ -f "$tmp/box/work.a.linked.yml" ] || fail "a symlinked file must reach the box"
+rm "$src/a/linked.yml"; run work "$src" || fail "removing the link"
 echo "ok   mirrors the folder, another repository's files stay"
 
 for bad in broken stuck dies; do
@@ -56,15 +67,13 @@ put a/metrics.yml better
 # subshells: a variable set before a function call stays set in some shells
 ! (export UNMOUNTED=1; run work "$src") || fail "a folder the container does not see must fail"
 ! (export CUT=1; run work "$src") || fail "a cut upload must fail"
-mkdir "$tmp/box/.lock"
-! run work "$src" || fail "a second deploy at once must fail"
-[ -d "$tmp/box/.lock" ] || fail "the other deploy's lock must stay"
-rmdir "$tmp/box/.lock"
+# macOS has no flock: there the lock is stubbed away and the refusal is faked
+! (export BUSY=1; run work "$src") || fail "a second deploy at once must fail"
 [ "$(cat "$tmp/box/work.a.metrics.yml")" = good ] || fail "none of those may change the file"
 echo "ok   a refused, stuck, cut or blocked deploy leaves the box as it was"
 
 # a run killed between the swap and the check leaves the good one in the backup
-mkdir "$tmp/box/.old.work"; echo good > "$tmp/box/.old.work/work.a.metrics.yml"
+touch "$tmp/box/.lock"; mkdir "$tmp/box/.old.work"; echo good > "$tmp/box/.old.work/work.a.metrics.yml"
 echo broken > "$tmp/box/work.a.metrics.yml"
 put a/metrics.yml broken
 ! run work "$src" || fail "still refused"

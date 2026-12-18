@@ -33,10 +33,18 @@ YML
 chmod -R a+rX "$tmp"
 
 # the tunnel first: a slow ssh would otherwise fail after the address is printed
-until curl -sf -o /dev/null -m 2 http://127.0.0.1:13210/-/ready; do
-  kill -0 "$tunnel" 2>/dev/null || { echo "no SSH tunnel to $box" >&2; exit 1; }
-  sleep 1
-done
+# wait_for <what> <url>: a minute, the SSH login included
+wait_for() {
+  tries=0
+  until curl -sf -o /dev/null -m 2 "$2"; do
+    kill -0 "$tunnel" 2>/dev/null || { echo "no SSH tunnel to $box" >&2; exit 1; }
+    tries=$((tries + 1))
+    [ "$tries" -lt 60 ] || { echo "$1 on $box does not answer" >&2; exit 1; }
+    sleep 1
+  done
+}
+wait_for Prometheus http://127.0.0.1:13210/-/ready
+wait_for Loki http://127.0.0.1:13215/ready
 
 # the plugins pinned as on the Pi, or Grafana fetches whatever is newest
 # no spaces in those values, so words are lines

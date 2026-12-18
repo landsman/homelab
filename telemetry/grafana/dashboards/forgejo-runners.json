@@ -51,8 +51,8 @@
     }
   ],
   "uid": "forgejo-runners",
-  "title": "Forgejo runners",
-  "description": "The boxes that run Forgejo runners: disk, CPU and memory of each.",
+  "title": "Forgejo - Runners",
+  "description": "The machines that run Forgejo runners: whether each is up, its OS and updates, disk, CPU and memory.",
   "time": {
     "from": "now-24h",
     "to": "now"
@@ -91,8 +91,8 @@
     {
       "id": 1,
       "type": "table",
-      "title": "Disk",
-      "description": "The system disk, which holds Docker images, job containers and caches.",
+      "title": "Machines",
+      "description": "Machine says whether the box answers, not whether its runner is connected to Forgejo. The disk holds Docker images, job containers and caches.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -110,7 +110,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (instance) (node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"})",
+          "expr": "max by (instance) (up{job=\"node\", instance=~\"$host\"})",
           "format": "table",
           "instant": true,
           "range": false
@@ -121,7 +121,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (instance) (node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"})",
+          "expr": "max by (instance, os) (label_replace(node_os_info{instance=~\"$host\"}, \"os\", \"$1 $2\", \"pretty_name\", \"(\\\\w+)[^0-9]*(.*)\"))",
           "format": "table",
           "instant": true,
           "range": false
@@ -132,7 +132,73 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "sum by (instance) (apt_upgrades_pending{instance=~\"$host\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (node_reboot_required{instance=~\"$host\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "F",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "G",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
           "expr": "max by (instance) (100 * node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"} / node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "H",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (instance) (apt_upgrades_pending{instance=~\"$host\", origin=~\".*security.*\"}) or max by (instance) (0 * up{job=\"node\", instance=~\"$host\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "I",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (apt_autoremove_pending{instance=~\"$host\"})",
           "format": "table",
           "instant": true,
           "range": false
@@ -147,19 +213,32 @@
           "id": "organize",
           "options": {
             "excludeByName": {
-              "Time": true
+              "Time": true,
+              "Value #B": true
             },
             "indexByName": {
               "instance": 0,
               "Value #A": 1,
-              "Value #B": 2,
-              "Value #C": 3
+              "os": 2,
+              "Value #C": 3,
+              "Value #H": 4,
+              "Value #I": 5,
+              "Value #D": 6,
+              "Value #E": 7,
+              "Value #F": 8,
+              "Value #G": 9
             },
             "renameByName": {
               "instance": "Host",
-              "Value #A": "Free",
-              "Value #B": "Size",
-              "Value #C": "Free %"
+              "Value #A": "Machine",
+              "os": "OS",
+              "Value #C": "Updates",
+              "Value #H": "Security updates",
+              "Value #I": "Unused packages",
+              "Value #D": "Reboot needed",
+              "Value #E": "Free",
+              "Value #F": "Size",
+              "Value #G": "Free %"
             }
           }
         }
@@ -247,6 +326,106 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Machine"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "1": {
+                        "text": "online",
+                        "color": "green"
+                      },
+                      "0": {
+                        "text": "offline",
+                        "color": "red"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Reboot needed"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "no",
+                        "color": "text"
+                      },
+                      "1": {
+                        "text": "yes",
+                        "color": "orange"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Security updates"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
           }
         ]
       },
@@ -254,7 +433,7 @@
         "showHeader": true,
         "sortBy": [
           {
-            "displayName": "Free %",
+            "displayName": "Host",
             "desc": false
           }
         ]

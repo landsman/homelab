@@ -143,6 +143,7 @@ serve-status: ## show current tailscale serve config
 	tailscale serve status
 
 APPLY = docker compose pull -q && make up
-# the Pi runs the image CI built, so it needs no source
+# the Pi runs the image CI built, so it needs no source. Right after a merge, wait for
+# the dashboard cd run, or this pulls the previous image
 export ONLY = dashboard/Makefile dashboard/compose.yml
 -include ../pi.mk

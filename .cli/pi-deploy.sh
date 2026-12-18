@@ -15,7 +15,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 # ONLY="path path" narrows it, for a folder the box needs a few files of
 # shellcheck disable=SC2086 # a list of paths, split on purpose
-git -C "$root" -c tar.umask=022 archive origin/main -- ${ONLY:-"$app"} | tar -xf - -C "$tmp"
+git -C "$root" -c tar.umask=022 archive origin/main -- ${ONLY:-"$app"} | tar -xpf - -C "$tmp" # -p, or a strict umask here reaches the box
 
 # by content (-c), so a file that only has a newer date is not a change
 copy() { rsync -rlpc --itemize-changes --exclude='*.test.ts' --exclude='*.test.sh' "$@" "$tmp/$app/" "$box:$dir/"; }
@@ -26,6 +26,8 @@ if [ "${CONFIRM:-}" != yes ]; then
   echo "preview, nothing changed. CONFIRM=yes copies these and runs: $apply"
   exit 0
 fi
+# shellcheck disable=SC2029
+ssh "$box" "mkdir -p '$dir'"
 copy --backup --backup-dir=".deploy-backup/$(date +%Y%m%d-%H%M%S)"
 # shellcheck disable=SC2029 # the folder and the command are meant to expand here
 ssh "$box" "cd '$dir' && $apply"

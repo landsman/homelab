@@ -41,7 +41,7 @@ qa: format-check lint typecheck test ## everything CI runs on the scripts
 BOX ?= containers@nas.local
 
 migrate: ## main's migrations onto BOX (default the Pi): preview, then CONFIRM=yes to run the pending ones
-	@.cli/pi-deploy.sh .cli/migrations "$(BOX)" .cli/migrations "bun migrate.ts run"
+	@.cli/pi-deploy.sh .cli/migrations "$(BOX)" .cli/migrations "bun tool/migrate.ts run"
 
 ##@ The Pi
 .PHONY: nas-disk-health

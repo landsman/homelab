@@ -8,7 +8,7 @@ storage:
 
 # jobs from private repositories, see "Private dashboards and collectors" in the README
 scrape_config_files:
-  - projects/*.yml
+  - projects/*/*.yml
 
 scrape_configs:
   - job_name: "prometheus"

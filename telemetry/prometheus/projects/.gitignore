@@ -1,0 +1,3 @@
+# scrape files another, private repository puts on the Pi: never committed here
+*
+!.gitignore

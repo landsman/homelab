@@ -45,6 +45,7 @@ services:
       - "127.0.0.1:3210:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/projects:/etc/prometheus/projects:ro
       - prometheus:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"

@@ -239,6 +239,26 @@ Two things watch uptime, for different questions:
 
 - **Uptime** — add its URL to the `blackbox` job.
 
+## Private dashboards and collectors
+
+This repository is public, so what says something about a private project lives in a private one. Both halves use what Grafana and Prometheus already have.
+
+**Dashboards: [Git Sync](https://grafana.com/docs/grafana/latest/as-code/git-sync/).** Grafana pulls them from the private repository every minute, with no public address and no deploy step; edits made in Grafana can be committed back. It is on by default since Grafana 13. Connect the repository under **Administration → Provisioning**, with a token limited to that one repository, or keep the `Repository` resource as a file in the private repository and [push it with `gcx`](https://grafana.com/docs/grafana/latest/as-code/git-sync/git-sync-setup/set-up-code/). It syncs dashboards and folders only, and keeps them in their own folder beside the ones committed here.
+
+**Metrics: a scrape file.** `prometheus.yml` also reads every `prometheus/projects/*.yml` in the stack folder on the Pi. The private repository's deploy copies its file there, readable by all (mode 644, the folder 755), checks it, then reloads:
+
+```bash
+docker exec prometheus promtool check config /etc/prometheus/prometheus.yml && docker kill --signal HUP prometheus
+```
+
+A file Prometheus cannot read or parse leaves it running on the old config, and it would not start again; the heartbeat stops until that is fixed. A deploy from here leaves the file alone.
+
+[`projects-example/`](projects-example/) is a layout to copy, one folder per project. On the Pi the folder is flat, because Prometheus takes a wildcard only in the file name, so a file is named `<project>-<file>.yml` there.
+
+**That repository is trusted as much as this one.** Reloading needs the Docker user, which controls the whole stack and reads its `.env`, and a scrape job can fetch from anything the Prometheus container reaches. Grafana encrypts the Git Sync token with its default, public `secret_key`, so limit the token to that repository.
+
+A private collector is a container of that repository's own compose project, publishing its metrics on the Tailscale address. Alloy already ships the logs of every container on the Pi, so it needs nothing for those.
+
 ## Data
 
 Metrics, logs, Grafana's database and Alloy's read positions are named volumes (`telemetry_prometheus`, `telemetry_loki`, `telemetry_grafana`, `telemetry_alloy`). No backups, on purpose: metrics keep 30 days and logs 14, and both fill up again on their own. `make destroy CONFIRM=yes` deletes all of it.

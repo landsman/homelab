@@ -1,0 +1,5 @@
+scrape_configs:
+  # job names are unique across all projects, so start each with the project
+  - job_name: "my-app"
+    static_configs:
+      - targets: ["nas:9400"]

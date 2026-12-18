@@ -1,0 +1,16 @@
+{
+  "uid": "my-app-overview",
+  "title": "my-app",
+  "tags": [],
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Up",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "refId": "A", "expr": "up{job=\"my-app\"}" }]
+    }
+  ]
+}

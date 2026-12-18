@@ -27,6 +27,10 @@ down: ## stop all services
 restart: ## restart all services, keeping their environment
 	docker compose restart
 
+.PHONY: config-check
+config-check: ## refuse a Prometheus config, scrape files of other repositories included, before a restart meets it
+	docker compose run --rm --no-deps --entrypoint promtool prometheus check config /etc/prometheus/prometheus.yml
+
 logs: ## follow logs from all services
 	docker compose logs -f
 
@@ -88,7 +92,7 @@ destroy: ## stop all services, remove images, and delete all metrics and logs (n
 	@test "$(CONFIRM)" = yes || { echo "deletes every metric and log; run make destroy CONFIRM=yes"; exit 1; }
 	docker compose down --rmi all --volumes --remove-orphans
 
-APPLY = make up && make restart
+APPLY = make config-check && make up && make restart
 export NEEDS = .env
 -include ../pi.mk
 -include ../pi-deploy.mk

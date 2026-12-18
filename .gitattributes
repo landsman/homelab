@@ -1,0 +1,3 @@
+# GitHub does not highlight these by their name
+telemetry/telegraf/telegraf.conf linguist-language=TOML
+telemetry/alloy/config.alloy linguist-language=HCL

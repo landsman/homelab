@@ -48,3 +48,4 @@ cron-install: ## run make backup every day at 4:00
 
 APPLY = make up
 -include ../pi.mk
+-include ../pi-deploy.mk

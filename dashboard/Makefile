@@ -147,3 +147,4 @@ APPLY = docker compose pull -q && make up
 # the dashboard cd run, or this pulls the previous image
 export ONLY = dashboard/Makefile dashboard/compose.yml
 -include ../pi.mk
+-include ../pi-deploy.mk

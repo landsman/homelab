@@ -86,3 +86,4 @@ destroy: ## stop all services, remove images, and delete all metrics and logs (n
 
 APPLY = make up && make restart
 -include ../pi.mk
+-include ../pi-deploy.mk

@@ -1,11 +1,13 @@
 #!/bin/sh
 # For a private repository's deploy: puts one scrape file beside the public config on the Pi and
 # reloads Prometheus, or leaves what was there when the file does not check out.
-#   private-deploy.sh <file.yml> [ssh host of the Pi, as the Docker user]
+#   private-deploy.sh <project> <file.yml> [ssh host of the Pi, as the Docker user]
+# On the box it is <project>-<file.yml>: the folder is flat, so two projects must not collide.
 set -eu
-file=${1:?usage: private-deploy.sh <file.yml> [ssh host]}
-box=${2:-containers@nas.local}
-name=$(basename "$file")
+project=${1:?usage: private-deploy.sh <project> <file.yml> [ssh host]}
+file=${2:?usage: private-deploy.sh <project> <file.yml> [ssh host]}
+box=${3:-containers@nas.local}
+name=$project-$(basename "$file")
 case $name in
   *[!A-Za-z0-9._-]* | .* | -*) echo "letters, digits, dot, dash and underscore only, not first a dot or dash: $name" >&2; exit 1 ;;
   *.yml) ;;

@@ -14,14 +14,17 @@ echo "$*" >> "$STATE/args"
 case "$*" in
   *"-K -"*) cat >> "$STATE/pinged" ;;
   *":$DOWN/"*) exit 22 ;;
-  *:3215/*) echo "$LOGS" ;;
+  *:3215/*) case "$*" in
+      *"$QUIET"*) echo '{"data":{"result":[]}}' ;;
+      *) echo "$LOGS" ;;
+    esac ;;
 esac
 STUB
 chmod +x "$tmp/curl"
 
 some='{"data":{"result":[{"value":[1,"5"]}]}}'
 none='{"data":{"result":[]}}'
-run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1" LOGS="$2" HEARTBEAT_URL_FILE="$tmp/url" ./heartbeat.sh >/dev/null 2>&1; }
+run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1" LOGS="$2" QUIET="${3:-nothing}" HEARTBEAT_URL_FILE="$tmp/url" ./heartbeat.sh >/dev/null 2>&1; }
 fail() { echo "FAIL: $1"; exit 1; }
 
 run 0 "$some" || fail "a healthy stack exits 0"
@@ -35,6 +38,10 @@ for port in 3211 3210 3215; do
 done
 ! run 0 "$none" || fail "no fresh logs must fail"
 [ ! -e "$tmp/pinged" ] || fail "no fresh logs must not ping"
+for job in docker journal; do
+  ! run 0 "$some" "$job" || fail "no fresh $job logs must fail"
+  [ ! -e "$tmp/pinged" ] || fail "no fresh $job logs must not ping"
+done
 echo "ok   stays silent when a part is down or logs stopped"
 
 : > "$tmp/url"

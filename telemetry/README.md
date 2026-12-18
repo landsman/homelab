@@ -23,7 +23,7 @@ Each part exists for one question. Before adding another, check that no part bel
 | Loki | what did it say | Logs next to metrics in one Grafana; loopback only, no login | no log panels |
 | Alloy in Docker | ship container logs | Reads the Docker API through the proxy, sees no host files | no container logs |
 | Alloy on the host | ship the journal | Runs outside Docker so it can drop sudo and SSH lines before anything is stored | no kernel or systemd errors |
-| Socket proxy | read Docker safely | Answers only list, inspect, logs, stats and disk use; no create, exec or archive | Telegraf and Alloy lose Docker |
+| Socket proxy | read Docker safely | Answers only list, inspect, logs, stats and `system/df` (disk use, which also lists images and containers); no create, exec or archive | Telegraf and Alloy lose Docker |
 | Grafana | look at all of it | The only door in: its own login, on the LAN and the tailnet only | nothing to look at; data keeps collecting |
 
 ## How it fits together

@@ -30,6 +30,13 @@ limits_config:
   # with retention on, the delete API is open by default; nothing here needs it
   deletion_mode: disabled
 
+# the write-ahead log refuses writes once the disk is over 90 % full (the
+# default). The RAID is shared with the media and sits near that, so Loki sat
+# read-only: lower than df's 97 %, so it still stops before the disk is full
+ingester:
+  wal:
+    disk_full_threshold: 0.97
+
 compactor:
   working_directory: /loki/compactor
   retention_enabled: true

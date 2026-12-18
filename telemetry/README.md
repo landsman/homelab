@@ -245,6 +245,6 @@ What this does not do yet, so nobody assumes it does:
 - **A host is down in "Hosts not reporting"** — `node-exporter.sh status` on that host. Prometheus reaches it by MagicDNS name, so the host has to be on the tailnet under that name, and its firewall has to let 9100 in on `tailscale0` (see [Firewall](#firewall)).
 - **Container memory is zero** — `docker-host.sh` has not run on the Pi, or it has not been rebooted since.
 - **No journal logs** — `journal.sh status` on the Pi. It needs the stack up, since it pushes to Loki on `127.0.0.1:3215`, and the `alloy` user in `systemd-journal` (`id alloy`).
-- **No logs at all** — Loki refuses writes once its disk is over 90 % full. The Homelab dashboard's disk panel shows it.
+- **No logs at all**: Loki refuses writes (`500 Ingester is shutting down`, `wal_disk_full_failures_total` above 0) once the disk under its volume passes `ingester.wal.disk_full_threshold`: 97 % here, since the RAID is shared with the media. Free space first; raising it further only moves the wall. The Homelab dashboard's disk panel shows it.
 - **Every host and service down after a reboot** — the containers started before Tailscale took over DNS, so MagicDNS names do not resolve inside them. `docker compose up -d --force-recreate prometheus blackbox-exporter`, and check with `docker compose exec prometheus wget -qO- nas:9100/metrics | head`.
 - **A service shows down that is running** — the probes go to `nas:<port>` over the tailnet, so the service has to publish on all interfaces, not `127.0.0.1`.

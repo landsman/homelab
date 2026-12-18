@@ -43,7 +43,7 @@ cat > "$new"; chmod 644 "$new"
 changed=1
 mv "$new" "$name"
 # a container started before the folder was mounted would pass the check without the file
-docker exec prometheus test -f "/etc/prometheus/private/$name" || { echo "Prometheus does not see the folder: run make up in the stack" >&2; exit 1; }
+docker exec prometheus test -f "/etc/prometheus/private/$name" || { echo "Prometheus is not running, or does not see the folder: docker logs prometheus, or make up in the stack" >&2; exit 1; }
 docker exec prometheus promtool check config /etc/prometheus/prometheus.yml || { echo "refused" >&2; exit 1; }
 before=$(loaded_at)
 signalled=1

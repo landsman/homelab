@@ -19,7 +19,7 @@ size=$(($(wc -c < "$file")))
 # shellcheck disable=SC2016
 remote='set -eu
 : "${DOCKER_HOST:=unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock}"; export DOCKER_HOST
-cd "${PRIVATE_DIR:-dev/apps/telemetry/prometheus/private}"
+cd "${PRIVATE_DIR:-dev/apps/telemetry/prometheus/projects}"
 new=".$name.new" old=".$name.old"
 mkdir .lock 2>/dev/null || { echo "another deploy is running; if none is, remove $PWD/.lock" >&2; exit 1; }
 changed= signalled=
@@ -43,7 +43,7 @@ cat > "$new"; chmod 644 "$new"
 changed=1
 mv "$new" "$name"
 # a container started before the folder was mounted would pass the check without the file
-docker exec prometheus test -f "/etc/prometheus/private/$name" || { echo "Prometheus is not running, or does not see the folder: docker logs prometheus, or make up in the stack" >&2; exit 1; }
+docker exec prometheus test -f "/etc/prometheus/projects/$name" || { echo "Prometheus is not running, or does not see the folder: docker logs prometheus, or make up in the stack" >&2; exit 1; }
 docker exec prometheus promtool check config /etc/prometheus/prometheus.yml || { echo "refused" >&2; exit 1; }
 before=$(loaded_at)
 signalled=1

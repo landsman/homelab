@@ -1,5 +1,5 @@
 #!/bin/sh
-# project-deploy.sh keeps a refused file off the box, with ssh and docker stubbed.
+# project-deploy.sh mirrors a folder to the box and keeps refused files off it, with ssh and docker stubbed.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
@@ -29,52 +29,52 @@ STUB
 chmod +x "$tmp/bin/"*
 run() { rm -f "$tmp/calls"; PATH="$tmp/bin:$PATH" CALLS="$tmp/calls" PROJECTS_DIR="$tmp/box" RELOAD_TRIES=2 sh "$here/project-deploy.sh" "$@" >/dev/null 2>&1; }
 fail() { echo "FAIL: $1"; exit 1; }
+# shellcheck disable=SC2012
+box() { ls -A "$tmp/box" | tr '\n' ' '; }
+src=$tmp/scrape
+put() { mkdir -p "$src/$(dirname "$1")"; echo "$2" > "$src/$1"; }
 
-echo good > "$tmp/app.yml"
-run my "$tmp/app.yml" || fail "a good file deploys"
-[ "$(cat "$tmp/box/my-app.yml")" = good ] || fail "the file is not on the box"
+echo other > "$tmp/box/other.app.yml"
+put a/metrics.yml good
+put b/metrics.yml good
+run work "$src" || fail "a good folder deploys"
+[ "$(box)" = "other.app.yml work.a.metrics.yml work.b.metrics.yml " ] || fail "both on the box: $(box)"
 grep -q kill "$tmp/calls" || fail "Prometheus was not reloaded"
+rm -r "$src/b"
+run work "$src" || fail "deploying after a removal"
+[ "$(box)" = "other.app.yml work.a.metrics.yml " ] || fail "a removed file must leave the box: $(box)"
+echo "ok   mirrors the folder, another repository's files stay"
 
-echo broken > "$tmp/app.yml"
-! run my "$tmp/app.yml" || fail "a refused file must fail"
-[ "$(cat "$tmp/box/my-app.yml")" = good ] || fail "the previous file must be back"
-! grep -q kill "$tmp/calls" || fail "a refused file must not reload"
-
-echo broken > "$tmp/new.yml"
-! run my "$tmp/new.yml" || fail "a refused new file must fail"
-[ ! -e "$tmp/box/my-new.yml" ] || fail "a refused new file must be removed"
-[ "$(ls -A "$tmp/box")" = my-app.yml ] || fail "something was left behind"
-
-echo stuck > "$tmp/app.yml"
-! run my "$tmp/app.yml" || fail "a reload Prometheus did not take must fail"
-[ "$(cat "$tmp/box/my-app.yml")" = good ] || fail "the previous file must be back after a stuck reload"
-
-echo dies > "$tmp/app.yml"
-! run my "$tmp/app.yml" || fail "a Prometheus that died on reload must fail"
-[ "$(cat "$tmp/box/my-app.yml")" = good ] || fail "the previous file must be back after a death"
-rm "$tmp/dead"
-
-# a run killed between the swap and the check leaves the good one in the backup
-echo broken > "$tmp/box/my-app.yml"; echo good > "$tmp/box/.my-app.yml.old"
-echo broken > "$tmp/app.yml"
-! run my "$tmp/app.yml" || fail "still refused"
-[ "$(cat "$tmp/box/my-app.yml")" = good ] || fail "the killed run's backup must win"
-
-echo better > "$tmp/app.yml"
-! UNMOUNTED=1 run my "$tmp/app.yml" || fail "a folder the container does not see must fail"
-[ "$(cat "$tmp/box/my-app.yml")" = good ] || fail "the previous file must be back"
+for bad in broken stuck dies; do
+  put a/metrics.yml "$bad"; put c/new.yml good
+  ! run work "$src" || fail "$bad must fail"
+  [ "$(box)" = "other.app.yml work.a.metrics.yml " ] || fail "$bad left: $(box)"
+  [ "$(cat "$tmp/box/work.a.metrics.yml")" = good ] || fail "$bad: the previous file must be back"
+  rm -f "$tmp/dead"; rm -r "$src/c"
+done
+put a/metrics.yml better
+# subshells: a variable set before a function call stays set in some shells
+! (export UNMOUNTED=1; run work "$src") || fail "a folder the container does not see must fail"
+! (export CUT=1; run work "$src") || fail "a cut upload must fail"
 mkdir "$tmp/box/.lock"
-! run my "$tmp/app.yml" || fail "a second deploy at once must fail"
+! run work "$src" || fail "a second deploy at once must fail"
 [ -d "$tmp/box/.lock" ] || fail "the other deploy's lock must stay"
 rmdir "$tmp/box/.lock"
-! CUT=1 run my "$tmp/app.yml" || fail "a cut upload must fail"
-[ "$(cat "$tmp/box/my-app.yml")" = good ] || fail "a cut upload must not land"
-[ "$(ls -A "$tmp/box")" = my-app.yml ] || fail "something was left behind"
+[ "$(cat "$tmp/box/work.a.metrics.yml")" = good ] || fail "none of those may change the file"
+echo "ok   a refused, stuck, cut or blocked deploy leaves the box as it was"
 
-echo good > "$tmp/x.yaml"
-! run my "$tmp/x.yaml" || fail "a name Prometheus would not read must fail"
-! run -x "$tmp/app.yml" || fail "a name that reads as an option must fail"
-! run ../up "$tmp/app.yml" || fail "a project name must not be a path"
-! run my "$tmp/missing.yml" || fail "a missing file must fail"
+# a run killed between the swap and the check leaves the good one in the backup
+mkdir "$tmp/box/.old.work"; echo good > "$tmp/box/.old.work/work.a.metrics.yml"
+echo broken > "$tmp/box/work.a.metrics.yml"
+put a/metrics.yml broken
+! run work "$src" || fail "still refused"
+[ "$(cat "$tmp/box/work.a.metrics.yml")" = good ] || fail "the killed run's backup must win"
+
+mkdir "$tmp/empty"
+! run work "$tmp/empty" || fail "an empty folder must not remove by accident"
+(export ALLOW_EMPTY=1; run work "$tmp/empty") || fail "ALLOW_EMPTY removes everything"
+[ "$(box)" = "other.app.yml " ] || fail "only this repository's files go: $(box)"
+! run wo.rk "$src" || fail "a dot in the name would reach other files"
+! run work "$tmp/missing" || fail "a missing folder must fail"
 [ -z "$(ls -A "$tmp/home")" ] || fail "the script must not stay in the box's home"
-echo ok
+echo "ok   recovers a killed run, removes all only when asked"

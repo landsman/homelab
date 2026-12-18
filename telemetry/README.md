@@ -251,11 +251,11 @@ This repository is public, so what says something about a private project lives 
 docker exec prometheus promtool check config /etc/prometheus/prometheus.yml && docker kill --signal HUP prometheus
 ```
 
-[`project-deploy/`](project-deploy/) does the copy, the check and the reload, and puts the previous file back when the check fails; the private repository checks this one out and runs `telemetry/project-deploy/project-deploy.sh my-app scrape/my-app/metrics.yml`.
+[`project-deploy/`](project-deploy/) does the copy, the check and the reload, and puts the previous files back when the check fails; the private repository checks this one out and runs `telemetry/project-deploy/project-deploy.sh <its name> scrape/`. The Pi then holds exactly what is in that folder for that repository, so removing a file or a project folder there and deploying removes it from the Pi.
 
 A file Prometheus cannot read or parse leaves it running on the old config, and it would not start again; the heartbeat stops until that is fixed. A deploy from here leaves the file alone.
 
-[`projects-example/`](projects-example/) is a layout to copy, one folder per project. On the Pi the folder is flat, because Prometheus takes a wildcard only in the file name, so a file is named `<project>-<file>.yml` there.
+[`projects-example/`](projects-example/) is a layout to copy, one folder per project. On the Pi the folder is flat, because Prometheus takes a wildcard only in the file name, so `scrape/my-app/metrics.yml` of repository `work` is `work.my-app.metrics.yml` there.
 
 **That repository is trusted as much as this one.** Reloading needs the Docker user, which controls the whole stack and reads its `.env`, and a scrape job can fetch from anything the Prometheus container reaches. Grafana encrypts the Git Sync token with its default, public `secret_key`, so limit the token to that repository.
 

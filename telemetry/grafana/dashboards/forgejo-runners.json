@@ -103,8 +103,9 @@
   "panels": [
     {
       "id": 1,
-      "type": "stat",
-      "title": "Disk used",
+      "type": "table",
+      "title": "Disk",
+      "description": "The system disk, which holds Docker images, job containers and caches.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -113,131 +114,189 @@
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 5
+        "h": 6
       },
       "targets": [
         {
-          "expr": "100 * (1 - node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"} / node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"})",
-          "legendFormat": "{{instance}}",
           "refId": "A",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "max by (instance) (node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"} - node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"})",
+          "format": "table",
           "instant": true,
           "range": false
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percent",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 80
-              },
-              {
-                "color": "red",
-                "value": 90
-              }
-            ]
-          },
-          "color": {
-            "mode": "thresholds"
-          }
         },
-        "overrides": []
-      },
-      "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "justifyMode": "center",
-        "orientation": "vertical"
-      },
-      "description": "The system disk, which holds Docker images, job containers and caches."
-    },
-    {
-      "id": 2,
-      "type": "stat",
-      "title": "Disk free",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 5,
-        "w": 24,
-        "h": 5
-      },
-      "targets": [
         {
-          "expr": "node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"}",
-          "legendFormat": "{{instance}}",
-          "refId": "A",
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
+          "expr": "max by (instance) (node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"})",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (instance) (100 * (1 - node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"} / node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"}))",
+          "format": "table",
           "instant": true,
           "range": false
         }
       ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "Value #A": 1,
+              "Value #B": 2,
+              "Value #C": 3,
+              "Value #D": 4
+            },
+            "renameByName": {
+              "instance": "Host",
+              "Value #A": "Used",
+              "Value #B": "Free",
+              "Value #C": "Size",
+              "Value #D": "Used %"
+            }
+          }
+        }
+      ],
       "fieldConfig": {
-        "defaults": {
-          "unit": "decbytes",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used"
+            },
+            "properties": [
               {
-                "color": "red",
-                "value": null
-              },
-              {
-                "color": "orange",
-                "value": 20000000000.0
-              },
-              {
-                "color": "green",
-                "value": 50000000000.0
+                "id": "unit",
+                "value": "decbytes"
               }
             ]
           },
-          "color": {
-            "mode": "thresholds"
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Size"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decbytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Used %"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 100
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "gauge",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 80
+                    },
+                    {
+                      "color": "red",
+                      "value": 90
+                    }
+                  ]
+                }
+              }
+            ]
           }
-        },
-        "overrides": []
+        ]
       },
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "textMode": "value_and_name",
-        "justifyMode": "center",
-        "orientation": "vertical"
-      },
-      "description": "Orange under 50 GB, red under 20 GB."
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Used %",
+            "desc": true
+          }
+        ]
+      }
     },
     {
       "id": 3,
@@ -249,7 +308,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 10,
+        "y": 6,
         "w": 24,
         "h": 8
       },
@@ -298,7 +357,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 14,
         "w": 24,
         "h": 8
       },
@@ -348,7 +407,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 26,
+        "y": 22,
         "w": 24,
         "h": 8
       },

@@ -63,8 +63,8 @@
       "icon": "external link"
     }
   ],
-  "uid": "runners",
-  "title": "Runners",
+  "uid": "forgejo-runners",
+  "title": "Forgejo runners",
   "description": "The boxes that run Forgejo runners: disk, CPU and memory of each.",
   "time": {
     "from": "now-7d",

@@ -108,6 +108,8 @@ The Pi runs `ufw` with incoming traffic dropped by default. Under rootless Docke
 
 The Pi needs no rule for this stack: every port it publishes binds `127.0.0.1` or the Tailscale address, and Prometheus scraping the Pi's own node-exporter and the probes to `nas:<port>` stay on the host and arrive over `lo`, which `ufw` accepts.
 
+Rules it needed before are removed by [`host/firewall.sh`](host/firewall.sh), safe to run again: `ssh <admin>@<pi> sudo sh -s < host/firewall.sh`.
+
 On every other host running node-exporter, the Pi's Prometheus arrives over Tailscale, so if that host runs `ufw`:
 
 ```bash

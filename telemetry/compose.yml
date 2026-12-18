@@ -14,8 +14,8 @@ x-hardened: &hardened
   read_only: true
 
 services:
-  # GET-only allowlist: list, inspect, logs and stats of containers, the disk use
-  # of volumes, plus the version handshake. No create, exec, archive or export, so a compromised
+  # GET-only allowlist: list, inspect, logs and stats of containers, system/df
+  # (disk use, which also lists images and containers), plus the version handshake. No create, exec, archive or export, so a compromised
   # Alloy or Telegraf cannot start a container that mounts the host.
   socket-proxy:
     <<: *hardened

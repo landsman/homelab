@@ -19,6 +19,14 @@ in a swarm. It computes the address to advertise rather than taking it as an arg
 `--advertise-addr eno1` is refused on these boxes: the interface carries two IPv6 addresses and the
 daemon will not choose between them.
 
+Every box also runs node-exporter, which the Pi's [telemetry](../telemetry/README.md) scrapes over the tailnet. After [setup/005-tailscale.sh](setup/005-tailscale.sh), on the box:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/node-exporter.sh | sudo sh
+```
+
+A new box also needs its name in the `node` job of [`telemetry/prometheus/prometheus.yml`](../telemetry/prometheus/prometheus.yml).
+
 The boxes boot into the `powersave` CPU governor; [setup/governor.sh](setup/governor.sh) `install` pins them to `performance` across reboots (`sudo governor powersave` to back off).
 
 A box that went down on its own: [setup/postmortem.sh](setup/postmortem.sh) `install` makes the next crash leave evidence (a panic dump, a heartbeat every minute) and lets the hardware watchdog restart a hung box, and `sudo postmortem` after the restart says whether it was a clean shutdown, a panic, or lost power or a hang.

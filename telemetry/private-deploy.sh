@@ -37,7 +37,9 @@ loaded_at() { docker exec prometheus wget -qO- http://localhost:9090/metrics | g
 
 cat > "$new"; chmod 644 "$new"
 [ "$(($(wc -c < "$new")))" -eq "$size" ] || { echo "the upload was cut short" >&2; exit 1; }
-rm -f "$old"; [ ! -e "$name" ] || cp -p "$name" "$old"
+# a backup still there is from a run that was killed: it is the good one
+[ ! -e "$old" ] || mv "$old" "$name"
+[ ! -e "$name" ] || cp -p "$name" "$old"
 changed=1
 mv "$new" "$name"
 # a container started before the folder was mounted would pass the check without the file
@@ -48,7 +50,7 @@ signalled=1
 docker kill --signal HUP prometheus >/dev/null
 # the reload is asynchronous: only a newer success time says it was taken
 tries=0
-until [ "$(loaded_at)" != "$before" ]; do
+until now=$(loaded_at) && [ -n "$now" ] && [ "$now" != "$before" ]; do
   tries=$((tries + 1))
   [ "$tries" -lt "${RELOAD_TRIES:-30}" ] || { echo "Prometheus did not take it, see docker logs prometheus" >&2; exit 1; }
   sleep 1

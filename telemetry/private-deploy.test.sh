@@ -14,8 +14,10 @@ echo "$1 $3" >> "$CALLS"
 case "$*" in
   "exec prometheus test -f "*) [ -z "${UNMOUNTED:-}" ] ;;
   *promtool*) ! grep -q broken "$PRIVATE_DIR"/*.yml ;;
-  *wget*) echo "prometheus_config_last_reload_success_timestamp_seconds $(cat "$PRIVATE_DIR/../time" 2>/dev/null || echo 1)" ;;
-  kill*) grep -q stuck "$PRIVATE_DIR"/*.yml 2>/dev/null || echo "$(date +%s).$$" > "$PRIVATE_DIR/../time" ;;
+  *wget*) [ ! -e "$PRIVATE_DIR/../dead" ] || exit 1
+    echo "prometheus_config_last_reload_success_timestamp_seconds $(cat "$PRIVATE_DIR/../time" 2>/dev/null || echo 1)" ;;
+  kill*) if grep -q dies "$PRIVATE_DIR"/*.yml 2>/dev/null; then : > "$PRIVATE_DIR/../dead"; fi
+    grep -q stuck "$PRIVATE_DIR"/*.yml 2>/dev/null || echo "$(date +%s).$$" > "$PRIVATE_DIR/../time" ;;
 esac
 STUB
 chmod +x "$tmp/bin/"*
@@ -40,6 +42,17 @@ echo broken > "$tmp/new.yml"
 echo stuck > "$tmp/app.yml"
 ! run "$tmp/app.yml" || fail "a reload Prometheus did not take must fail"
 [ "$(cat "$tmp/box/app.yml")" = good ] || fail "the previous file must be back after a stuck reload"
+
+echo dies > "$tmp/app.yml"
+! run "$tmp/app.yml" || fail "a Prometheus that died on reload must fail"
+[ "$(cat "$tmp/box/app.yml")" = good ] || fail "the previous file must be back after a death"
+rm "$tmp/dead"
+
+# a run killed between the swap and the check leaves the good one in the backup
+echo broken > "$tmp/box/app.yml"; echo good > "$tmp/box/.app.yml.old"
+echo broken > "$tmp/app.yml"
+! run "$tmp/app.yml" || fail "still refused"
+[ "$(cat "$tmp/box/app.yml")" = good ] || fail "the killed run's backup must win"
 
 echo better > "$tmp/app.yml"
 ! UNMOUNTED=1 run "$tmp/app.yml" || fail "a folder the container does not see must fail"

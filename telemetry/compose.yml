@@ -14,8 +14,8 @@ x-hardened: &hardened
   read_only: true
 
 services:
-  # GET-only allowlist: list, inspect, logs and stats of containers, plus the
-  # version handshake. No create, exec, archive or export, so a compromised
+  # GET-only allowlist: list, inspect, logs and stats of containers, the disk use
+  # of volumes, plus the version handshake. No create, exec, archive or export, so a compromised
   # Alloy or Telegraf cannot start a container that mounts the host.
   socket-proxy:
     <<: *hardened
@@ -29,7 +29,7 @@ services:
     command:
       - "-listenip=0.0.0.0"
       - "-allowfrom=alloy,telegraf"
-      - "-allowGET=^/(v[0-9.]+/)?(_ping|version|info|networks|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats|logs))$"
+      - "-allowGET=^/(v[0-9.]+/)?(_ping|version|info|networks|system/df|containers/json|containers/[a-zA-Z0-9_.-]+/(json|stats|logs))$"
       - "-allowHEAD=^/(v[0-9.]+/)?_ping$"
       - "-watchdoginterval=300"
       - "-stoponwatchdog"

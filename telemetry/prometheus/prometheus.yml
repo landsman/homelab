@@ -45,8 +45,6 @@ scrape_configs:
         labels: { service: forgejo }
       - targets: ["http://nas:3001"]
         labels: { service: ip-service }
-      - targets: ["http://nas:3031/health"]
-        labels: { service: gotenberg }
       - targets: ["http://nas:8000"]
         labels: { service: adminer }
       - targets: ["http://nas:8001"]

@@ -82,6 +82,7 @@ beforeEach(() => {
 // Runs the script as a process, with the stubs first on PATH; `env` overrides the defaults.
 async function run(env: Record<string, string> = {}, ...args: string[]) {
   const proc = Bun.spawn([process.execPath, script, ...args], {
+    cwd: env.DISK_HEALTH_SYS === '' ? join(dir, 'cwd') : undefined,
     env: {
       ...process.env,
       PATH: `${join(dir, 'bin')}:${process.env.PATH}`,
@@ -183,7 +184,10 @@ test('no disk found at all is a failure, not "all disks ok"', async () => {
   const { out, code } = await run({ DISK_HEALTH_SYS: join(dir, 'nowhere') })
   expect(code).toBe(1)
   expect(out).toContain('system: expected 2 NVMe drives, found 0')
-  expect((await run({ DISK_HEALTH_SYS: '' })).code).toBe(1) // empty is "not set", never the cwd
+  // Empty is "not set", so /sys and never the cwd. What the host's /sys holds is its own business:
+  // a CI runner can have two NVMe drives, so only the fake cwd's drive is asserted absent.
+  mkdirSync(join(dir, 'cwd/block/nvme9n9/device'), { recursive: true })
+  expect((await run({ DISK_HEALTH_SYS: '' })).out).not.toContain('nvme9n9')
 })
 
 test('a kernel I/O error fails the drive, the controller and the card, by either name', async () => {

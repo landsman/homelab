@@ -17,7 +17,7 @@ Host ports exposed by containers on the Pi. Source of truth: each service's `com
 | 9925 | [mealie](../mealie)                   |                                            |
 | 8001 | [readeck](../readeck)                 |                                            |
 | 3210 | [telemetry](../telemetry) (prometheus) | 127.0.0.1 only; OTLP at /api/v1/otlp      |
-| 3211 | [telemetry](../telemetry) (grafana)   | dashboards (also `svc:grafana` → 443)      |
+| 3211 | [telemetry](../telemetry) (grafana)   | `127.0.0.1`, reached as `svc:grafana` → 443 |
 | 3215 | [telemetry](../telemetry) (loki)      | 127.0.0.1 only; OTLP logs at /otlp         |
 | 9100 | [telemetry](../telemetry/host) node-exporter | on the host, not Docker; Tailscale address only; every host |
 | 12345 | [telemetry](../telemetry/host) Alloy, journal shipper | on the host, not Docker; 127.0.0.1 only (its own status and metrics) |

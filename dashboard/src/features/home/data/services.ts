@@ -1,6 +1,7 @@
 import { Hotkey } from '../../common/hotkey/hotkey.ts'
 import { HomeCategory } from './services.types.ts'
 import { ServiceIcon } from './service.icon.ts'
+import { tailnetUrl } from '../../../app/config/tailnet.ts'
 
 export const HOME_CATEGORIES: HomeCategory[] = [
   {
@@ -220,7 +221,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
     services: [
       {
         name: 'Grafana',
-        url: 'http://nas:3211',
+        url: tailnetUrl('grafana'),
         icon: ServiceIcon.GRAFANA,
         tags: ['telemetry', 'logs', 'metrics', 'nas', 'pollos'],
       },
@@ -254,7 +255,7 @@ export const HOME_CATEGORIES: HomeCategory[] = [
       },
       {
         name: 'YT Archive',
-        url: 'https://yt-archive.dog-macaroni.ts.net/',
+        url: tailnetUrl('yt-archive'),
         icon: ServiceIcon.METUBE,
       },
       {

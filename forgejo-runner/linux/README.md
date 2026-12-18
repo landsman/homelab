@@ -61,7 +61,7 @@ against two different hosts, which ruled the remote out and pointed at the path.
 Set `FORGEJO_INTERNAL_URL` in `.env` to the box's **tailnet** name, with no
 trailing slash:
 
-    FORGEJO_INTERNAL_URL=https://nas.dog-macaroni.ts.net
+    FORGEJO_INTERNAL_URL=https://nas.<tailnet>.ts.net
 
 `runner/git` is mounted over `git` in the runner container and rewrites
 `https://git.insuit.cz/tools-mirror/` to that address for the runner's own
@@ -137,7 +137,7 @@ means the origin is not reachable from this box, and the problem is not
 Cloudflare.
 
 Checked from both runners on 2026-09-30:
-`git ls-remote https://nas.dog-macaroni.ts.net/tools-mirror/checkout v7.0.1`
+`git ls-remote https://nas.<tailnet>.ts.net/tools-mirror/checkout v7.0.1`
 resolves to `3d3c42e5aac5`, the commit the workflows pin.
 
 Both commands call the wrapper by hand, so they prove it is in place, not that

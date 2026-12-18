@@ -11,4 +11,7 @@ services:
       # '/dashboard/' (trailing slash required) when fronted by tailscale
       # serve --set-path=/dashboard. Same image, no rebuild needed.
       BASE_PATH: ${BASE_PATH:-/}
+      # MagicDNS suffix for links to tailnet services. `make up` reads it from
+      # tailscale, so it is never written in the repo.
+      TAILNET: ${TAILNET:-}
     restart: unless-stopped

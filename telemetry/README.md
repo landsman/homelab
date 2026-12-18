@@ -123,11 +123,24 @@ sudo ufw allow in on tailscale0 to any port 9100 proto tcp
 
 ## Reaching Grafana
 
-- **At home** — `http://<pi>:3211`.
-- **Away, on Tailscale** — the same address, over the tailnet.
+- **On Tailscale**: `https://grafana.<tailnet>.ts.net`, the Tailscale Service `svc:grafana` declared in [`pollos/infra/tailscale.tf`](../pollos/infra/tailscale.tf), for tailnet admins. `make up` publishes it (`make serve`), and the Docker user must be the tailscale operator (`sudo tailscale set --operator=containers`). For Grafana's own links to use it, set `GF_SERVER_ROOT_URL` in `.env`.
+- **At home**: `http://<pi>:3211`.
 - **From the internet** — not at all; Grafana has no public hostname. Reach it over Tailscale.
 
 Prometheus and Loki are not reachable from outside the Pi; their data is in Grafana. For the raw API, `ssh -L 3210:127.0.0.1:3210 containers@<pi>`.
+
+## Heartbeat
+
+Nothing outside the tailnet can probe Grafana, so the Pi reports instead. [`heartbeat.sh`](heartbeat.sh) runs every minute and pings a Better Stack heartbeat only while Grafana and Prometheus answer and Loki has a recent log line. Better Stack alerts after 10 minutes of silence, which covers a dead stack, a dead Pi and a lost uplink. The heartbeat is `betteruptime_heartbeat.telemetry` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf).
+
+Its URL is a secret and stays out of git. Once, after the Terraform apply:
+
+```bash
+# on a laptop, in pollos/infra: print it into the Pi's gitignored file
+make -s telemetry-heartbeat-url | ssh <admin>@<pi> 'sudo -u containers sh -c "umask 077; cat > <stack folder>/heartbeat.url"'
+# on the Pi, as the Docker user, in the stack folder
+make cron-install
+```
 
 ## First-time setup
 

@@ -26,7 +26,7 @@ flowchart LR
   me["My devices<br/>autogroup:member<br/>Macs, phones, Apple TVs"]
   boxes["pollos boxes<br/>tag:pollos<br/>CI runner"]
   subgraph pi["One Raspberry Pi 5, three tailnet nodes"]
-    nas["Pi<br/>tag:nas<br/>Forgejo, registry, yt-archive"]
+    nas["Pi<br/>tag:nas<br/>Forgejo, registry, yt-archive, Grafana"]
     mcp["forgejo-mcp<br/>tag:forgejo-mcp"]
     auth["Authelia<br/>tag:authelia"]
   end
@@ -63,7 +63,7 @@ flowchart LR
 | `tag:pollos → tag:pollos:*, tag:nas:443` | The CI boxes get what CI really takes from the Pi, the [runner's mirrors](../../forgejo-runner/linux), and each other for the swarm. Git over SSH on 222 is refused on purpose. |
 | `tag:nas → *:*` | The Pi is tagged because a Tailscale Service (yt-archive) is hosted only by a tagged device. That took it out of `autogroup:member`, and without this rule it could start nothing, not even Forgejo's check of forgejo-mcp's issuer. |
 | `tag:forgejo-mcp → tag:authelia:443` | forgejo-mcp fetches Authelia's discovery document and key set to check every agent's token. It needs nothing else from the tailnet. |
-| `grants` for `svc:*` | Built from `local.tailnet_services`: the deploy console and Swarmpit for admins only, since they start deploys; yt-archive for every member. |
+| `grants` for `svc:*` | Built from `local.tailnet_services`: the deploy console and Swarmpit for admins only, since they start deploys; yt-archive for every member; Grafana for admins only, since it shows every log. |
 | `ssh` | Root on the pollos boxes for `autogroup:admin` only, not every member device. |
 
 To see what one device or user may reach on the live tailnet: the admin console, Access controls,

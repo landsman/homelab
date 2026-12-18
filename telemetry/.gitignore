@@ -1,3 +1,5 @@
 .env
 # downloaded by make up
 grafana/dashboards/node-exporter-full*.json*
+# the Better Stack heartbeat URL, a secret (heartbeat.sh)
+heartbeat.url

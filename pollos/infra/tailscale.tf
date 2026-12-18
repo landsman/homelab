@@ -136,6 +136,14 @@ locals {
       # Every member, as the path on the NAS reached before; it downloads videos, it deploys nothing.
       reach = ["autogroup:member"]
     }
+    # Grafana on the NAS (../../telemetry), on https://grafana.<tailnet>/ instead of the box's name and a port.
+    grafana = {
+      comment = "Grafana on the NAS"
+      ports   = [443]
+      hosts   = ["tag:nas"]
+      # Admins only: it shows every container's logs.
+      reach = ["autogroup:admin"]
+    }
   }
 }
 

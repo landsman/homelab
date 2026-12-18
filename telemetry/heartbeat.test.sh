@@ -25,7 +25,8 @@ chmod +x "$tmp/curl"
 
 some='{"data":{"result":[{"value":[1,"5"]}]}}'
 none='{"data":{"result":[]}}'
-run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1" LOGS="$2" QUIET="${3:-nothing}" RELOAD="${4:-$some}" some="$some" HEARTBEAT_URL_FILE="$tmp/url" ./heartbeat.sh >/dev/null 2>&1; }
+loaded=$some
+run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1" LOGS="$2" QUIET="${3:-nothing}" RELOAD="${4:-$loaded}" HEARTBEAT_URL_FILE="$tmp/url" ./heartbeat.sh >/dev/null 2>&1; }
 fail() { echo "FAIL: $1"; exit 1; }
 
 run 0 "$some" || fail "a healthy stack exits 0"

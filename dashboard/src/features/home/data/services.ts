@@ -219,6 +219,12 @@ export const HOME_CATEGORIES: HomeCategory[] = [
     label: 'Homelab',
     services: [
       {
+        name: 'Grafana',
+        url: 'http://nas:3211',
+        icon: ServiceIcon.GRAFANA,
+        tags: ['telemetry', 'logs', 'metrics', 'nas', 'pollos'],
+      },
+      {
         name: 'Readeck',
         url: 'https://read.insuit.cz',
         icon: ServiceIcon.READECK,

@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 // One-off changes to the boxes, the files in the folder above this one, each run once per box.
-// `make migrate BOX=<user>@<host>` at the root sends that folder to the box and runs this there;
+// `make migrate BOX=<user>@<host> CONFIRM=yes` at the root sends main's copy of that folder to
+// the box and runs this there (without CONFIRM it only lists what it would copy);
 // every box gets every migration, and each names the boxes it is for.
 //
 // It lands in the ssh user's home, ~/.cli/migrations, and nothing here names a fixed path. So

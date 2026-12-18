@@ -3,10 +3,12 @@
 # Last in the file, since make help lists an included file after the one including it.
 
 ##@ From the laptop
-.PHONY: rsync
+.PHONY: rsync deploy
 # The apps belong to containers, and live under its ~/dev, the RAID (docker/README.md).
 PI ?= containers@nas.local
 PI_DIR ?= dev/apps/$(notdir $(CURDIR))
+# what makes the Pi pick the new files up; an app sets its own when `make up` is not enough
+APPLY ?= make up
 
 # The Pi has no checkout, so its copy is the tracked files only; .env, secrets/ and whatever
 # else lives there alone are never in the list and never overwritten. For the same reason
@@ -14,3 +16,6 @@ PI_DIR ?= dev/apps/$(notdir $(CURDIR))
 rsync: ## copy this folder's tracked files to the Pi (PI=<ssh host> to override)
 	@ssh $(PI) 'mkdir -p $(PI_DIR)'
 	git ls-files -z . | rsync -av --from0 --files-from=- ./ $(PI):$(PI_DIR)/
+
+deploy: ## what main holds, onto the Pi: preview, then CONFIRM=yes to copy and apply
+	@../.cli/pi-deploy.sh "$(notdir $(CURDIR))" "$(PI)" "$(PI_DIR)" "$(APPLY)"

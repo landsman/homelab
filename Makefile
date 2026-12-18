@@ -29,6 +29,7 @@ typecheck: install ## type-check the scripts
 
 test: install ## run the scripts' tests
 	@bun test $(addprefix ./,$(SCRIPTS))
+	@.cli/pi-deploy.test.sh
 
 qa: format-check lint typecheck test ## everything CI runs on the scripts
 
@@ -39,9 +40,8 @@ qa: format-check lint typecheck test ## everything CI runs on the scripts
 # root on the pollos boxes. Another user would keep its own record and run them all again.
 BOX ?= containers@nas.local
 
-migrate: ## copy the migrations to BOX (default the Pi) and run the ones it has not run yet
-	git ls-files -z .cli/migrations ':!*.test.ts' | rsync -a --from0 --files-from=- ./ $(BOX):
-	ssh $(BOX) 'bun .cli/migrations/tool/migrate.ts run'
+migrate: ## main's migrations onto BOX (default the Pi): preview, then CONFIRM=yes to run the pending ones
+	@.cli/pi-deploy.sh .cli/migrations "$(BOX)" .cli/migrations "bun migrate.ts run"
 
 ##@ The Pi
 .PHONY: nas-disk-health

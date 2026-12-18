@@ -141,3 +141,8 @@ unserve: ## stop publishing over tailnet
 
 serve-status: ## show current tailscale serve config
 	tailscale serve status
+
+APPLY = docker compose pull -q && make up
+# the Pi runs the image CI built, so it needs no source
+export ONLY = dashboard/Makefile dashboard/compose.yml
+-include ../pi.mk

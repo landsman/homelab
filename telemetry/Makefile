@@ -83,3 +83,6 @@ test: ## run every *.test.sh (on Linux: they use GNU sed)
 destroy: ## stop all services, remove images, and delete all metrics and logs (needs CONFIRM=yes)
 	@test "$(CONFIRM)" = yes || { echo "deletes every metric and log; run make destroy CONFIRM=yes"; exit 1; }
 	docker compose down --rmi all --volumes --remove-orphans
+
+APPLY = make up && make restart
+-include ../pi.mk

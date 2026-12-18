@@ -212,6 +212,8 @@ The data sources come in the image. The two Drilldown apps the dashboards lean o
 
 Homelab, Hardware, Applications, Forgejo runners and NAS are committed JSON in `grafana/dashboards/`; Node Exporter Full is downloaded by `make up`.
 
+`make dashboard-preview` ([`dashboard-preview/`](dashboard-preview/)) shows the files of this checkout in a throwaway Grafana on your Mac, on the Pi's live data, before anything is merged.
+
 A change can be made and saved in the UI. It stays — across restarts too — until that dashboard's JSON file changes, which then overwrites it. The home page is the exception: it always renders `homelab.json` itself, cannot be saved, and shows a UI change only once it is back in the file; edit Homelab under Dashboards → Homelab instead. So to keep a change, put it back into the file. **Not through the UI's export**: Grafana 13 exports the new v2 format, which the file provisioning here refuses to load. The API still returns the classic JSON, including what was saved in the UI:
 
 ```bash

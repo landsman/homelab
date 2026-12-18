@@ -1,30 +1,14 @@
 #!/bin/sh
-# For a private repository's deploy: puts one scrape file beside the public config on the Pi and
-# reloads Prometheus, or leaves what was there when the file does not check out.
-#   private-deploy.sh <project> <file.yml> [ssh host of the Pi, as the Docker user]
-# On the box it is <project>-<file.yml>: the folder is flat, so two projects must not collide.
+# The Pi's half of project-deploy.sh, as the Docker user: <name> <size in bytes>, the file on stdin.
+# Puts it beside the public config and reloads Prometheus, or leaves what was there.
 set -eu
-project=${1:?usage: private-deploy.sh <project> <file.yml> [ssh host]}
-file=${2:?usage: private-deploy.sh <project> <file.yml> [ssh host]}
-box=${3:-containers@nas.local}
-name=$project-$(basename "$file")
-case $name in
-  *[!A-Za-z0-9._-]* | .* | -*) echo "letters, digits, dot, dash and underscore only, not first a dot or dash: $name" >&2; exit 1 ;;
-  *.yml) ;;
-  *) echo "Prometheus reads *.yml only: $name" >&2; exit 1 ;;
-esac
-[ -s "$file" ] || { echo "no such file, or empty: $file" >&2; exit 1; }
-# a connection lost mid-upload looks like the end of the file, so the box counts
-size=$(($(wc -c < "$file")))
-
-# runs on the Pi, the file on stdin; single quotes, so it expands there
-# shellcheck disable=SC2016
-remote='set -eu
+name=$1 size=$2
+rm -f "$0"
 : "${DOCKER_HOST:=unix://${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/docker.sock}"; export DOCKER_HOST
-cd "${PRIVATE_DIR:-dev/apps/telemetry/prometheus/projects}"
+cd "${PROJECTS_DIR:-dev/apps/telemetry/prometheus/projects}"
 new=".$name.new" old=".$name.old"
 mkdir .lock 2>/dev/null || { echo "another deploy is running; if none is, remove $PWD/.lock" >&2; exit 1; }
-changed= signalled=
+changed='' signalled=''
 # whatever stops this half way, the box gets back what it had
 finish() {
   if [ -n "$changed" ]; then
@@ -58,6 +42,4 @@ until now=$(loaded_at) && [ -n "$now" ] && [ "$now" != "$before" ]; do
   sleep 1
 done
 changed=
-echo "$name is loaded"'
-# shellcheck disable=SC2029
-ssh "$box" "name='$name' size='$size'; $remote" < "$file"
+echo "$name is loaded"

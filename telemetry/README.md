@@ -251,7 +251,7 @@ This repository is public, so what says something about a private project lives 
 docker exec prometheus promtool check config /etc/prometheus/prometheus.yml && docker kill --signal HUP prometheus
 ```
 
-[`private-deploy.sh`](private-deploy.sh) does the copy, the check and the reload, and puts the previous file back when the check fails; the private repository fetches it and runs `./private-deploy.sh my-app scrape/my-app/metrics.yml`.
+[`project-deploy/`](project-deploy/) does the copy, the check and the reload, and puts the previous file back when the check fails; the private repository checks this one out and runs `telemetry/project-deploy/project-deploy.sh my-app scrape/my-app/metrics.yml`.
 
 A file Prometheus cannot read or parse leaves it running on the old config, and it would not start again; the heartbeat stops until that is fixed. A deploy from here leaves the file alone.
 

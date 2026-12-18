@@ -3,6 +3,9 @@
 IMAGE          := homelab-dashboard
 REGISTRY_IMAGE ?= ghcr.io/landsman/homelab-dashboard
 TAG            ?= latest
+# this box's MagicDNS suffix, empty without tailscale
+TAILNET        ?= $(shell tailscale status --json 2>/dev/null | sed -n 's/.*"MagicDNSSuffix": *"\([^"]*\)".*/\1/p' | head -1)
+export TAILNET
 PLATFORM       := linux/arm64
 GIT_SHA        ?= $(shell git rev-parse --short HEAD)
 

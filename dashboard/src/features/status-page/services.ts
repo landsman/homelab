@@ -1,3 +1,5 @@
+import { tailnetUrl } from '../../app/config/tailnet.ts'
+
 export const SERVICE_TYPE = {
   ATLASSIAN: 'atlassian',
   STATUSIO: 'statusio',
@@ -199,8 +201,8 @@ export const SERVICES: Service[] = [
   },
   {
     name: 'YT Archive',
-    url: 'https://yt-archive.dog-macaroni.ts.net/',
-    healthCheckUrl: 'https://yt-archive.dog-macaroni.ts.net/version',
+    url: tailnetUrl('yt-archive'),
+    healthCheckUrl: tailnetUrl('yt-archive', '/version'),
     versionPath: 'version',
     type: SERVICE_TYPE.SIMPLE_CHECK,
     section: SERVICE_SECTION.HOMELAB,

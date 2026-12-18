@@ -27,6 +27,8 @@ RUN apk upgrade --no-cache
 # Override at container start: `docker run -e BASE_PATH=/dashboard/ ...`
 # Applied once at boot by docker/30-substitute-base-path.sh.
 ENV BASE_PATH=/
+# MagicDNS suffix for links to tailnet services; empty leaves bare names.
+ENV TAILNET=
 
 # Owned by nginx because 30-substitute-base-path.sh rewrites index.html in place
 # at boot, as the unprivileged user.

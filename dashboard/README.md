@@ -106,6 +106,10 @@ BASE_PATH=/dashboard/ docker compose up -d
 
 The trailing slash matters. The router basepath, asset URLs (`<Img>` component), and proxy fetch paths all derive from this value, so a single image can be repointed without rebuilding. Upstream proxies (tailscale, cloudflare) must either preserve or strip the prefix consistently with what `BASE_PATH` is set to.
 
+### Tailnet links (`TAILNET`)
+
+Grafana and YT Archive are linked as `https://<service>.<TAILNET>/`. The repo is public, so the suffix is set at container start: `make up` reads it from `tailscale status`. With plain `docker compose`, export `TAILNET` yourself, or the links are the bare service names.
+
 ## Ports
 
 | Port          | Container | Notes                                     |

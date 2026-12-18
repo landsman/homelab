@@ -17,6 +17,7 @@ fixture() {
 <!doctype html>
 <base href="/">
 <script>window.__BASE_PATH__ = '/';</script>
+<script>window.__TAILNET__ = '';</script>
 EOF
 }
 
@@ -84,6 +85,16 @@ assert_rejects "rejects angle bracket" "/a<b/"
 assert_rejects "rejects ampersand"    "/a&b/"
 assert_rejects "rejects pipe"         "/a|b/"
 assert_rejects "rejects whitespace"   "/a b/"
+
+fixture "$index"
+TAILNET="example.ts.net" INDEX="$index" sh "$TARGET" > /dev/null
+assert_contains "writes TAILNET" "$index" "window.__TAILNET__ = 'example.ts.net';"
+fixture "$index"
+if TAILNET="a'b" INDEX="$index" sh "$TARGET" > /dev/null 2>&1; then
+    FAIL=$((FAIL + 1)); echo "  FAIL — rejects unsafe TAILNET"
+else
+    PASS=$((PASS + 1)); echo "  ok  — rejects unsafe TAILNET"
+fi
 
 echo
 echo "passed: $PASS  failed: $FAIL"

@@ -3,6 +3,12 @@
 PostgreSQL with Adminer UI running in Docker on Raspberry Pi.
 A single postgres instance hosts multiple databases — no separate containers per app needed.
 
+## Setup
+
+Copy `.env.example` to `.env` next to `compose.yml` and fill it in, then `make up`.
+
+The cluster starts empty in the volume `database_postgres`. The older `database_postgres17-data` volume holds a Postgres 17 cluster with no databases of its own and is not used.
+
 ## Usage
 
 ```bash
@@ -20,6 +26,8 @@ make cron-install                                 # register daily backup cron j
 - `5432` — PostgreSQL
 - `8000` — Adminer UI
 
+Both listen on the Pi's Tailscale address only, never on the LAN.
+
 ## Adding a new database
 
 ```bash
@@ -28,7 +36,7 @@ make create-db DB=myapp
 
 Then connect your app using:
 ```
-host=<pi-ip>  port=5432  user=postgres  password=postgres  dbname=myapp
+host=<pi>  port=5432  user=postgres  password=<from .env>  dbname=myapp   # over Tailscale
 ```
 
 ## Backup

@@ -1,15 +1,14 @@
 #!/bin/sh
-set -e
+# Dumps every database into <dir>, keeping 14 days. A failed dump leaves no
+# file behind: an empty one every night once looked like a backup.
+#   ./backup.sh <service> <user> <dir>
+set -eu
 
-BACKUP_DIR="/backup"
-KEEP_DAYS=14
+file="$3/database-backup-$(date +%Y%m%d_%H%M%S).sql.gz"
+trap 'rm -f "$file.sql" "$file.part"' EXIT
 
-DATE=$(date +%Y%m%d_%H%M%S)
-FILE="$BACKUP_DIR/database-backup-$DATE.sql.gz"
+docker compose exec -T "$1" pg_dumpall -U "$2" > "$file.sql"
+gzip -c "$file.sql" > "$file.part"
+mv "$file.part" "$file"
 
-echo "[$(date)] Starting backup..."
-pg_dumpall -U postgres | gzip > "$FILE"
-echo "[$(date)] Backup saved: $FILE"
-
-find "$BACKUP_DIR" -name "database-backup-*.sql.gz" -mtime +$KEEP_DAYS -delete
-echo "[$(date)] Old backups pruned (kept last $KEEP_DAYS days)"
+find "$3" -name "database-backup-*.sql.gz" -mtime +14 -delete

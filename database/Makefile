@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-SERVICE = postgres17
+SERVICE = postgres
 PG_USER = postgres
 BACKUP_DIR = /home/containers/backup/database
 
@@ -25,12 +25,12 @@ psql: ## open psql as the postgres user
 	docker compose exec $(SERVICE) psql -U $(PG_USER)
 
 ##@ Backup
-.PHONY: backup restore cron-install
+.PHONY: backup restore cron-install test
+test: ## check that a failed dump leaves no backup file
+	./backup.test.sh
+
 backup: ## pg_dumpall into BACKUP_DIR, keep 14 days
-	docker compose exec $(SERVICE) sh -c \
-		"pg_dumpall -U $(PG_USER) | gzip > /tmp/backup.sql.gz && cat /tmp/backup.sql.gz" \
-		> $(BACKUP_DIR)/database-backup-$(shell date +%Y%m%d_%H%M%S).sql.gz
-	find $(BACKUP_DIR) -name "database-backup-*.sql.gz" -mtime +14 -delete
+	./backup.sh "$(SERVICE)" "$(PG_USER)" "$(BACKUP_DIR)"
 
 restore: ## restore one: make restore FILE=database-backup-YYYYMMDD_HHMMSS.sql.gz
 	@test -n "$(FILE)" || (echo "Usage: make restore FILE=database-backup-YYYYMMDD_HHMMSS.sql.gz" && exit 1)

@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-SERVICE = postgres
+SERVICE = homelab-postgres
 PG_USER = postgres
 BACKUP_DIR = /home/containers/backup/database
 
@@ -25,12 +25,15 @@ psql: ## open psql as the postgres user
 	docker compose exec $(SERVICE) psql -U $(PG_USER)
 
 ##@ Backup
-.PHONY: backup restore cron-install test
+.PHONY: backup backup-volume restore cron-install test
 test: ## check that a failed dump leaves no backup file
 	./backup.test.sh
 
 backup: ## pg_dumpall into BACKUP_DIR, keep 14 days
-	./backup.sh "$(SERVICE)" "$(PG_USER)" "$(BACKUP_DIR)"
+	./backup.sh dump "$(SERVICE)" "$(BACKUP_DIR)"
+
+backup-volume: ## copy the data volume into BACKUP_DIR, stops the server meanwhile
+	./backup.sh volume "$(SERVICE)" "$(BACKUP_DIR)"
 
 restore: ## restore one: make restore FILE=database-backup-YYYYMMDD_HHMMSS.sql.gz
 	@test -n "$(FILE)" || (echo "Usage: make restore FILE=database-backup-YYYYMMDD_HHMMSS.sql.gz" && exit 1)

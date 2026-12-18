@@ -1,14 +1,34 @@
 #!/bin/sh
-# Dumps every database into <dir>, keeping 14 days. A failed dump leaves no
-# file behind: an empty one every night once looked like a backup.
-#   ./backup.sh <service> <user> <dir>
+# Backs Postgres up into <dir>, keeping 14 days. A failed run leaves no file
+# behind: an empty one every night once looked like a backup.
+#   ./backup.sh dump   <service> <dir>   every database as SQL, server running
+#   ./backup.sh volume <service> <dir>   the data volume, server stopped for it
 set -eu
+umask 077
 
-file="$3/database-backup-$(date +%Y%m%d_%H%M%S).sql.gz"
-trap 'rm -f "$file.sql" "$file.part"' EXIT
+mode=$1 service=$2 dir=$3
+case $mode in
+  dump) name=backup ext=sql.gz ;;
+  volume) name=volume ext=tar.gz ;;
+  *) echo "usage: $0 dump|volume <service> <dir>" >&2; exit 2 ;;
+esac
+file="$dir/database-$name-$(date +%Y%m%d_%H%M%S).$ext"
 
-docker compose exec -T "$1" pg_dumpall -U "$2" > "$file.sql"
-gzip -c "$file.sql" > "$file.part"
+finish() {
+  rm -f "$file.sql" "$file.part"
+  if [ "$mode" = volume ]; then docker compose start "$service"; fi
+}
+trap finish EXIT
+
+if [ "$mode" = dump ]; then
+  docker compose exec -T "$service" pg_dumpall -U postgres > "$file.sql"
+  gzip -c "$file.sql" > "$file.part"
+else
+  # copied while running, the files of a cluster do not agree with each other
+  docker compose stop "$service"
+  docker compose run --rm --no-deps -T --entrypoint tar "$service" \
+    -C /var/lib/postgresql -czf - . > "$file.part"
+fi
 mv "$file.part" "$file"
 
-find "$3" -name "database-backup-*.sql.gz" -mtime +14 -delete
+find "$dir" -name "database-$name-*.$ext" -mtime +14 -delete

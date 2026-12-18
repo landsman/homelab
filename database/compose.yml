@@ -1,5 +1,6 @@
 services:
-  postgres:
+  # a name no other stack uses, so it stays unambiguous on a shared network
+  homelab-postgres:
     image: postgres:19.0
     restart: unless-stopped
     environment:

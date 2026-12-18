@@ -29,7 +29,7 @@ typecheck: install ## type-check the scripts
 
 test: install ## run the scripts' tests
 	@bun test $(addprefix ./,$(SCRIPTS))
-	@.cli/pi-deploy.test.sh
+	@.cli/deploy/pi-deploy.test.sh
 
 qa: format-check lint typecheck test ## everything CI runs on the scripts
 
@@ -41,7 +41,7 @@ qa: format-check lint typecheck test ## everything CI runs on the scripts
 BOX ?= containers@nas.local
 
 migrate: ## main's migrations onto BOX (default the Pi): preview, then CONFIRM=yes to run the pending ones
-	@.cli/pi-deploy.sh .cli/migrations "$(BOX)" .cli/migrations "bun tool/migrate.ts run"
+	@.cli/deploy/pi-deploy.sh .cli/migrations "$(BOX)" .cli/migrations "bun tool/migrate.ts run"
 
 ##@ The Pi
 .PHONY: nas-disk-health

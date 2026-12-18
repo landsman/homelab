@@ -3,4 +3,4 @@
 # built image as it was.
 .PHONY: deploy
 deploy: ## what main holds, onto the Pi: preview, then CONFIRM=yes to copy and apply
-	@../.cli/pi-deploy.sh "$(notdir $(CURDIR))" "$(PI)" "$(PI_DIR)" "$(APPLY)"
+	@../.cli/deploy/pi-deploy.sh "$(notdir $(CURDIR))" "$(PI)" "$(PI_DIR)" "$(APPLY)"

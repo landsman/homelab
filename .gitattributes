@@ -1,0 +1,6 @@
+# GitHub does not highlight these by their name
+telemetry/telegraf/telegraf.conf linguist-language=TOML
+telemetry/alloy/config.alloy linguist-language=HCL
+
+# written by the router plugin: collapsed in diffs
+*.gen.ts linguist-generated

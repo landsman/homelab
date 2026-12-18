@@ -34,19 +34,6 @@
         "step": "60s",
         "titleFormat": "{{instance}} rebooted",
         "useValueForTime": false
-      },
-      {
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "enable": true,
-        "iconColor": "purple",
-        "name": "Container restarts",
-        "expr": "resets(docker_container_status_uptime_ns[5m]) > 0",
-        "step": "60s",
-        "titleFormat": "{{container_name}} restarted",
-        "useValueForTime": false
       }
     ]
   },
@@ -67,7 +54,7 @@
   "title": "Forgejo runners",
   "description": "The boxes that run Forgejo runners: disk, CPU and memory of each.",
   "time": {
-    "from": "now-7d",
+    "from": "now-24h",
     "to": "now"
   },
   "templating": {
@@ -114,22 +101,11 @@
         "x": 0,
         "y": 0,
         "w": 24,
-        "h": 6
+        "h": 5
       },
       "targets": [
         {
           "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "max by (instance) (node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"} - node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"})",
-          "format": "table",
-          "instant": true,
-          "range": false
-        },
-        {
-          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -140,7 +116,7 @@
           "range": false
         },
         {
-          "refId": "C",
+          "refId": "B",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -151,12 +127,12 @@
           "range": false
         },
         {
-          "refId": "D",
+          "refId": "C",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "max by (instance) (100 * (1 - node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"} / node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"}))",
+          "expr": "max by (instance) (100 * node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"} / node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"})",
           "format": "table",
           "instant": true,
           "range": false
@@ -177,15 +153,13 @@
               "instance": 0,
               "Value #A": 1,
               "Value #B": 2,
-              "Value #C": 3,
-              "Value #D": 4
+              "Value #C": 3
             },
             "renameByName": {
               "instance": "Host",
-              "Value #A": "Used",
-              "Value #B": "Free",
-              "Value #C": "Size",
-              "Value #D": "Used %"
+              "Value #A": "Free",
+              "Value #B": "Size",
+              "Value #C": "Free %"
             }
           }
         }
@@ -193,18 +167,6 @@
       "fieldConfig": {
         "defaults": {},
         "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Used"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "decbytes"
-              }
-            ]
-          },
           {
             "matcher": {
               "id": "byName",
@@ -232,7 +194,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Used %"
+              "options": "Free %"
             },
             "properties": [
               {
@@ -270,16 +232,16 @@
                   "mode": "absolute",
                   "steps": [
                     {
-                      "color": "green",
+                      "color": "red",
                       "value": null
                     },
                     {
                       "color": "orange",
-                      "value": 80
+                      "value": 10
                     },
                     {
-                      "color": "red",
-                      "value": 90
+                      "color": "green",
+                      "value": 20
                     }
                   ]
                 }
@@ -292,60 +254,25 @@
         "showHeader": true,
         "sortBy": [
           {
-            "displayName": "Used %",
-            "desc": true
+            "displayName": "Free %",
+            "desc": false
           }
         ]
       }
     },
     {
-      "id": 3,
-      "type": "timeseries",
-      "title": "Disk used over time",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
+      "id": 6,
+      "type": "row",
+      "title": "$host",
+      "repeat": "host",
+      "collapsed": false,
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 5,
         "w": 24,
-        "h": 8
+        "h": 1
       },
-      "targets": [
-        {
-          "expr": "node_filesystem_size_bytes{instance=~\"$host\", mountpoint=\"/\"} - node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"}",
-          "legendFormat": "{{instance}}",
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "instant": false,
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "decbytes",
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        },
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        }
-      }
+      "panels": []
     },
     {
       "id": 4,
@@ -357,13 +284,13 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 14,
-        "w": 24,
-        "h": 8
+        "y": 6,
+        "w": 8,
+        "h": 7
       },
       "targets": [
         {
-          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{instance=~\"$host\", mode=\"idle\"}[$__rate_interval])))",
+          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{instance=~\"$host\", mode=\"idle\"}[$__interval])))",
           "legendFormat": "{{instance}}",
           "refId": "A",
           "datasource": {
@@ -378,24 +305,24 @@
         "defaults": {
           "unit": "percent",
           "min": 0,
-          "max": 100
+          "max": 100,
+          "custom": {
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
         },
         "overrides": []
       },
       "options": {
         "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+          "mode": "single"
         },
         "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "showLegend": false
         }
-      }
+      },
+      "interval": "5m"
     },
     {
       "id": 5,
@@ -406,14 +333,14 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 22,
-        "w": 24,
-        "h": 8
+        "x": 8,
+        "y": 6,
+        "w": 8,
+        "h": 7
       },
       "targets": [
         {
-          "expr": "node_memory_MemTotal_bytes{instance=~\"$host\"} - node_memory_MemAvailable_bytes{instance=~\"$host\"}",
+          "expr": "avg_over_time((node_memory_MemTotal_bytes{instance=~\"$host\"} - node_memory_MemAvailable_bytes{instance=~\"$host\"})[$__interval:1m])",
           "legendFormat": "{{instance}}",
           "refId": "A",
           "datasource": {
@@ -427,24 +354,73 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
-          "min": 0
+          "min": 0,
+          "custom": {
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
         },
         "overrides": []
       },
       "options": {
         "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
+          "mode": "single"
         },
         "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
+          "showLegend": false
         }
-      }
+      },
+      "interval": "5m"
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Disk free",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 6,
+        "w": 8,
+        "h": 7
+      },
+      "targets": [
+        {
+          "expr": "node_filesystem_avail_bytes{instance=~\"$host\", mountpoint=\"/\"}",
+          "legendFormat": "{{instance}}",
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decbytes",
+          "min": 0,
+          "custom": {
+            "fillOpacity": 30,
+            "lineWidth": 1,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": {
+          "mode": "single"
+        },
+        "legend": {
+          "showLegend": false
+        }
+      },
+      "interval": "5m"
     }
   ]
 }

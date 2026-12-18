@@ -42,6 +42,7 @@ export enum ServiceIcon {
   METUBE = 'metube',
   POLLOS = 'pollos.png',
   MINIFLUX = 'miniflux',
+  GRAFANA = 'grafana',
 }
 
 export type ServiceIconName = (typeof ServiceIcon)[keyof typeof ServiceIcon]

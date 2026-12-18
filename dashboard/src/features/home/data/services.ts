@@ -252,6 +252,12 @@ export const HOME_CATEGORIES: HomeCategory[] = [
         icon: ServiceIcon.METUBE,
       },
       {
+        name: 'Grafana',
+        url: 'http://nas:3211',
+        icon: ServiceIcon.GRAFANA,
+        tags: ['telemetry', 'logs', 'metrics', 'nas', 'pollos'],
+      },
+      {
         name: 'Raspberry Connect',
         url: 'https://connect.raspberrypi.com',
         icon: ServiceIcon.RASPBERRY_CONNECT,

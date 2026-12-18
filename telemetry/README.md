@@ -35,7 +35,7 @@ flowchart TB
   end
 
   subgraph host["nas — host, root side: touches what is sensitive"]
-    ufw[["ufw<br/>incoming dropped unless allowed"]]
+    serve[["tailscale serve<br/>HTTPS, tailnet admins"]]
     journal[("systemd journal<br/>sudo · SSH · kernel")] --> hostalloy["Alloy on the host<br/>drops auth + authpriv"]
     nodex["node-exporter :9100<br/>Tailscale address only"]
     sock[/"Docker socket<br/>= being the containers user"/]
@@ -43,7 +43,7 @@ flowchart TB
 
   subgraph rootless["nas — rootless Docker, user containers: assumed breakable, holds nothing worth stealing"]
     subgraph tnet["network telemetry"]
-      grafana["Grafana :3211<br/>login required"]
+      grafana["Grafana<br/>127.0.0.1 only, login required"]
       prom["Prometheus<br/>127.0.0.1 only"]
       loki["Loki<br/>127.0.0.1 only"]
       blackbox["Blackbox"]
@@ -57,18 +57,18 @@ flowchart TB
 
   others["gus · mike · walter · jesse<br/>node-exporter :9100, Tailscale only"]
 
-  you --> ufw --> grafana
+  you --> serve --> grafana
   grafana --> prom & loki
   prom --> telegraf & blackbox
   prom -- "tailnet" --> nodex & others
-  blackbox -- "probe nas:port" --> ufw
+  blackbox -- "probe nas:port" --> host
   alloy --> loki
   alloy & telegraf --> proxy --> sock
   hostalloy -- "no sudo, SSH, PAM" --> loki
 
   classDef guard fill:#fff4e0,stroke:#d98a00,color:#5a3a00
   classDef secret fill:#fde8e8,stroke:#c62828,color:#5b0b0b
-  class ufw,proxy guard
+  class serve,proxy guard
   class journal,sock secret
   style host fill:#eaf2ff,stroke:#2f6fdb,color:#0b2a5b
   style rootless fill:#f6f6f6,stroke:#777,stroke-dasharray:5 4,color:#333
@@ -81,17 +81,17 @@ flowchart TB
 - **Grey dashed box** — rootless Docker: assumed breakable, so nothing worth stealing is put in it.
 - **Orange** — a gate: the firewall, the socket proxy.
 - **Red** — what a container must never get: the journal (only its non-auth lines reach Loki) and the Docker socket (only the proxy holds it, answering reads).
-- Everything in the rootless box is the `containers` user on the host, so the design assumes any of it can be compromised and keeps anything worth stealing out of it. Prometheus and Loki have no authentication, so they bind loopback only; the only way in is Grafana, behind its login, from the LAN or the tailnet. There is no public hostname, on purpose.
+- Everything in the rootless box is the `containers` user on the host, so the design assumes any of it can be compromised and keeps anything worth stealing out of it. Prometheus and Loki have no authentication, so they bind loopback only; the only way in is Grafana, over its tailnet HTTPS name and behind its login. There is no public hostname, on purpose.
 
 ## Ports
 
-- `3211` — Grafana
+- `3211` — Grafana, `127.0.0.1` only
 - `3210` — Prometheus, `127.0.0.1` only; OTLP metrics at `/api/v1/otlp/v1/metrics`
 - `3215` — Loki, `127.0.0.1` only; OTLP logs at `/otlp/v1/logs`
 - `9100` — Node Exporter on every host, on its Tailscale address only
 - `12345` — Alloy, the journal shipper on the host, `127.0.0.1` only (its own status and metrics)
 
-Prometheus, Loki and Node Exporter have no authentication, which is why none of them is on the LAN: the bind address keeps them off it, whatever the firewall says. Telegraf, Blackbox Exporter and the socket proxy are not published at all; Prometheus scrapes them over the compose network.
+Nothing here is published on the LAN. Prometheus, Loki and Node Exporter have no authentication, so this matters most for them: the bind address keeps them off it, whatever the firewall says. Telegraf, Blackbox Exporter and the socket proxy are not published at all; Prometheus scrapes them over the compose network.
 
 ## Security
 
@@ -106,14 +106,7 @@ The Pi runs Docker rootless, so every container, whatever it runs as inside, is 
 
 The Pi runs `ufw` with incoming traffic dropped by default. Under rootless Docker a published port is an ordinary listener of rootlesskit on the host, so `ufw` applies to it like to any other process — unlike rootful Docker, whose published ports go around it.
 
-Only Grafana needs a rule, on the Pi, for the LAN and the tailnet. Follow however the other services are opened (`sudo ufw status numbered`), for example:
-
-```bash
-sudo ufw allow in on tailscale0 to any port 3211 proto tcp
-sudo ufw allow from <LAN>/24 to any port 3211 proto tcp
-```
-
-Nothing else on the Pi needs one. Prometheus and Loki bind `127.0.0.1`; Prometheus scraping the Pi's own node-exporter and the probes to `nas:<port>` stay on the host and arrive over `lo`, which `ufw` accepts.
+The Pi needs no rule for this stack: every port it publishes binds `127.0.0.1` or the Tailscale address, and Prometheus scraping the Pi's own node-exporter and the probes to `nas:<port>` stay on the host and arrive over `lo`, which `ufw` accepts.
 
 On every other host running node-exporter, the Pi's Prometheus arrives over Tailscale, so if that host runs `ufw`:
 
@@ -123,8 +116,8 @@ sudo ufw allow in on tailscale0 to any port 9100 proto tcp
 
 ## Reaching Grafana
 
-- **On Tailscale**: `https://grafana.<tailnet>.ts.net`, the Tailscale Service `svc:grafana` declared in [`pollos/infra/tailscale.tf`](../pollos/infra/tailscale.tf), granted to tailnet admins. The grant covers that name only: any member device can still reach port 3211 on the Pi, where the same login applies. `make up` publishes it (`make serve`), and the Docker user must be the tailscale operator (`sudo tailscale set --operator=containers`). For Grafana's own links to use it, set `GF_SERVER_ROOT_URL` in `.env`.
-- **At home**: `http://<pi>:3211`.
+- **On Tailscale**: `https://grafana.<tailnet>.ts.net`, the Tailscale Service `svc:grafana` declared in [`pollos/infra/tailscale.tf`](../pollos/infra/tailscale.tf), granted to tailnet admins. It is the only way in. `make up` publishes it (`make serve`), and the Docker user must be the tailscale operator (`sudo tailscale set --operator=containers`). For Grafana's own links to use it, set `GF_SERVER_ROOT_URL` in `.env`.
+- **When the name is down**: `ssh -L 3211:127.0.0.1:3211 containers@<pi>`, then `http://localhost:3211`.
 - **From the internet** — not at all; Grafana has no public hostname. Reach it over Tailscale.
 
 Prometheus and Loki are not reachable from outside the Pi; their data is in Grafana. For the raw API, `ssh -L 3210:127.0.0.1:3210 containers@<pi>`.

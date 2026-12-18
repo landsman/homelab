@@ -122,7 +122,8 @@ services:
     tmpfs:
       - /tmp:noexec,nosuid,nodev
     ports:
-      - "3211:3000"
+      # loopback only: tailscale serve is the way in, and it brings TLS
+      - "127.0.0.1:3211:3000"
     volumes:
       - grafana:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
@@ -134,7 +135,7 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:?set it in .env}
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_ANALYTICS_REPORTING_ENABLED=false
-      # /metrics is unauthenticated by default, and Grafana is on the LAN
+      # /metrics is unauthenticated by default, whatever reaches Grafana
       - GF_METRICS_ENABLED=false
       # the plugins this image ships with, not whatever is newest at start: on a
       # read-only root the update fails halfway and unregisters the data source
@@ -145,7 +146,7 @@ services:
       - GF_PLUGINS_PREINSTALL=grafana-lokiexplore-app@2.5.2,grafana-metricsdrilldown-app@2.5.1
       - GF_PLUGINS_DISABLE_PLUGINS=grafana-pyroscope-app,grafana-exploretraces-app,grafana-advisor-app,grafana-assistantonboarding-app
       # both publish without a login: a snapshot to snapshots.raintank.io, log
-      # lines included, and a public dashboard to anyone who reaches the LAN
+      # lines included, and a public dashboard to anyone who reaches Grafana
       - GF_SNAPSHOTS_EXTERNAL_ENABLED=false
       - GF_PUBLIC_DASHBOARDS_ENABLED=false
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/homelab.json

@@ -236,6 +236,23 @@ Two things watch uptime, for different questions:
 
 - **Uptime** — add its URL to the `blackbox` job.
 
+## Private dashboards and collectors
+
+This repository is public, so what says something about a private project lives in a private one. Both halves use what Grafana and Prometheus already have.
+
+**Dashboards: [Git Sync](https://grafana.com/docs/grafana/latest/as-code/git-sync/).** Grafana pulls them from the private repository every minute, with no public address and no deploy step; edits made in Grafana can be committed back. It is on by default since Grafana 13. Connect the repository under **Administration → Provisioning**, with a token limited to that one repository, or keep the `Repository` resource as a file in the private repository and [push it with `gcx`](https://grafana.com/docs/grafana/latest/as-code/git-sync/git-sync-setup/set-up-code/). It syncs dashboards and folders only, and keeps them in their own folder beside the ones committed here.
+
+**Metrics: a scrape file.** `prometheus.yml` also reads every `prometheus/private/*.yml` in the stack folder on the Pi. The private repository's deploy copies its file there, readable by all (mode 644), then runs `docker kill --signal HUP prometheus`. A deploy from here leaves the file alone.
+
+```yaml
+scrape_configs:
+  - job_name: "my-private-app"
+    static_configs:
+      - targets: ["nas:9400"]
+```
+
+A private collector is a container of that repository's own compose project, publishing its metrics on the Tailscale address. Alloy already ships the logs of every container on the Pi, so it needs nothing for those.
+
 ## Data
 
 Metrics, logs, Grafana's database and Alloy's read positions are named volumes (`telemetry_prometheus`, `telemetry_loki`, `telemetry_grafana`, `telemetry_alloy`). No backups, on purpose: metrics keep 30 days and logs 14, and both fill up again on their own. `make destroy CONFIRM=yes` deletes all of it.

@@ -251,6 +251,8 @@ This repository is public, so what says something about a private project lives 
 docker exec prometheus promtool check config /etc/prometheus/prometheus.yml && docker kill --signal HUP prometheus
 ```
 
+[`private-deploy.sh`](private-deploy.sh) does the copy, the check and the reload, and puts the previous file back when the check fails; the private repository fetches it and runs `./private-deploy.sh my-app.yml`.
+
 A file Prometheus cannot read or parse leaves it running on the old config, and it would not start again; the heartbeat stops until that is fixed. A deploy from here leaves the file alone.
 
 [`projects-example/`](projects-example/) is a layout to copy, one folder per project. On the Pi the folder is flat, because Prometheus takes a wildcard only in the file name, so a file is named `<project>-<file>.yml` there.

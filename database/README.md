@@ -1,6 +1,6 @@
 # Database
 
-PostgreSQL with Adminer UI running in Docker on Raspberry Pi.
+PostgreSQL running in Docker on Raspberry Pi. Browse it from another device, with Adminer Desktop, over Tailscale.
 A single postgres instance hosts multiple databases — no separate containers per app needed.
 
 ## Setup
@@ -24,9 +24,8 @@ make cron-install                                 # register daily backup cron j
 ## Ports
 
 - `5432` — PostgreSQL
-- `8000` — Adminer UI
 
-Both listen on the Pi's Tailscale address only, never on the LAN.
+It listens on the Pi's Tailscale address only, never on the LAN.
 
 ## Adding a new database
 

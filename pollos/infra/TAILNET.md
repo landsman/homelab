@@ -12,7 +12,7 @@ over the tailnet, so CI jobs still download dependencies from anywhere.
 - **Code that is not mine, running on the pollos boxes.** The runner on them executes CI jobs:
   third-party actions, npm packages with install scripts, dependency bumps from bots. One
   compromised package runs its code on the box. Under the old allow-all policy that code could
-  reach every port on every device: the Pi's Postgres and adminer, Forgejo's SSH, the laptops.
+  reach every port on every device: the Pi's Postgres, Forgejo's SSH, the laptops.
   Now it stays on the box, with HTTPS to the Pi and nothing more.
 - **A login page as a target.** forgejo-mcp and Authelia both ask for a login, but a login can
   have a bug or be brute-forced. A page a CI job cannot reach cannot be attacked from one. Each

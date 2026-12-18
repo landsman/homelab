@@ -9,7 +9,6 @@ Host ports exposed by containers on the Pi. Source of truth: each service's `com
 | 20299 | cloudflared-health ([pollos/setup/003-monitoring.sh](../pollos/setup/003-monitoring.sh)) | health connector metrics, 127.0.0.1 only; not a container |
 | 8080 | [dashboard](../dashboard)             | nginx (also tailscale serve → 443 at /dashboard)    |
 | 5432 | [database](../database) (postgres 17) |                                            |
-| 8000 | [database](../database) (adminer)     | DB admin UI                                |
 | 222  | [forgejo](../forgejo) SSH             | git over SSH                               |
 | 3000 | [forgejo](../forgejo)                 | web UI                                     |
 | —    | [forgejo-mcp](../forgejo-mcp)         | no host port; 443 on its own tailnet node, 8080 inside the sidecar |

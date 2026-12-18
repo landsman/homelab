@@ -13,17 +13,5 @@ services:
       # 18 and later keep the data in a versioned folder below this one
       - postgres:/var/lib/postgresql
 
-  adminer:
-    image: dockette/adminer:dg
-    restart: unless-stopped
-    ports:
-      # as above: Adminer is a login to the same database
-      - "${TAILSCALE_IP:?set it in .env}:8000:80"
-    environment:
-      - ADMINER_DEFAULT_SERVER=postgres
-      - ADMINER_DEFAULT_SYSTEM=postgres
-    depends_on:
-      - postgres
-
 volumes:
   postgres:

@@ -85,7 +85,7 @@ flowchart TB
 
 ## Metrics from apps on other boxes
 
-An app on a pollos box pushes its metrics over OTLP to `https://metrics-intake.<tailnet>.ts.net/api/v1/otlp/v1/metrics`. That is the Tailscale Service `svc:metrics-intake` (`pollos/infra/tailscale.tf`), which `make serve` publishes with only Prometheus's OTLP path behind it: the query API stays on loopback, so a box can add series and read nothing. Only `tag:pollos` and admins reach it.
+An app on a pollos box pushes its metrics over OTLP to `https://metrics-intake.<tailnet>.ts.net/api/v1/otlp/v1/metrics`. That is the Tailscale Service `svc:metrics-intake` (`pollos/infra/tailscale.tf`), which `make serve` publishes with only Prometheus's exact OTLP metrics path behind it (a prefix could let `..` through to the query API): the query API stays on loopback, so a box can add series and read nothing. Only `tag:pollos` and admins reach it.
 
 Pushed, not scraped: a swarm cannot publish a port on the tailnet address alone, and a port on every interface of a box that also runs a Cloudflare tunnel is the wrong door. A down app therefore shows as missing data, not as down; its uptime monitor in Better Stack covers that. The series carry `service_name` (for example `zoo-backend`) and appear under **Drilldown → Metrics**.
 

@@ -46,9 +46,9 @@ $(NODE_EXPORTER_FULL):
 
 ##@ Tailnet
 SERVICE ?= svc:grafana
-# only Prometheus's OTLP path, never its query API: the pollos boxes may write here, nothing else
+# only the exact OTLP metrics path, never a prefix: a prefix may let `..` through to the query API
 INTAKE ?= svc:metrics-intake
-OTLP_PATH := /api/v1/otlp
+OTLP_PATH := /api/v1/otlp/v1/metrics
 
 .PHONY: serve unserve serve-status
 # the service itself is declared in ../pollos/infra/tailscale.tf

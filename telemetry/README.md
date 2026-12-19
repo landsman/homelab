@@ -83,6 +83,12 @@ flowchart TB
 - **Red** — what a container must never get: the journal (only its non-auth lines reach Loki) and the Docker socket (only the proxy holds it, answering reads).
 - Everything in the rootless box is the `containers` user on the host, so the design assumes any of it can be compromised and keeps anything worth stealing out of it. Prometheus and Loki have no authentication, so they bind loopback only; the only way in is Grafana, over its tailnet HTTPS name and behind its login. There is no public hostname, on purpose.
 
+## Metrics from apps on other boxes
+
+An app on a pollos box pushes its metrics over OTLP to `https://metrics-intake.<tailnet>.ts.net/api/v1/otlp/v1/metrics`. That is the Tailscale Service `svc:metrics-intake` (`pollos/infra/tailscale.tf`), which `make serve` publishes with only Prometheus's exact OTLP metrics path behind it (a prefix could let `..` through to the query API): the query API stays on loopback, so a box can add series and read nothing. Only `tag:pollos` and admins reach it.
+
+Pushed, not scraped: a swarm cannot publish a port on the tailnet address alone, and a port on every interface of a box that also runs a Cloudflare tunnel is the wrong door. A down app therefore shows as missing data, not as down; its uptime monitor in Better Stack covers that. The series carry `service_name` (for example `zoo-backend`) and appear under **Drilldown → Metrics**.
+
 ## Ports
 
 - `3211` — Grafana, `127.0.0.1` only

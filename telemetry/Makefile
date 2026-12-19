@@ -46,14 +46,19 @@ $(NODE_EXPORTER_FULL):
 
 ##@ Tailnet
 SERVICE ?= svc:grafana
+# only Prometheus's OTLP path, never its query API: the pollos boxes may write here, nothing else
+INTAKE ?= svc:metrics-intake
+OTLP_PATH := /api/v1/otlp
 
 .PHONY: serve unserve serve-status
 # the service itself is declared in ../pollos/infra/tailscale.tf
-serve: ## publish Grafana as https://grafana.<tailnet>
+serve: ## publish Grafana as https://grafana.<tailnet>, and the OTLP intake as https://metrics-intake.<tailnet>
 	tailscale serve --service=$(SERVICE) --bg --https=443 http://127.0.0.1:3211
+	tailscale serve --service=$(INTAKE) --bg --https=443 --set-path=$(OTLP_PATH) http://127.0.0.1:3210$(OTLP_PATH)
 
-unserve: ## stop publishing it
+unserve: ## stop publishing them
 	tailscale serve --service=$(SERVICE) --https=443 off
+	tailscale serve --service=$(INTAKE) --https=443 off
 
 serve-status: ## show what tailscale serves
 	tailscale serve status

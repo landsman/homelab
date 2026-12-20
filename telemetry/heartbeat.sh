@@ -9,14 +9,27 @@ set -eu
 # Pings only when Grafana and Prometheus answer, Prometheus took its latest config and Loki holds a container log
 # line and a journal line from the last 10 minutes: Loki stays "ready" while it refuses every write.
 #
-# The heartbeat URL is a secret. It lives in heartbeat.url beside this script
-# (gitignored, owner-only) and reaches curl on stdin, never on a command line.
+# Then, whatever that found, reports Prometheus's storage alerts to a second heartbeat: a plain ping when none
+# fires, /fail with their summaries when some do. A full disk is also what stops Loki, so the report cannot wait
+# for the stack to be healthy.
+#
+# Both URLs are secrets. They live in heartbeat.url and alerts.url beside this script
+# (gitignored, owner-only) and reach curl on stdin, never on a command line.
 #
 
-URL_FILE="${HEARTBEAT_URL_FILE:-$(dirname "$0")/heartbeat.url}"
+here=$(dirname "$0")
+URL_FILE="${HEARTBEAT_URL_FILE:-$here/heartbeat.url}"
+ALERTS_URL_FILE="${ALERTS_URL_FILE:-$here/alerts.url}"
+# the firing set last reported, so a change opens a new incident
+STATE_FILE="${ALERTS_STATE_FILE:-$here/alerts.state}"
+# the rules prometheus/rules/storage.yml holds; fewer loaded is a lost rule, not a quiet disk
+RULES=7
 [ -s "$URL_FILE" ] || { echo "no heartbeat URL in $URL_FILE, see README.md"; exit 1; }
+[ -s "$ALERTS_URL_FILE" ] || { echo "no alerts heartbeat URL in $ALERTS_URL_FILE, see README.md"; exit 1; }
 
 get() { curl -fsS -m 10 "$@"; }
+# ping <url file> [suffix] [body file]: the URL goes in on stdin, the body from a file
+ping() { printf 'url = "%s%s"\n' "$(cat "$1")" "${2:-}" | get --retry 2 -o /dev/null ${3:+--data-binary "@$3"} -K -; }
 
 failed=
 get -o /dev/null http://127.0.0.1:3211/api/health || { echo "Grafana is not healthy"; failed=1; }
@@ -37,6 +50,28 @@ for job in docker journal; do
     *) echo "Loki has no $job line from the last 10 minutes"; failed=1 ;;
   esac
 done
-[ -z "$failed" ] || exit 1
+[ -n "$failed" ] || ping "$URL_FILE"
 
-printf 'url = "%s"\n' "$(cat "$URL_FILE")" | get --retry 2 -o /dev/null -K -
+# Prometheus down: say nothing, so the alerts heartbeat goes quiet and raises its own incident
+rules="$(get -G http://127.0.0.1:3210/api/v1/rules --data-urlencode type=alert)" || { echo "Prometheus has no rules to report"; exit 1; }
+body=$(mktemp)
+trap 'rm -f "$body"' EXIT
+# one line per firing alert, then one per rule that cannot evaluate, then a lost rule
+echo "$rules" | jq -r --argjson want "$RULES" '
+  [.data.groups[] | select(.name == "storage") | .rules[]] as $r
+  | ($r[] | .alerts[] | select(.state == "firing") | "\(.labels.severity) \(.labels.alertname): \(.annotations.summary)"),
+    ($r[] | select(.health != "ok") | "error \(.name): the rule cannot evaluate (\(.lastError // .health))"),
+    (if ($r | length) != $want then "error: Prometheus has \($r | length) storage rules loaded, not \($want)" else empty end)
+' | sort | head -c 4000 > "$body"
+
+now=$(cksum < "$body")
+if [ ! -s "$body" ]; then
+  ping "$ALERTS_URL_FILE"
+else
+  cat "$body"
+  # a heartbeat already down takes another /fail into the same incident: close it first, so the new set mails
+  [ "$now" = "$(cat "$STATE_FILE" 2>/dev/null)" ] || ping "$ALERTS_URL_FILE"
+  ping "$ALERTS_URL_FILE" /fail "$body"
+fi
+echo "$now" > "$STATE_FILE"
+[ -z "$failed" ] || exit 1

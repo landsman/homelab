@@ -10,6 +10,10 @@ storage:
 scrape_config_files:
   - projects/*.yml
 
+# storage alerts; heartbeat.sh reports what fires, there is no Alertmanager
+rule_files:
+  - rules/*.yml
+
 scrape_configs:
   - job_name: "prometheus"
     static_configs:

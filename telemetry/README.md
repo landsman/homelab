@@ -139,26 +139,24 @@ make cron-install
 
 ## Alerts
 
-Grafana evaluates the rules in [`grafana/provisioning/alerting`](grafana/provisioning/alerting) every minute and sends what fires to Better Stack, as an incident with an e-mail; the integration is `betteruptime_grafana_integration.telemetry` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf). The heartbeat above stays the check that Grafana itself is alive.
+Prometheus evaluates the rules in [`prometheus/rules`](prometheus/rules) every minute, and [`heartbeat.sh`](heartbeat.sh) reports them to a second Better Stack heartbeat, `betteruptime_heartbeat.telemetry_alerts` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf): a plain ping while none fires, `/fail` with one line per firing alert when some do, which opens an incident with an e-mail. The next plain ping resolves it. When the set of firing alerts changes, the script closes the open incident first, so a warning turning critical mails again. A heartbeat, not Better Stack's Grafana integration, because the free plan refuses that.
 
 What they warn about is storage, before anything stops writing:
 
-- **A disk filling up**, node-exporter's own rules: under 40 % free and full within 24 h at the 6 h trend, under 20 % and within 4 h, under 5 % free whatever the trend, and critical under 3 %, where Loki refuses writes.
+- **A disk filling up**, node-exporter's own rules: under 40 % free and full within 24 h at the 6 h trend, under 20 % and within 4 h, under 5 % free whatever the trend, and critical under 3 %, where Loki refuses writes. Each keeps firing 15 minutes after it clears, so a trend near the line does not mail on every flip.
 - **Loki refusing lines**: discarded for any reason, a tenant over its ingestion limit included, and its write-ahead log failing on a full disk, which Loki counts apart from discards.
+- **Nothing to read**: node-exporter on `nas` or Loki not scraped for 15 minutes, which would leave the rules above quiet.
 
-The rules, the contact point and the routing are files, so an edit in Grafana's UI is refused; change the file and restart Grafana. The URL is a secret and stays out of git. Once, after the Terraform apply:
+It reads Prometheus's `/api/v1/rules` with `jq`, which [`host/node-exporter.sh`](host/node-exporter.sh) installs on the Pi. The report runs whatever the rest of the stack's health, since a full disk is also what stops Loki. It fails the heartbeat too when a rule cannot evaluate or fewer rules are loaded than the script expects (`RULES`, keep it in step with the rule file). Prometheus down means no report at all, so the alerts heartbeat goes quiet and raises its own incident after 25 minutes; the grace outlasts the router's nightly reboot, and there is no maintenance window. A dead Pi therefore raises both heartbeats. [`prometheus/tests`](prometheus/tests) drives each rule to firing and not, with `promtool test rules`, in `make check`.
+
+The URL is a secret and stays out of git. Once, after the Terraform apply, before the first deploy (a deploy refuses to copy while `alerts.url` is missing):
 
 ```bash
-# on a laptop, in pollos/infra: print it, and put it after BETTERSTACK_ALERTS_URL= in the Pi's .env,
-# with GF_SERVER_ROOT_URL beside it, or the links in each incident point at localhost
-make -s telemetry-alerts-url
-# on the Pi, as the Docker user, in the stack folder: up, not restart, which keeps the old environment
-make up
+# on a laptop, in pollos/infra
+make -s telemetry-alerts-heartbeat-url | ssh <admin>@<pi> 'sudo -u containers sh -c "umask 077; cat > <stack folder>/alerts.url"'
 ```
 
-A deploy refuses to copy anything while the Pi's `.env` has no value for `BETTERSTACK_ALERTS_URL`: Grafana sees new provisioning files at its next restart, and without the URL it would not start.
-
-To see the path work end to end, open the contact point in Grafana (**Alerting → Contact points → better-stack → Test**): an incident opens in Better Stack. A test sends no resolve, so close that incident by hand.
+To see it work end to end, put a rule that always fires in `prometheus/rules` on the Pi (`expr: vector(1)`, `for: 0s`), restart Prometheus, and wait two minutes: the incident carries its name. Remove it and the next ping resolves it. That file breaks the rule count, which the incident also says. Prometheus's rules and their state are in Grafana under **Alerting**, read-only.
 
 ## First-time setup
 
@@ -252,7 +250,7 @@ Library panels do not work with file provisioning; repeat the panel instead.
 Two things watch uptime, for different questions:
 
 - **BetterStack** (`pollos/infra`, status page on status.pollos.cz) polls from outside the home network and sends alerts: each pollos box's health tunnel and the public apps. It keeps working when the whole home is down, which nothing running at home can.
-- **This stack** probes every service on the Pi every 15 seconds, including those with no public address, and keeps the history. It alerts on storage through Better Stack (see [Alerts](#alerts)), and it cannot report the Pi being down; the heartbeat does.
+- **This stack** probes every service on the Pi every 15 seconds, including those with no public address, and keeps the history. It alerts on storage through a second Better Stack heartbeat (see [Alerts](#alerts)), and it cannot report the Pi being down; the heartbeat does.
 
 ## Adding an application
 

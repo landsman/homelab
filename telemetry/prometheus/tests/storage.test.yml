@@ -1,0 +1,109 @@
+# promtool test rules: each rule fires on the series it is for, and only there.
+# Outside prometheus/rules, or Prometheus would load this as a rule file.
+rule_files: [../rules/storage.yml]
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - { series: 'up{job="node",instance="nas"}', values: '1x120' }
+      - { series: 'up{job="loki",instance="loki:3100"}', values: '1x120' }
+      # 38 % free and falling 0.05 a minute: empty within a day, not within 4 h
+      - { series: 'node_filesystem_avail_bytes{job="node",instance="nas",mountpoint="/",fstype="ext4"}', values: '38-0.05x120' }
+      # falling as fast, but 45 % free: over the 40 % floor
+      - { series: 'node_filesystem_avail_bytes{job="node",instance="nas",mountpoint="/roomy",fstype="ext4"}', values: '45-0.05x120' }
+      # 39 % free and flat: no trend to zero
+      - { series: 'node_filesystem_avail_bytes{job="node",instance="nas",mountpoint="/flat",fstype="ext4"}', values: '39x120' }
+      # 19 % free and falling 0.1 a minute: empty within 4 h
+      - { series: 'node_filesystem_avail_bytes{job="node",instance="nas",mountpoint="/fast",fstype="ext4"}', values: '19-0.1x120' }
+      # 2 % free and flat
+      - { series: 'node_filesystem_avail_bytes{job="node",instance="nas",mountpoint="/full",fstype="ext4"}', values: '2x120' }
+      # 2 % free, but read-only
+      - { series: 'node_filesystem_avail_bytes{job="node",instance="nas",mountpoint="/ro",fstype="ext4"}', values: '2x120' }
+      # 2 % free, but tmpfs
+      - { series: 'node_filesystem_avail_bytes{job="node",instance="nas",mountpoint="/run",fstype="tmpfs"}', values: '2x120' }
+      - { series: 'node_filesystem_size_bytes{job="node",instance="nas",mountpoint="/",fstype="ext4"}', values: '100x120' }
+      - { series: 'node_filesystem_size_bytes{job="node",instance="nas",mountpoint="/roomy",fstype="ext4"}', values: '100x120' }
+      - { series: 'node_filesystem_size_bytes{job="node",instance="nas",mountpoint="/flat",fstype="ext4"}', values: '100x120' }
+      - { series: 'node_filesystem_size_bytes{job="node",instance="nas",mountpoint="/fast",fstype="ext4"}', values: '100x120' }
+      - { series: 'node_filesystem_size_bytes{job="node",instance="nas",mountpoint="/full",fstype="ext4"}', values: '100x120' }
+      - { series: 'node_filesystem_size_bytes{job="node",instance="nas",mountpoint="/ro",fstype="ext4"}', values: '100x120' }
+      - { series: 'node_filesystem_size_bytes{job="node",instance="nas",mountpoint="/run",fstype="tmpfs"}', values: '100x120' }
+      - { series: 'node_filesystem_readonly{job="node",instance="nas",mountpoint="/",fstype="ext4"}', values: '0x120' }
+      - { series: 'node_filesystem_readonly{job="node",instance="nas",mountpoint="/roomy",fstype="ext4"}', values: '0x120' }
+      - { series: 'node_filesystem_readonly{job="node",instance="nas",mountpoint="/flat",fstype="ext4"}', values: '0x120' }
+      - { series: 'node_filesystem_readonly{job="node",instance="nas",mountpoint="/fast",fstype="ext4"}', values: '0x120' }
+      - { series: 'node_filesystem_readonly{job="node",instance="nas",mountpoint="/full",fstype="ext4"}', values: '0x120' }
+      - { series: 'node_filesystem_readonly{job="node",instance="nas",mountpoint="/ro",fstype="ext4"}', values: '1x120' }
+      - { series: 'node_filesystem_readonly{job="node",instance="nas",mountpoint="/run",fstype="tmpfs"}', values: '0x120' }
+      # old discards that stopped: nothing new in 15 minutes
+      - { series: 'loki_discarded_samples_total{job="loki",tenant="homelab",reason="line_too_long"}', values: '3x120' }
+      # a counter that appears at its first discard, at 80m
+      - { series: 'loki_discarded_samples_total{job="loki",tenant="zoo-beta",reason="rate_limited"}', values: '_x80 5x40' }
+      - { series: 'loki_ingester_wal_disk_full_failures_total{job="loki"}', values: '0x85 3x35' }
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: DiskFillingUp24h
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: nas, mountpoint: /, fstype: ext4 }
+            exp_annotations: { summary: "nas /: under 40 % free, full within 24 h at the current rate" }
+          - exp_labels: { severity: warning, job: node, instance: nas, mountpoint: /fast, fstype: ext4 }
+            exp_annotations: { summary: "nas /fast: under 40 % free, full within 24 h at the current rate" }
+      - eval_time: 90m
+        alertname: DiskFillingUp4h
+        exp_alerts:
+          - exp_labels: { severity: critical, job: node, instance: nas, mountpoint: /fast, fstype: ext4 }
+            exp_annotations: { summary: "nas /fast: under 20 % free, full within 4 h at the current rate" }
+      - eval_time: 90m
+        alertname: DiskAlmostFull
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: nas, mountpoint: /full, fstype: ext4 }
+            exp_annotations: { summary: "nas /full: under 5 % free; Loki stops writing at 3 %" }
+      - eval_time: 90m
+        alertname: DiskFull
+        exp_alerts:
+          - exp_labels: { severity: critical, job: node, instance: nas, mountpoint: /full, fstype: ext4 }
+            exp_annotations: { summary: "nas /full: under 3 % free; Loki has stopped or is about to stop writing" }
+      # the new counter alone, for 5 minutes now
+      - eval_time: 87m
+        alertname: LokiRefusingWrites
+        exp_alerts:
+          - exp_labels: { severity: warning, tenant: zoo-beta, reason: rate_limited }
+            exp_annotations: { summary: "Loki discarded 5 lines of zoo-beta in 15 minutes (rate_limited)" }
+      - eval_time: 90m
+        alertname: LokiWalDiskFull
+        exp_alerts:
+          - exp_labels: { severity: critical }
+            exp_annotations: { summary: "Loki failed 3 WAL writes in 15 minutes: its disk is over the full threshold" }
+      - eval_time: 90m
+        alertname: StorageSourceDown
+        exp_alerts: []
+
+  # a disk that fills and frees again keeps firing 15 minutes, then stops
+  - interval: 1m
+    input_series:
+      - { series: 'node_filesystem_avail_bytes{job="node",instance="nas",mountpoint="/",fstype="ext4"}', values: '2x10 50x50' }
+      - { series: 'node_filesystem_size_bytes{job="node",instance="nas",mountpoint="/",fstype="ext4"}', values: '100x60' }
+      - { series: 'node_filesystem_readonly{job="node",instance="nas",mountpoint="/",fstype="ext4"}', values: '0x60' }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DiskFull
+        exp_alerts:
+          - exp_labels: { severity: critical, job: node, instance: nas, mountpoint: /, fstype: ext4 }
+            exp_annotations: { summary: "nas /: under 3 % free; Loki has stopped or is about to stop writing" }
+      - eval_time: 30m
+        alertname: DiskFull
+        exp_alerts: []
+
+  # nothing scrapes the disk or Loki: the rules above would stay quiet
+  - interval: 1m
+    input_series:
+      - { series: 'up{job="loki",instance="loki:3100"}', values: '0x30' }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: StorageSourceDown
+        exp_alerts:
+          - exp_labels: { severity: warning, job: loki, instance: "loki:3100" }
+            exp_annotations: { summary: "loki on loki:3100 is not scraped: the storage alerts cannot see it" }
+          - exp_labels: { severity: warning, job: node, instance: nas }
+            exp_annotations: { summary: "node on nas is not scraped: the storage alerts cannot see it" }

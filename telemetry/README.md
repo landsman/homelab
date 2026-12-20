@@ -137,6 +137,26 @@ make -s telemetry-heartbeat-url | ssh <admin>@<pi> 'sudo -u containers sh -c "um
 make cron-install
 ```
 
+## Alerts
+
+Grafana evaluates the rules in [`grafana/provisioning/alerting`](grafana/provisioning/alerting) every minute and sends what fires to Better Stack, as an incident with an e-mail and a push; the integration is `betteruptime_grafana_integration.telemetry` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf). The heartbeat above stays the check that Grafana itself is alive.
+
+What they warn about is storage, before anything stops writing:
+
+- **A disk filling up**, node-exporter's own rules: under 40 % free and full within 24 h at the 6 h trend, under 20 % and within 4 h, and under 5 % free whatever the trend. Loki refuses writes at 97 %, so 5 % is the last warning.
+- **Loki refusing lines**, for any reason, a tenant over its ingestion limit included.
+
+The rules, the contact point and the routing are files, so an edit in Grafana's UI is refused; change the file and restart Grafana. The URL is a secret and stays out of git. Once, after the Terraform apply:
+
+```bash
+# on a laptop, in pollos/infra: print it, and put it after BETTERSTACK_ALERTS_URL= in the Pi's .env
+make -s telemetry-alerts-url
+# on the Pi, as the Docker user, in the stack folder
+make restart
+```
+
+To see the path work end to end, open the contact point in Grafana (**Alerting → Contact points → better-stack → Test**): an incident opens in Better Stack, and resolves itself.
+
 ## First-time setup
 
 Once per host, as an admin with sudo — the Docker user has none:
@@ -229,7 +249,7 @@ Library panels do not work with file provisioning; repeat the panel instead.
 Two things watch uptime, for different questions:
 
 - **BetterStack** (`pollos/infra`, status page on status.pollos.cz) polls from outside the home network and sends alerts: each pollos box's health tunnel and the public apps. It keeps working when the whole home is down, which nothing running at home can.
-- **This stack** probes every service on the Pi every 15 seconds, including those with no public address, and keeps the history. It has no alerts yet (see [Limits](#limits)), and it cannot report the Pi being down.
+- **This stack** probes every service on the Pi every 15 seconds, including those with no public address, and keeps the history. It alerts on storage through Better Stack (see [Alerts](#alerts)), and it cannot report the Pi being down; the heartbeat does.
 
 ## Adding an application
 
@@ -269,7 +289,7 @@ Metrics, logs, Grafana's database and Alloy's read positions are named volumes (
 
 What this does not do yet, so nobody assumes it does:
 
-- **No alerts.** A full disk, a hot NVMe or the stack itself going down shows on the Homelab dashboard and nowhere else; someone has to look. Grafana alerting can send them once there is somewhere to send them to.
+- **Alerts cover storage only.** A hot NVMe, a service down on the Pi or a failed backup shows on the Homelab dashboard and nowhere else; someone has to look. A new rule goes beside the storage ones. Better Stack is the only way out; e-mail and push from Grafana itself are https://github.com/landsman/homelab/issues/718.
 - **No memory limits** on Prometheus or Loki, and Loki has a time limit (14 days) but no size cap. A noisy app can grow either until the Pi runs short.
 - **No Supabase metrics.** The hosted projects are not scraped; [Supabase's guide](https://supabase.com/docs/guides/telemetry/metrics/grafana-self-hosted) is the way in.
 - **Checked only on the Pi itself**, not before merging: MagicDNS names resolving from a rootless container, the host Alloy reading the journal, container memory after the reboot, and the Pi 5's temperature and fan sensors. [When something is missing](#when-something-is-missing) covers each.

@@ -148,3 +148,20 @@ output "telemetry_heartbeat_url" {
   value     = betteruptime_heartbeat.telemetry.url
   sensitive = true
 }
+
+# Grafana's alerts on the telemetry stack (../../telemetry/grafana/provisioning/
+# alerting) arrive here as incidents. Better Stack is outside the home network,
+# so it also tells the stack's own failures apart from silence: the heartbeat
+# above covers the stack being down, this covers what the stack sees.
+resource "betteruptime_grafana_integration" "telemetry" {
+  name  = "nas telemetry alerts"
+  email = true
+  # push notifications are not on the plan this account is on
+  push = false
+}
+
+# Anyone holding the URL can open incidents, so it is a secret.
+output "telemetry_alerts_webhook_url" {
+  value     = betteruptime_grafana_integration.telemetry.webhook_url
+  sensitive = true
+}

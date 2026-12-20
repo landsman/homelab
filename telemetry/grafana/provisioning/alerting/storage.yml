@@ -1,0 +1,153 @@
+apiVersion: 1
+
+# Warn before anything stops writing: Loki refuses writes at 97 % of its disk
+# (loki/loki.yml), Prometheus fails when the disk is full, and a tenant over its
+# ingestion limit is refused at any fill level. The disk rules are node-exporter's
+# mixin (docs/node-mixin/alerts/alerts.libsonnet), with its default thresholds:
+# a 6 h trend that reaches zero within 24 h (or 4 h), and floors at 5 % and 3 %.
+groups:
+  - orgId: 1
+    name: storage
+    folder: Alerts
+    interval: 1m
+    rules:
+      - uid: disk-filling-up-24h
+        title: Disk will be full within a day
+        condition: C
+        for: 1h
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }}: under 40 % free, full within 24 h at the current rate"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 21600, to: 0 }
+            model:
+              instant: true
+              expr: >-
+                100 * node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+                / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+                and predict_linear(node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}[6h], 24 * 3600) < 0
+                and node_filesystem_readonly{job="node"} == 0
+          - refId: C
+            datasourceUid: __expr__
+            model: { type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [40] } }] }
+
+      - uid: disk-filling-up-4h
+        title: Disk will be full within hours
+        condition: C
+        for: 1h
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }}: under 20 % free, full within 4 h at the current rate"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 21600, to: 0 }
+            model:
+              instant: true
+              expr: >-
+                100 * node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+                / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+                and predict_linear(node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}[6h], 4 * 3600) < 0
+                and node_filesystem_readonly{job="node"} == 0
+          - refId: C
+            datasourceUid: __expr__
+            model: { type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [20] } }] }
+
+      - uid: disk-almost-full
+        title: Disk almost full
+        condition: C
+        for: 30m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }}: under 5 % free; Loki stops writing at 3 %"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              instant: true
+              expr: >-
+                100 * node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+                / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+                and node_filesystem_readonly{job="node"} == 0
+          - refId: C
+            datasourceUid: __expr__
+            model: { type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [5] } }] }
+
+      - uid: disk-full-critical
+        title: Disk full, writes stop at 3 %
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }}: under 3 % free; Loki has stopped or is about to stop writing"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              instant: true
+              expr: >-
+                100 * node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+                / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+                and node_filesystem_readonly{job="node"} == 0
+          - refId: C
+            datasourceUid: __expr__
+            model: { type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [3] } }] }
+
+      # rate limits count too: Loki's own mixin leaves them out, and a tenant
+      # hitting its limit is exactly the refused write to know of. A counter Loki
+      # creates at its first discard has no earlier sample for increase(), so a
+      # series that is new in the window counts as well
+      - uid: loki-refusing-writes
+        title: Loki is refusing log lines
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning }
+        annotations:
+          summary: "Loki discarded {{ $values.A.Value }} lines of {{ $labels.tenant }} in 15 minutes ({{ $labels.reason }})"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 900, to: 0 }
+            model:
+              instant: true
+              expr: >-
+                sum by (tenant, reason) (increase(loki_discarded_samples_total{job="loki"}[15m]))
+                or sum by (tenant, reason) (loki_discarded_samples_total{job="loki"} unless loki_discarded_samples_total{job="loki"} offset 15m)
+          - refId: C
+            datasourceUid: __expr__
+            model: { type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+
+      # a full disk under the write-ahead log is counted here, not as a discard
+      - uid: loki-wal-disk-full
+        title: Loki cannot write its WAL, the disk is full
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "Loki failed {{ $values.A.Value }} WAL writes in 15 minutes: its disk is over the full threshold"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 900, to: 0 }
+            model:
+              instant: true
+              expr: sum(increase(loki_ingester_wal_disk_full_failures_total{job="loki"}[15m]))
+          - refId: C
+            datasourceUid: __expr__
+            model: { type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }

@@ -47,5 +47,12 @@ deploy yes
 [ "$(cat "$tmp/box/new/app/.env")" = secret ] || fail ".env was touched"
 [ "$(cat "$tmp"/box/new/app/.deploy-backup/*/config)" = old ] || fail "the replaced file was not kept"
 grep -qx "cd 'new/app' && make up" "$tmp/calls" || fail "the command did not run in the folder"
+# shellcheck disable=SC2030,SC2031 # each case sets its own NEEDS, in its own subshell on purpose
 if (export NEEDS=missing; deploy yes) 2>/dev/null; then fail "a missing file on the box must stop it"; fi
+echo 'URL=' >> "$tmp/box/new/app/.env"
+# shellcheck disable=SC2030,SC2031
+if (export NEEDS=.env:URL; deploy yes) 2>/dev/null; then fail "a variable with no value must stop it"; fi
+echo 'URL=x' >> "$tmp/box/new/app/.env"
+# shellcheck disable=SC2031
+(export NEEDS=.env:URL; deploy yes) || fail "a variable with a value must let it through"
 echo ok

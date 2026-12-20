@@ -156,7 +156,8 @@ output "telemetry_heartbeat_url" {
 resource "betteruptime_grafana_integration" "telemetry" {
   name  = "nas telemetry alerts"
   email = true
-  push  = true
+  # push notifications are not on the plan this account is on
+  push = false
 }
 
 # Anyone holding the URL can open incidents, so it is a secret.

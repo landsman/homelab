@@ -139,7 +139,7 @@ make cron-install
 
 ## Alerts
 
-Grafana evaluates the rules in [`grafana/provisioning/alerting`](grafana/provisioning/alerting) every minute and sends what fires to Better Stack, as an incident with an e-mail and a push; the integration is `betteruptime_grafana_integration.telemetry` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf). The heartbeat above stays the check that Grafana itself is alive.
+Grafana evaluates the rules in [`grafana/provisioning/alerting`](grafana/provisioning/alerting) every minute and sends what fires to Better Stack, as an incident with an e-mail; the integration is `betteruptime_grafana_integration.telemetry` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf). The heartbeat above stays the check that Grafana itself is alive.
 
 What they warn about is storage, before anything stops writing:
 

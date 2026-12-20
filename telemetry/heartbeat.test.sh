@@ -15,7 +15,8 @@ cat > "$tmp/curl" <<'STUB'
 echo "$*" >> "$STATE/args"
 case "$*" in
   *"-K -"*)
-    sed -n 's/^url = "\(.*\)"$/\1/p' >> "$STATE/pinged"
+    u=$(sed -n 's/^url = "\(.*\)"$/\1/p'); echo "$u" >> "$STATE/pinged"
+    case $u in *"${FAILPING:-none}"*) exit 22 ;; esac
     for a; do case $a in @*) cat "${a#@}" >> "$STATE/pinged" ;; esac; done ;;
   *":$DOWN/"*) exit 22 ;;
   *last_reload_successful*) echo "$RELOAD" ;;
@@ -32,11 +33,11 @@ some='{"data":{"result":[{"value":[1,"5"]}]}}'
 none='{"data":{"result":[]}}'
 loaded=$some
 run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1" LOGS="$2" QUIET="${3:-nothing}" RELOAD="${4:-$loaded}" HEARTBEAT_URL_FILE="$tmp/url" ALERTS_URL_FILE="$tmp/alerts" ALERTS_STATE_FILE="$tmp/state" ./heartbeat.sh >/dev/null 2>&1; }
-# rules [firing alert] [unhealthy rule] [count]: Prometheus's /api/v1/rules for the storage group
+# rules [firing alert] [rule error] [count] [summary] [health]: Prometheus's /api/v1/rules for the storage group
 rules() {
-  jq -n --arg fire "${1:-}" --arg bad "${2:-}" --argjson n "${3:-7}" '{data: {groups: [{name: "storage", rules: [range($n) as $i | {
-    name: "Rule\($i)", health: (if $i == 0 and $bad != "" then "err" else "ok" end), lastError: $bad,
-    alerts: (if $i == 0 and $fire != "" then [{state: "firing", labels: {alertname: $fire, severity: "critical"}, annotations: {summary: "nas /: almost full"}},
+  jq -n --arg fire "${1:-}" --arg bad "${2:-}" --argjson n "${3:-7}" --arg sum "${4:-nas /: almost full}" --arg health "${5:-ok}" '{data: {groups: [{name: "storage", rules: [range($n) as $i | {
+    name: "Rule\($i)", health: (if $i == 0 and $bad != "" then "err" elif $i == 0 then $health else "ok" end), lastError: $bad,
+    alerts: (if $i == 0 and $fire != "" then [{state: "firing", labels: {alertname: $fire, severity: "critical"}, annotations: {summary: $sum}},
                                             {state: "pending", labels: {alertname: "Pending", severity: "warning"}, annotations: {summary: "not yet"}}] else [] end)
   }]}]}}' > "$tmp/rules"
 }
@@ -79,6 +80,9 @@ grep -qx 'critical DiskFull: nas /: almost full' "$tmp/pinged" || fail "the body
 [ "$(grep -cx 'https://example.invalid/heartbeat/al3rts' "$tmp/pinged")" = 1 ] || fail "a new firing set must close the open incident first"
 run 0 "$some"
 [ "$(grep -c 'al3rts' "$tmp/pinged")" = 1 ] || fail "the same firing set must only fail again"
+rules DiskFull "" 7 "nas /: almost full, 12 lines"
+run 0 "$some"
+[ "$(grep -c 'al3rts' "$tmp/pinged")" = 1 ] || fail "a summary whose text moves is still the same firing set"
 rules DiskAlmostFull
 run 0 "$some"
 grep -qx 'https://example.invalid/heartbeat/al3rts' "$tmp/pinged" || fail "a changed firing set must close the open incident"
@@ -88,9 +92,21 @@ grep -q '^error Rule0: the rule cannot evaluate (bad_data' "$tmp/pinged" || fail
 rules "" "" 6
 run 0 "$some"
 grep -q '^error: Prometheus has 6 storage rules loaded, not 7' "$tmp/pinged" || fail "a lost rule must fail"
+rules "" "" 7 "" unknown
+run 0 "$some"
+! grep -q 'al3rts/fail' "$tmp/pinged" || fail "a rule not evaluated yet, as after a restart, must not fail"
 rules
 run 0 "$some"
 ! grep -q 'al3rts/fail' "$tmp/pinged" || fail "all clear must ping, not fail"
+echo '{"data": null}' > "$tmp/rules"
+! run 0 "$some" || fail "a rules answer jq cannot walk must fail"
+! grep -q al3rts "$tmp/pinged" || fail "a rules answer jq cannot walk must not read as all clear"
+echo 'not json' > "$tmp/rules"
+! run 0 "$some" || fail "a rules answer that is not JSON must fail"
+! grep -q al3rts "$tmp/pinged" || fail "a rules answer that is not JSON must not read as all clear"
+rules DiskFull
+FAILPING=s3cret run 0 "$some" || true
+grep -q 'al3rts' "$tmp/pinged" || fail "a refused liveness ping must not stop the alerts report"
 echo "ok   reports firing alerts, broken and lost rules, whatever the stack's health"
 
 : > "$tmp/alerts"

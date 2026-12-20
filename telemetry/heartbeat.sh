@@ -50,27 +50,39 @@ for job in docker journal; do
     *) echo "Loki has no $job line from the last 10 minutes"; failed=1 ;;
   esac
 done
-[ -n "$failed" ] || ping "$URL_FILE"
+[ -n "$failed" ] || ping "$URL_FILE" || { echo "Better Stack did not take the liveness ping"; failed=1; }
 
 # Prometheus down: say nothing, so the alerts heartbeat goes quiet and raises its own incident
 rules="$(get -G http://127.0.0.1:3210/api/v1/rules --data-urlencode type=alert)" || { echo "Prometheus has no rules to report"; exit 1; }
-body=$(mktemp)
-trap 'rm -f "$body"' EXIT
-# one line per firing alert, then one per rule that cannot evaluate, then a lost rule
-echo "$rules" | jq -r --argjson want "$RULES" '
-  [.data.groups[] | select(.name == "storage") | .rules[]] as $r
-  | ($r[] | .alerts[] | select(.state == "firing") | "\(.labels.severity) \(.labels.alertname): \(.annotations.summary)"),
-    ($r[] | select(.health != "ok") | "error \(.name): the rule cannot evaluate (\(.lastError // .health))"),
-    (if ($r | length) != $want then "error: Prometheus has \($r | length) storage rules loaded, not \($want)" else empty end)
-' | sort | head -c 4000 > "$body"
+body=$(mktemp) key=$(mktemp)
+trap 'rm -f "$body" "$key"' EXIT
+# report <text|key>: one line per firing alert, then one per rule that fails to evaluate, then a lost rule.
+# "unknown" is a rule not evaluated yet, as after every restart; one that never is shows up as quiet Prometheus.
+# The key names what fires by its labels only: a summary can carry a value that moves every minute
+report() {
+  echo "$rules" | jq -er --arg as "$1" --argjson want "$RULES" '
+    [.data.groups[] | select(.name == "storage") | .rules[]] as $r
+    | ([$r[] | .alerts[] | select(.state == "firing")
+        | if $as == "key" then .labels | tojson else "\(.labels.severity) \(.labels.alertname): \(.annotations.summary)" end]
+      + [$r[] | select(.health == "err") | if $as == "key" then "error \(.name)" else "error \(.name): the rule cannot evaluate (\(.lastError))" end]
+      + (if ($r | length) != $want then ["error: Prometheus has \($r | length) storage rules loaded, not \($want)"] else [] end))
+    | sort | .[]'
+}
+# jq exits 4 on no output, which here is all clear; any other failure is a rules answer it could not read
+for as in text key; do
+  rc=0; report "$as" > "$key.$as" || rc=$?
+  [ "$rc" = 0 ] || [ "$rc" = 4 ] || { echo "cannot read Prometheus's rules"; rm -f "$key.$as"; exit 1; }
+done
+head -c 4000 "$key.text" > "$body"
+cksum < "$key.key" > "$key"
+rm -f "$key.text" "$key.key"
+now=$(cat "$key")
 
-now=$(cksum < "$body")
 if [ ! -s "$body" ]; then
   ping "$ALERTS_URL_FILE"
 else
-  cat "$body"
   # a heartbeat already down takes another /fail into the same incident: close it first, so the new set mails
-  [ "$now" = "$(cat "$STATE_FILE" 2>/dev/null)" ] || ping "$ALERTS_URL_FILE"
+  [ "$now" = "$(cat "$STATE_FILE" 2>/dev/null)" ] || { cat "$body"; ping "$ALERTS_URL_FILE"; }
   ping "$ALERTS_URL_FILE" /fail "$body"
 fi
 echo "$now" > "$STATE_FILE"

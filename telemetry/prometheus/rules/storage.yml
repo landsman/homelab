@@ -80,7 +80,7 @@ groups:
       - alert: StorageSourceDown
         expr: >-
           up{job="node", instance="nas"} == 0 or up{job="loki"} == 0
-          or absent(up{job="node", instance="nas"}) or absent(up{job="loki"})
+          or absent(up{job="node", instance="nas"}) or absent(up{job="loki", instance="loki:3100"})
         for: 15m
         labels: { severity: warning }
         annotations:

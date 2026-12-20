@@ -99,6 +99,9 @@ services:
     restart: unless-stopped
     # the image's own alloy user, which owns /var/lib/alloy/data
     user: "473:473"
+    # the OTLP intake for apps on other boxes; loopback only, tailscale serve is the way in
+    ports:
+      - "127.0.0.1:3216:4318"
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
       # read positions; without them a recreated container re-ships every log file
@@ -112,6 +115,7 @@ services:
     networks: [default, docker-api]
     depends_on:
       - loki
+      - prometheus
       - socket-proxy
 
   grafana:

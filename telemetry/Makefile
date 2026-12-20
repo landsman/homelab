@@ -93,6 +93,7 @@ destroy: ## stop all services, remove images, and delete all metrics and logs (n
 	docker compose down --rmi all --volumes --remove-orphans
 
 APPLY = make config-check && make up && make restart
-export NEEDS = .env
+# Grafana will not start without the alerts URL, and the new files reach it at its next restart
+export NEEDS = .env:BETTERSTACK_ALERTS_URL
 -include ../pi.mk
 -include ../pi-deploy.mk

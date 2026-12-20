@@ -21,11 +21,14 @@ git -C "$root" -c tar.umask=022 archive origin/main -- ${ONLY:-"$app"} | tar -xp
 copy() { rsync -rlpc --itemize-changes --exclude='*.test.ts' --exclude='*.test.sh' "$@" "$tmp/$app/" "$box:$dir/"; }
 
 echo "origin/main $(git -C "$root" rev-parse --short origin/main): $app -> $box:$dir"
-# NEEDS="file file": what only the box has and the command cannot run without. Looked for
-# before anything is copied: new files beside a missing .env break the stack's own make targets
-for f in ${NEEDS:-}; do
+# NEEDS="file file:VAR": what only the box has and the command cannot run without, a file
+# or a variable set in one. Looked for before anything is copied: new files beside a missing
+# .env, or one without a value they need, break the stack's own make targets and its restarts
+for n in ${NEEDS:-}; do
+  f=${n%%:*} v=${n#"$f"}
   # shellcheck disable=SC2029
-  ssh "$box" "test -s '$dir/$f'" || { echo "$box:$dir/$f is missing or empty, nothing copied" >&2; exit 1; }
+  ssh "$box" "test -s '$dir/$f'${v:+ && grep -q '^${v#:}=.' '$dir/$f'}" ||
+    { echo "$box:$dir/$f is missing or empty${v:+, or has no value for ${v#:}}, nothing copied" >&2; exit 1; }
 done
 if [ "${CONFIRM:-}" != yes ]; then
   copy --dry-run

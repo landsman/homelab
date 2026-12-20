@@ -143,19 +143,22 @@ Grafana evaluates the rules in [`grafana/provisioning/alerting`](grafana/provisi
 
 What they warn about is storage, before anything stops writing:
 
-- **A disk filling up**, node-exporter's own rules: under 40 % free and full within 24 h at the 6 h trend, under 20 % and within 4 h, and under 5 % free whatever the trend. Loki refuses writes at 97 %, so 5 % is the last warning.
-- **Loki refusing lines**, for any reason, a tenant over its ingestion limit included.
+- **A disk filling up**, node-exporter's own rules: under 40 % free and full within 24 h at the 6 h trend, under 20 % and within 4 h, under 5 % free whatever the trend, and critical under 3 %, where Loki refuses writes.
+- **Loki refusing lines**: discarded for any reason, a tenant over its ingestion limit included, and its write-ahead log failing on a full disk, which Loki counts apart from discards.
 
 The rules, the contact point and the routing are files, so an edit in Grafana's UI is refused; change the file and restart Grafana. The URL is a secret and stays out of git. Once, after the Terraform apply:
 
 ```bash
-# on a laptop, in pollos/infra: print it, and put it after BETTERSTACK_ALERTS_URL= in the Pi's .env
+# on a laptop, in pollos/infra: print it, and put it after BETTERSTACK_ALERTS_URL= in the Pi's .env,
+# with GF_SERVER_ROOT_URL beside it, or the links in each incident point at localhost
 make -s telemetry-alerts-url
-# on the Pi, as the Docker user, in the stack folder
-make restart
+# on the Pi, as the Docker user, in the stack folder: up, not restart, which keeps the old environment
+make up
 ```
 
-To see the path work end to end, open the contact point in Grafana (**Alerting → Contact points → better-stack → Test**): an incident opens in Better Stack, and resolves itself.
+A deploy refuses to copy anything while the Pi's `.env` has no value for `BETTERSTACK_ALERTS_URL`: Grafana sees new provisioning files at its next restart, and without the URL it would not start.
+
+To see the path work end to end, open the contact point in Grafana (**Alerting → Contact points → better-stack → Test**): an incident opens in Better Stack. A test sends no resolve, so close that incident by hand.
 
 ## First-time setup
 

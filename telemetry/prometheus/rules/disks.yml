@@ -58,6 +58,7 @@ groups:
           summary: "{{ $labels.instance }} is not scraped: its disk alerts cannot see it"
 
       # a stopped collector timer leaves its last values in place, so nothing above would fire
+      # a file never written has no mtime and stays unseen: hosts without SATA disks have no smartmon.prom
       - alert: DiskDataStale
         expr: time() - node_textfile_mtime_seconds{job="node", file=~".*/(smartmon|nvme)\\.prom"} > 3600
         for: 15m

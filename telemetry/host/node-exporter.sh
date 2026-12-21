@@ -12,7 +12,8 @@ set -eu
 #   curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/node-exporter.sh | sudo sh
 #
 # Subcommands, same way with `sudo sh -s <subcommand>`:
-#   install    (default) install or update, rebind to the current Tailscale address
+#   install    (default) install or update, rebind to the current Tailscale address,
+#              and install smart-health.sh beside the packaged collectors
 #   status     show the units and whether metrics are served
 #   uninstall  remove the exporter and everything this script added
 #
@@ -26,6 +27,9 @@ set -eu
 UNIT=prometheus-node-exporter
 SOCKET=/etc/systemd/system/$UNIT.socket
 DROPIN=/etc/systemd/system/$UNIT.service.d/telemetry.conf
+# SATA wear and self-tests, which the packaged smartmon collector leaves out
+SMART_HEALTH_SRC="${SMART_HEALTH_SRC:-https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/smart-health.sh}"
+SMART_HEALTH=/usr/local/sbin/smart-health
 
 ts_ip() {
   tailscale ip -4 2>/dev/null | head -n 1
@@ -81,7 +85,29 @@ EOF
   systemctl enable $UNIT.socket
   systemctl restart $UNIT.socket
   systemctl start $UNIT.service
+  smart_health
   status
+}
+
+# every 15 minutes like the packaged collectors, and a long self-test on Sunday
+# night; SSDs finish it in minutes. Its own units, so smartd.conf, a package
+# conffile, stays untouched. The first install starts a test now, since an
+# untested disk counts as overdue.
+smart_health() {
+  curl -fsSL "$SMART_HEALTH_SRC" -o "$SMART_HEALTH.tmp"
+  chmod 755 "$SMART_HEALTH.tmp"
+  mv "$SMART_HEALTH.tmp" "$SMART_HEALTH"
+  d=/etc/systemd/system
+  first=; [ -e $d/smart-selftest.timer ] || first=1
+  printf '[Unit]\nDescription=Collect SATA wear and self-test results for node-exporter\n\n[Service]\nType=oneshot\nExecStart=%s collect\n' "$SMART_HEALTH" > $d/smart-health.service
+  printf '[Unit]\nDescription=SATA wear every 15 minutes\n\n[Timer]\nOnBootSec=2min\nOnUnitActiveSec=15min\n\n[Install]\nWantedBy=timers.target\n' > $d/smart-health.timer
+  printf '[Unit]\nDescription=Start a long SMART self-test on every SATA disk\n\n[Service]\nType=oneshot\nExecStart=%s selftest\n' "$SMART_HEALTH" > $d/smart-selftest.service
+  printf '[Unit]\nDescription=Weekly long SMART self-test\n\n[Timer]\nOnCalendar=Sun 04:00\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' > $d/smart-selftest.timer
+  systemctl daemon-reload
+  systemctl enable --now smart-health.timer smart-selftest.timer
+  # a re-run leaves the testing to the timer
+  [ -z "$first" ] || "$SMART_HEALTH" selftest
+  "$SMART_HEALTH" collect
 }
 
 status() {
@@ -97,7 +123,11 @@ status() {
 
 uninstall() {
   systemctl disable --now $UNIT.socket 2>/dev/null || true
-  rm -f "$SOCKET" "$DROPIN"
+  for u in smart-health.timer smart-selftest.timer smart-health.service smart-selftest.service; do
+    systemctl disable --now "$u" 2>/dev/null || true
+    rm -f "/etc/systemd/system/$u"
+  done
+  rm -f "$SOCKET" "$DROPIN" "$SMART_HEALTH" /var/lib/prometheus/node-exporter/smart-health.prom
   systemctl daemon-reload
   apt-get purge -y $UNIT prometheus-node-exporter-collectors
   echo "removed; smartmontools, nvme-cli and jq stay installed"

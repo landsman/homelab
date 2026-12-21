@@ -150,8 +150,9 @@ What they warn about is storage first, before anything stops writing:
 And about the disks themselves, on every host, while a dying one can still be copied off ([`prometheus/rules/disks.yml`](prometheus/rules/disks.yml)):
 
 - **A disk failing**: SMART's own verdict, a new uncorrectable, pending, reallocated or NVMe media error in the last day, an NVMe critical warning (spare below threshold, read-only media, overheating), and a filesystem gone read-only, which `errors=remount-ro` makes of a failing root disk.
-- **Wear and heat**: an NVMe drive at 80 % of its rated endurance, or over 70 °C for 30 minutes.
-- **Nothing to read**: any other host not scraped for 15 minutes, or its SMART or NVMe file not rewritten for an hour (a collector timer that stopped and left its last values in place) or not readable at all.
+- **Wear and heat**: an SSD at 80 % of its life (NVMe's rated endurance, SATA's own `SSD_Life_Left`), or an NVMe drive over 70 °C for 30 minutes.
+- **Self-tests**: the last long test failed, or none finished in eight days of power-on time; a disk never tested counts from hour 0.
+- **Nothing to read**: any other host not scraped for 15 minutes, or its SMART, NVMe or smart-health file not rewritten for an hour (a collector timer that stopped and left its last values in place) or not readable at all.
 
 It reads Prometheus's `/api/v1/rules` with `jq`, which [`host/node-exporter.sh`](host/node-exporter.sh) installs on the Pi. The report runs whatever the rest of the stack's health, since a full disk is also what stops Loki. It fails the heartbeat too when a rule cannot evaluate or fewer rules are loaded than the script expects (`RULES`, the alerting rules of every file in `prometheus/rules` together; recording rules do not count). Prometheus down means no report at all, so the alerts heartbeat goes quiet and raises its own incident after 25 minutes; the grace outlasts the router's nightly reboot, and there is no maintenance window. A dead Pi therefore raises both heartbeats. [`prometheus/tests`](prometheus/tests) drives each rule to firing and not, with `promtool test rules`, in `make check`.
 
@@ -196,6 +197,15 @@ The admin password is read only when Grafana creates its database. Changing it i
 
 [`host/node-exporter.sh`](host/node-exporter.sh) installs Debian's `prometheus-node-exporter` and its collectors, bound to the host's Tailscale address on port 9100. Prometheus scrapes every host by MagicDNS name (`job="node"` in `prometheus/prometheus.yml`); a host is added there and nowhere else.
 
+Several hosts at once, from this checkout, over SSH with passwordless sudo (a host that fails is named, the rest still run); the boxes are in [`../pollos/README.md`](../pollos/README.md), each as `<name>.pollos`:
+
+```bash
+make hosts-install HOSTS="<box>.pollos <box>.pollos ..."
+make hosts-install HOSTS=<admin>@<pi>       # the Pi, as its admin user
+```
+
+On one host by hand, from `main`:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/node-exporter.sh | sudo sh -s status     # units, and whether metrics are served
 curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/node-exporter.sh | sudo sh -s uninstall
@@ -204,6 +214,7 @@ curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/hos
 - **Updates** come with `apt upgrade`. Package files are never edited: the listen address is a socket unit, the flags a drop-in, so an upgrade does not stop to ask about them.
 - **Tailscale address changed** — re-run the install; it rebinds.
 - **SMART and NVMe wear** come from the collectors package's own timers, every 15 minutes, into `/var/lib/prometheus/node-exporter/`.
+- **SATA wear and self-tests**, which the packaged smartmon collector leaves out (`SSD_Life_Left`, lifetime writes, the last self-test), come from [`host/smart-health.sh`](host/smart-health.sh), which the install puts in `/usr/local/sbin/smart-health` with its own timers: every 15 minutes, and a long self-test on Sunday at 04:00, the first one at install. `smartd.conf` stays untouched, being a package conffile. Installing from a branch takes its copy with `SMART_HEALTH_SRC=<raw URL>`.
 - **More flags** go in `ARGS` in `/etc/default/prometheus-node-exporter`, which the drop-in still passes on.
 
 [`host/docker-host.sh`](host/docker-host.sh) prepares the Pi that runs the stack. The Raspberry Pi kernel ships with the memory cgroup off, so without it no container reports memory. It also delegates cpuset and io to rootless containers, on top of the cpu, memory and pids systemd delegates by default, as Docker documents. Safe to re-run; `make test` checks the `cmdline.txt` edit on a copy.
@@ -215,7 +226,7 @@ curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/hos
 Five committed dashboards, linked to each other in their headers, and Node Exporter Full, all in the Homelab folder. Reboots and container restarts are marked on the graphs; Forgejo - Runners marks reboots only.
 
 - **Homelab** (home) — is anything wrong right now: services down, hosts not reporting, NVMe warnings, read-only filesystems, RAID, pending reboots, each machine's CPU temperature, memory and fullest disk, and the latest error lines. Each tile links to the dashboard with the detail.
-- **Hardware** — one table row per host (up, uptime, CPU temperature, CPU, memory, fullest disk, read-only filesystems, NVMe wear and warnings, updates, reboot), coloured only where something needs attention; click a host to show only its row, then expand it. Below, a collapsed row per host: load, memory, swap, every temperature sensor, CPU and I/O wait, disks, disk and network throughput, fan, NVMe health, and how old the 15-minute collector data is. At the bottom, the Pi's kernel and systemd errors.
+- **Hardware** — one table row per host (up, uptime, CPU temperature, CPU, memory, fullest disk, read-only filesystems, SSD wear (NVMe and SATA) and NVMe warnings, updates, reboot), coloured only where something needs attention; click a host to show only its row, then expand it. Below, a collapsed row per host: load, memory, swap, every temperature sensor, CPU and I/O wait, disks, disk and network throughput, fan, NVMe health, and how old the 15-minute collector data is. At the bottom, the Pi's kernel and systemd errors.
 - **Applications** — the service probes (up/down over time, response time), then a collapsed row per compose project: memory, CPU as a share of the Pi, network and uptime of each container, error lines and the logs. There are no request metrics yet; an app that pushes OTLP shows up under **Drilldown → Metrics**. Containers started outside compose have no project and do not appear here, and the CPU panel is empty while the Pi's node-exporter is down, since it divides by the Pi's core count.
 - **Forgejo - Runners** — whether each box that runs a Forgejo runner is up, its OS, pending updates, free disk, CPU and memory, the last day by default.
 - **NAS** — the Pi alone: its hardware graphs and NVMe health, free space on every filesystem, memory by container and its system errors.

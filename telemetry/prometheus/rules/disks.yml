@@ -1,5 +1,6 @@
 # Warn while a disk is dying, not after: the SMART and NVMe data come from the
-# collectors package's timers every 15 minutes (host/node-exporter.sh).
+# collectors package's timers every 15 minutes, SATA wear and self-tests from
+# host/smart-health.sh (both installed by host/node-exporter.sh).
 # heartbeat.sh reports what fires to Better Stack, as with the storage rules.
 groups:
   - name: disks
@@ -35,11 +36,34 @@ groups:
         annotations:
           summary: "{{ $labels.instance }} {{ $labels.device }}: NVMe critical warning {{ $value }}"
 
+      # SATA: the disk's own SSD_Life_Left from host/smart-health.sh, not writes against
+      # the rated TBW, which is the warranty and runs out years earlier
       - alert: SsdWornOut
-        expr: nvme_percentage_used_ratio{job="node"} >= 0.8
+        expr: >-
+          nvme_percentage_used_ratio{job="node"} >= 0.8
+          or (100 - smart_health_life_left_percent{job="node"}) / 100 >= 0.8
         labels: { severity: warning }
         annotations:
-          summary: "{{ $labels.instance }} {{ $labels.device }}: {{ $value | humanizePercentage }} of rated endurance used, plan a replacement"
+          summary: "{{ $labels.instance }} {{ $labels.device }}{{ $labels.disk }}: {{ $value | humanizePercentage }} of its life used, plan a replacement"
+
+      # the newest finished long test, from host/smart-health.sh
+      - alert: DiskSelfTestFailed
+        expr: smart_health_selftest_failed{job="node"} == 1
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.disk }}: the last SMART self-test failed, replace the disk"
+
+      # a weekly test, so eight days is one missed; a disk never tested counts from hour 0.
+      # The ATA log keeps a test's hours in 16 bits, so past 65535 power-on hours only the
+      # difference modulo 65536 says how long ago it was
+      - alert: DiskSelfTestOverdue
+        expr: >-
+          (max by (instance, disk) (smartmon_power_on_hours_raw_value{job="node"})
+          - max by (instance, disk) (smart_health_selftest_hours{job="node"})) % 65536 > 8 * 24
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.disk }}: no finished SMART self-test for {{ $value | printf \"%.0f\" }} power-on hours"
 
       # the Pi's case leaves no air above the drives; 70 °C is under their throttle point
       - alert: NvmeHot
@@ -71,7 +95,7 @@ groups:
       # and a file node-exporter refuses to parse drops its mtime with its metrics
       - alert: DiskDataStale
         expr: >-
-          time() - node_textfile_mtime_seconds{job="node", file=~".*/(smartmon|nvme)\\.prom"} > 3600
+          time() - node_textfile_mtime_seconds{job="node", file=~".*/(smartmon|nvme|smart-health)\\.prom"} > 3600
           or node_textfile_scrape_error{job="node"} == 1
         for: 15m
         labels: { severity: warning }

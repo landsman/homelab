@@ -23,7 +23,7 @@ ALERTS_URL_FILE="${ALERTS_URL_FILE:-$here/alerts.url}"
 # the firing set last reported, so a change opens a new incident
 STATE_FILE="${ALERTS_STATE_FILE:-$here/alerts.state}"
 # the rules prometheus/rules/*.yml hold together; fewer loaded is a lost rule, not a quiet disk
-RULES=15
+RULES=17
 [ -s "$URL_FILE" ] || { echo "no heartbeat URL in $URL_FILE, see README.md"; exit 1; }
 [ -s "$ALERTS_URL_FILE" ] || { echo "no alerts heartbeat URL in $ALERTS_URL_FILE, see README.md"; exit 1; }
 

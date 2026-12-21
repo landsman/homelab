@@ -22,6 +22,11 @@ tests:
       - { series: 'nvme_critical_warning{job="node",instance="saul",device="nvme0n1"}', values: '4x8' }
       - { series: 'nvme_percentage_used_ratio{job="node",instance="nas",device="nvme0n1"}', values: '0.79x8' }
       - { series: 'nvme_percentage_used_ratio{job="node",instance="nas",device="nvme1n1"}', values: '0.8x8' }
+      # SATA life left: walter at 20 % is 80 % used, mike at 21 % is not
+      - { series: 'smart_health_life_left_percent{job="node",instance="walter",disk="/dev/sda"}', values: '20x8' }
+      - { series: 'smart_health_life_left_percent{job="node",instance="mike",disk="/dev/sda"}', values: '21x8' }
+      - { series: 'smart_health_selftest_failed{job="node",instance="gus",disk="/dev/sda"}', values: '1x8' }
+      - { series: 'smart_health_selftest_failed{job="node",instance="mike",disk="/dev/sda"}', values: '0x8' }
     alert_rule_test:
       - eval_time: 2h
         alertname: DiskSmartFailed
@@ -48,7 +53,14 @@ tests:
         alertname: SsdWornOut
         exp_alerts:
           - exp_labels: { severity: warning, job: node, instance: nas, device: nvme1n1 }
-            exp_annotations: { summary: "nas nvme1n1: 80% of rated endurance used, plan a replacement" }
+            exp_annotations: { summary: "nas nvme1n1: 80% of its life used, plan a replacement" }
+          - exp_labels: { severity: warning, job: node, instance: walter, disk: /dev/sda }
+            exp_annotations: { summary: "walter /dev/sda: 80% of its life used, plan a replacement" }
+      - eval_time: 2h
+        alertname: DiskSelfTestFailed
+        exp_alerts:
+          - exp_labels: { severity: critical, job: node, instance: gus, disk: /dev/sda }
+            exp_annotations: { summary: "gus /dev/sda: the last SMART self-test failed, replace the disk" }
 
   - interval: 1m
     input_series:
@@ -69,6 +81,11 @@ tests:
       - { series: 'node_textfile_mtime_seconds{job="node",instance="mike",file="/var/lib/prometheus/node-exporter/apt.prom"}', values: '0x100' }
       - { series: 'node_textfile_scrape_error{job="node",instance="gus"}', values: '1x100' }
       - { series: 'node_textfile_scrape_error{job="node",instance="mike"}', values: '0x100' }
+      # walter never tested (hour 0), mike tested 66 power-on hours ago
+      - { series: 'smartmon_power_on_hours_raw_value{job="node",instance="walter",disk="/dev/sda",type="sat",smart_id="9"}', values: '12974x100' }
+      - { series: 'smart_health_selftest_hours{job="node",instance="walter",disk="/dev/sda"}', values: '0x100' }
+      - { series: 'smartmon_power_on_hours_raw_value{job="node",instance="mike",disk="/dev/sda",type="sat",smart_id="9"}', values: '13366x100' }
+      - { series: 'smart_health_selftest_hours{job="node",instance="mike",disk="/dev/sda"}', values: '13300x100' }
     alert_rule_test:
       - eval_time: 40m
         alertname: NvmeHot
@@ -100,3 +117,8 @@ tests:
             exp_annotations: { summary: "gus: node-exporter cannot read a collector file" }
           - exp_labels: { severity: warning, job: node, instance: mike, file: /var/lib/prometheus/node-exporter/smartmon.prom }
             exp_annotations: { summary: "mike: /var/lib/prometheus/node-exporter/smartmon.prom not updated for over an hour" }
+      - eval_time: 80m
+        alertname: DiskSelfTestOverdue
+        exp_alerts:
+          - exp_labels: { severity: warning, instance: walter, disk: /dev/sda }
+            exp_annotations: { summary: "walter /dev/sda: no finished SMART self-test for 12974 power-on hours" }

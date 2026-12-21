@@ -49,4 +49,7 @@ STUB
 chmod +x "$tmp/smartctl"
 out=$(PATH="$tmp:$PATH" sh "$here/smart-health.sh" disks)
 r=0; [ "$out" = "/dev/sda sat" ] || r=1; report $r "only SATA disks it could open are read"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/smartctl"
+r=0; PATH="$tmp:$PATH" sh "$here/smart-health.sh" disks > /dev/null 2>&1 && r=1
+report $r "a scan that fails fails, rather than listing no disks"
 exit $rc

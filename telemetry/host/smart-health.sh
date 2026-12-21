@@ -39,15 +39,21 @@ parse() {
 
 # sata disks as "<device> <type>"; --scan-open, as the packaged collector: plain --scan types a SATA disk "scsi", which hides its attributes
 disks() {
-  smartctl --scan-open | while read -r dev _ type _; do
+  # its own step, so a scan that fails fails here and not silently inside a pipe
+  scan=$(smartctl --scan-open)
+  echo "$scan" | while read -r dev _ type _; do
     # a disk it could not open comes as a line starting with "#"
     case "$dev" in /dev/*) [ "$type" = nvme ] || echo "$dev $type" ;; esac
   done
 }
 
+# the list first: piped straight into the loop, a failed scan would write an
+# empty file whose fresh mtime hides it from DiskDataStale
 collect() {
+  list=$(disks)
   tmp="$OUT.$$"
-  disks | while read -r dev type; do
+  echo "$list" | while read -r dev type; do
+    [ -n "$dev" ] || continue
     # smartctl's exit code is a bitmask of disk findings, not a failure to read
     smartctl -A -l selftest -d "$type" "$dev" | parse "$dev"
   done > "$tmp"
@@ -55,8 +61,10 @@ collect() {
 }
 
 selftest() {
-  disks | while read -r dev type; do
-    smartctl -t long -d "$type" "$dev" > /dev/null || echo "$dev: no self-test started"
+  list=$(disks)
+  echo "$list" | while read -r dev type; do
+    [ -n "$dev" ] || continue
+    smartctl -t long -d "$type" "$dev" > /dev/null || echo "$dev: no self-test started, one may be running already"
   done
 }
 

@@ -86,6 +86,9 @@ tests:
       - { series: 'smart_health_selftest_hours{job="node",instance="walter",disk="/dev/sda"}', values: '0x100' }
       - { series: 'smartmon_power_on_hours_raw_value{job="node",instance="mike",disk="/dev/sda",type="sat",smart_id="9"}', values: '13366x100' }
       - { series: 'smart_health_selftest_hours{job="node",instance="mike",disk="/dev/sda"}', values: '13300x100' }
+      # past the 16-bit wrap: 70000 power-on hours, tested at 70000 - 65536 = 4464, so just now
+      - { series: 'smartmon_power_on_hours_raw_value{job="node",instance="jesse",disk="/dev/sda",type="sat",smart_id="9"}', values: '70000x100' }
+      - { series: 'smart_health_selftest_hours{job="node",instance="jesse",disk="/dev/sda"}', values: '4464x100' }
     alert_rule_test:
       - eval_time: 40m
         alertname: NvmeHot

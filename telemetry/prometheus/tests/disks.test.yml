@@ -53,6 +53,8 @@ tests:
       - { series: 'node_textfile_mtime_seconds{job="node",instance="mike",file="/var/lib/prometheus/node-exporter/smartmon.prom"}', values: '0x100' }
       - { series: 'node_textfile_mtime_seconds{job="node",instance="mike",file="/var/lib/prometheus/node-exporter/nvme.prom"}', values: '0+60x100' }
       - { series: 'node_textfile_mtime_seconds{job="node",instance="mike",file="/var/lib/prometheus/node-exporter/apt.prom"}', values: '0x100' }
+      - { series: 'node_textfile_scrape_error{job="node",instance="gus"}', values: '1x100' }
+      - { series: 'node_textfile_scrape_error{job="node",instance="mike"}', values: '0x100' }
     alert_rule_test:
       - eval_time: 40m
         alertname: NvmeHot
@@ -72,9 +74,13 @@ tests:
       # stale from minute 60, firing 15 minutes later
       - eval_time: 70m
         alertname: DiskDataStale
-        exp_alerts: []
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: gus }
+            exp_annotations: { summary: "gus: node-exporter cannot read a collector file" }
       - eval_time: 80m
         alertname: DiskDataStale
         exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: gus }
+            exp_annotations: { summary: "gus: node-exporter cannot read a collector file" }
           - exp_labels: { severity: warning, job: node, instance: mike, file: /var/lib/prometheus/node-exporter/smartmon.prom }
             exp_annotations: { summary: "mike: /var/lib/prometheus/node-exporter/smartmon.prom not updated for over an hour" }

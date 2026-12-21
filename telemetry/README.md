@@ -151,7 +151,7 @@ And about the disks themselves, on every host, while a dying one can still be co
 
 - **A disk failing**: SMART's own verdict, a new uncorrectable, reallocated or NVMe media error in the last day, an NVMe critical warning (spare below threshold, read-only media, overheating), and a filesystem gone read-only, which `errors=remount-ro` makes of a failing root disk.
 - **Wear and heat**: an NVMe drive at 80 % of its rated endurance, or over 70 °C for 30 minutes.
-- **Nothing to read**: any other host not scraped for 15 minutes, or its SMART or NVMe file not rewritten for an hour, a collector timer that stopped and left its last values in place.
+- **Nothing to read**: any other host not scraped for 15 minutes, or its SMART or NVMe file not rewritten for an hour (a collector timer that stopped and left its last values in place) or not readable at all.
 
 It reads Prometheus's `/api/v1/rules` with `jq`, which [`host/node-exporter.sh`](host/node-exporter.sh) installs on the Pi. The report runs whatever the rest of the stack's health, since a full disk is also what stops Loki. It fails the heartbeat too when a rule cannot evaluate or fewer rules are loaded than the script expects (`RULES`, the alerting rules of every file in `prometheus/rules` together; recording rules do not count). Prometheus down means no report at all, so the alerts heartbeat goes quiet and raises its own incident after 25 minutes; the grace outlasts the router's nightly reboot, and there is no maintenance window. A dead Pi therefore raises both heartbeats. [`prometheus/tests`](prometheus/tests) drives each rule to firing and not, with `promtool test rules`, in `make check`.
 

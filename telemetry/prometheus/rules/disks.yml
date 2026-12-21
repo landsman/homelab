@@ -59,9 +59,12 @@ groups:
 
       # a stopped collector timer leaves its last values in place, so nothing above would fire
       # a file never written has no mtime and stays unseen: hosts without SATA disks have no smartmon.prom
+      # and a file node-exporter refuses to parse drops its mtime with its metrics
       - alert: DiskDataStale
-        expr: time() - node_textfile_mtime_seconds{job="node", file=~".*/(smartmon|nvme)\\.prom"} > 3600
+        expr: >-
+          time() - node_textfile_mtime_seconds{job="node", file=~".*/(smartmon|nvme)\\.prom"} > 3600
+          or node_textfile_scrape_error{job="node"} == 1
         for: 15m
         labels: { severity: warning }
         annotations:
-          summary: "{{ $labels.instance }}: {{ $labels.file }} not updated for over an hour"
+          summary: "{{ $labels.instance }}: {{ if $labels.file }}{{ $labels.file }} not updated for over an hour{{ else }}node-exporter cannot read a collector file{{ end }}"

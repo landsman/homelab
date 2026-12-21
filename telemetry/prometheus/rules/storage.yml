@@ -1,0 +1,87 @@
+# Warn before anything stops writing: Loki refuses writes at 97 % of its disk
+# (loki/loki.yml), Prometheus fails when the disk is full, and a tenant over its
+# ingestion limit is refused at any fill level. The disk rules are node-exporter's
+# mixin (docs/node-mixin/alerts/alerts.libsonnet), with its default thresholds:
+# a 6 h trend that reaches zero within 24 h (or 4 h), and floors at 5 % and 3 %.
+# heartbeat.sh reports what fires to Better Stack; keep_firing_for stops a trend
+# near the line from mailing on every flip.
+groups:
+  - name: storage
+    rules:
+      - alert: DiskFillingUp24h
+        expr: >-
+          100 * node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+          / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"} < 40
+          and predict_linear(node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}[6h], 24 * 3600) < 0
+          and node_filesystem_readonly{job="node"} == 0
+        for: 1h
+        keep_firing_for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }}: under 40 % free, full within 24 h at the current rate"
+
+      - alert: DiskFillingUp4h
+        expr: >-
+          100 * node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+          / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"} < 20
+          and predict_linear(node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}[6h], 4 * 3600) < 0
+          and node_filesystem_readonly{job="node"} == 0
+        for: 1h
+        keep_firing_for: 15m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }}: under 20 % free, full within 4 h at the current rate"
+
+      - alert: DiskAlmostFull
+        expr: >-
+          100 * node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+          / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"} < 5
+          and node_filesystem_readonly{job="node"} == 0
+        for: 30m
+        keep_firing_for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }}: under 5 % free; Loki stops writing at 3 %"
+
+      - alert: DiskFull
+        expr: >-
+          100 * node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"}
+          / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs"} < 3
+          and node_filesystem_readonly{job="node"} == 0
+        for: 5m
+        keep_firing_for: 15m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }}: under 3 % free; Loki has stopped or is about to stop writing"
+
+      # rate limits count too: Loki's own mixin leaves them out, and a tenant
+      # hitting its limit is exactly the refused write to know of. A counter Loki
+      # creates at its first discard has no earlier sample for increase(), so a
+      # series that is new in the window counts as well. Each side is compared on its
+      # own: a new series' increase() is 0, and `or` would keep that and drop the other
+      - alert: LokiRefusingWrites
+        expr: >-
+          sum by (tenant, reason) (increase(loki_discarded_samples_total{job="loki"}[15m])) > 0
+          or sum by (tenant, reason) (loki_discarded_samples_total{job="loki"} unless loki_discarded_samples_total{job="loki"} offset 15m) > 0
+        for: 5m
+        keep_firing_for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Loki discarded {{ $value | printf \"%.0f\" }} lines of {{ $labels.tenant }} in 15 minutes ({{ $labels.reason }})"
+
+      # a full disk under the write-ahead log is counted here, not as a discard
+      - alert: LokiWalDiskFull
+        expr: sum(increase(loki_ingester_wal_disk_full_failures_total{job="loki"}[15m])) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Loki failed {{ $value | printf \"%.0f\" }} WAL writes in 15 minutes: its disk is over the full threshold"
+
+      # the rules above read nothing, and so fire nothing, while these are gone
+      - alert: StorageSourceDown
+        expr: >-
+          up{job="node", instance="nas"} == 0 or up{job="loki"} == 0
+          or absent(up{job="node", instance="nas"}) or absent(up{job="loki", instance="loki:3100"})
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }} on {{ $labels.instance }} is not scraped: the storage alerts cannot see it"

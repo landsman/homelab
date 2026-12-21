@@ -66,8 +66,9 @@ dashboard-preview: ## these dashboards in a throwaway Grafana here, on the Pi's 
 	@./dashboard-preview/dashboard-preview.sh "$(PI)"
 
 .PHONY: cron-install
-cron-install: ## ping Better Stack every minute while the stack is healthy
+cron-install: ## ping Better Stack every minute while the stack is healthy, and report its storage alerts
 	@test -s heartbeat.url || { echo "put the heartbeat URL in heartbeat.url first, see README"; exit 1; }
+	@test -s alerts.url || { echo "put the alerts heartbeat URL in alerts.url first, see README"; exit 1; }
 	@mkdir -p $(dir $(LOG))
 	@crontab -l 2>/dev/null | grep -qF "$(CURDIR)/heartbeat.sh" \
 		&& echo "cron job already installed" \
@@ -93,7 +94,7 @@ destroy: ## stop all services, remove images, and delete all metrics and logs (n
 	docker compose down --rmi all --volumes --remove-orphans
 
 APPLY = make config-check && make up && make restart
-# Grafana will not start without the alerts URL, and the new files reach it at its next restart
-export NEEDS = .env:BETTERSTACK_ALERTS_URL
+# heartbeat.sh stops pinging without alerts.url, and a new copy of it would arrive first
+export NEEDS = .env heartbeat.url alerts.url
 -include ../pi.mk
 -include ../pi-deploy.mk

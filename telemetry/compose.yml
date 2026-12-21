@@ -46,6 +46,7 @@ services:
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/projects:/etc/prometheus/projects:ro
+      - ./prometheus/rules:/etc/prometheus/rules:ro
       - prometheus:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
@@ -134,9 +135,6 @@ services:
     environment:
       - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER:?set it in .env}
       - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD:?set it in .env}
-      # where alerts go (grafana/provisioning/alerting); required, so the stack
-      # never runs with alerts that reach nobody
-      - BETTERSTACK_ALERTS_URL=${BETTERSTACK_ALERTS_URL:?set it in .env, see README}
       - GF_USERS_ALLOW_SIGN_UP=false
       - GF_ANALYTICS_REPORTING_ENABLED=false
       # /metrics is unauthenticated by default, whatever reaches Grafana

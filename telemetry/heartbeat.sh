@@ -9,7 +9,7 @@ set -eu
 # Pings only when Grafana and Prometheus answer, Prometheus took its latest config and Loki holds a container log
 # line and a journal line from the last 10 minutes: Loki stays "ready" while it refuses every write.
 #
-# Then, whatever that found, reports Prometheus's storage alerts to a second heartbeat: a plain ping when none
+# Then, whatever that found, reports Prometheus's alerts (storage and disks) to a second heartbeat: a plain ping when none
 # fires, /fail with their summaries when some do. A full disk is also what stops Loki, so the report cannot wait
 # for the stack to be healthy.
 #
@@ -22,8 +22,8 @@ URL_FILE="${HEARTBEAT_URL_FILE:-$here/heartbeat.url}"
 ALERTS_URL_FILE="${ALERTS_URL_FILE:-$here/alerts.url}"
 # the firing set last reported, so a change opens a new incident
 STATE_FILE="${ALERTS_STATE_FILE:-$here/alerts.state}"
-# the rules prometheus/rules/storage.yml holds; fewer loaded is a lost rule, not a quiet disk
-RULES=7
+# the rules prometheus/rules/*.yml hold together; fewer loaded is a lost rule, not a quiet disk
+RULES=15
 [ -s "$URL_FILE" ] || { echo "no heartbeat URL in $URL_FILE, see README.md"; exit 1; }
 [ -s "$ALERTS_URL_FILE" ] || { echo "no alerts heartbeat URL in $ALERTS_URL_FILE, see README.md"; exit 1; }
 
@@ -61,11 +61,11 @@ trap 'rm -f "$body" "$key"' EXIT
 # The key names what fires by its labels only: a summary can carry a value that moves every minute
 report() {
   echo "$rules" | jq -er --arg mode "$1" --argjson want "$RULES" '
-    [.data.groups[] | select(.name == "storage") | .rules[]] as $r
+    [.data.groups[] | .rules[]] as $r
     | ([$r[] | .alerts[] | select(.state == "firing")
         | if $mode == "key" then .labels | tojson else "\(.labels.severity) \(.labels.alertname): \(.annotations.summary)" end]
       + [$r[] | select(.health == "err") | if $mode == "key" then "error \(.name)" else "error \(.name): the rule cannot evaluate (\(.lastError))" end]
-      + (if ($r | length) != $want then ["error: Prometheus has \($r | length) storage rules loaded, not \($want)"] else [] end))
+      + (if ($r | length) != $want then ["error: Prometheus has \($r | length) alert rules loaded, not \($want)"] else [] end))
     | sort | .[]'
 }
 # jq exits 4 on no output, which here is all clear; any other failure is a rules answer it could not read

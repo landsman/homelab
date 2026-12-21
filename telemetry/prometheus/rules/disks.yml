@@ -1,0 +1,66 @@
+# Warn while a disk is dying, not after: the SMART and NVMe data come from the
+# collectors package's timers every 15 minutes (host/node-exporter.sh).
+# heartbeat.sh reports what fires to Better Stack, as with the storage rules.
+groups:
+  - name: disks
+    rules:
+      - alert: DiskSmartFailed
+        expr: smartmon_device_smart_healthy{job="node"} == 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.disk }}: SMART says the disk is failing, replace it"
+
+      # gauges that only grow; one new error is the signal, a day keeps it in view
+      - alert: DiskErrorsGrowing
+        expr: >-
+          delta(smartmon_reported_uncorrect_raw_value{job="node"}[1d]) > 0
+          or delta(smartmon_reallocated_event_count_raw_value{job="node"}[1d]) > 0
+          or delta(nvme_media_errors_total{job="node"}[1d]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.disk }}{{ $labels.device }}: new uncorrectable, reallocated or media errors in the last day"
+
+      # covers spare below threshold, read-only media and overheating, as NVMe defines them
+      - alert: NvmeCriticalWarning
+        expr: nvme_critical_warning_total{job="node"} > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.device }}: NVMe critical warning {{ $value }}"
+
+      - alert: SsdWornOut
+        expr: nvme_percentage_used_ratio{job="node"} >= 0.8
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.device }}: {{ $value | humanizePercentage }} of rated endurance used, plan a replacement"
+
+      # the Pi's case leaves no air above the drives; 70 °C is under their throttle point
+      - alert: NvmeHot
+        expr: nvme_temperature_celsius{job="node"} > 70
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.device }}: {{ $value }} °C for 30 minutes"
+
+      # errors=remount-ro turns a failing root disk into this
+      - alert: FilesystemReadOnly
+        expr: node_filesystem_readonly{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs|iso9660"} == 1
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }} is read-only: usually a disk error"
+
+      # a host that is not scraped fires none of the rules above; the Pi has StorageSourceDown
+      - alert: HostNotScraped
+        expr: up{job="node", instance!="nas"} == 0
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} is not scraped: its disk alerts cannot see it"
+
+      # a stopped collector timer leaves its last values in place, so nothing above would fire
+      - alert: DiskDataStale
+        expr: time() - node_textfile_mtime_seconds{job="node", file=~".*/(smartmon|nvme)\\.prom"} > 3600
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: {{ $labels.file }} not updated for over an hour"

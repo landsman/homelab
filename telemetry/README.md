@@ -141,11 +141,17 @@ make cron-install
 
 Prometheus evaluates the rules in [`prometheus/rules`](prometheus/rules) every minute, and [`heartbeat.sh`](heartbeat.sh) reports them to a second Better Stack heartbeat, `betteruptime_heartbeat.telemetry_alerts` in [`pollos/infra/monitoring.tf`](../pollos/infra/monitoring.tf): a plain ping while none fires, `/fail` with one line per firing alert when some do, which opens an incident with an e-mail. The next plain ping resolves it. When the set of firing alerts changes, the script closes the open incident first, so a warning turning critical mails again. A heartbeat, not Better Stack's Grafana integration, because the free plan refuses that.
 
-What they warn about is storage, before anything stops writing:
+What they warn about is storage first, before anything stops writing:
 
 - **A disk filling up**, node-exporter's own rules: under 40 % free and full within 24 h at the 6 h trend, under 20 % and within 4 h, under 5 % free whatever the trend, and critical under 3 %, where Loki refuses writes. Each keeps firing 15 minutes after it clears, so a trend near the line does not mail on every flip.
 - **Loki refusing lines**: discarded for any reason, a tenant over its ingestion limit included, and its write-ahead log failing on a full disk, which Loki counts apart from discards.
 - **Nothing to read**: node-exporter on `nas` or Loki not scraped for 15 minutes, which would leave the rules above quiet.
+
+And about the disks themselves, on every host, while a dying one can still be copied off ([`prometheus/rules/disks.yml`](prometheus/rules/disks.yml)):
+
+- **A disk failing**: SMART's own verdict, a new uncorrectable, reallocated or NVMe media error in the last day, an NVMe critical warning (spare below threshold, read-only media, overheating), and a filesystem gone read-only, which `errors=remount-ro` makes of a failing root disk.
+- **Wear and heat**: an NVMe drive at 80 % of its rated endurance, or over 70 °C for 30 minutes.
+- **Nothing to read**: any other host not scraped for 15 minutes, or its SMART or NVMe file not rewritten for an hour, a collector timer that stopped and left its last values in place.
 
 It reads Prometheus's `/api/v1/rules` with `jq`, which [`host/node-exporter.sh`](host/node-exporter.sh) installs on the Pi. The report runs whatever the rest of the stack's health, since a full disk is also what stops Loki. It fails the heartbeat too when a rule cannot evaluate or fewer rules are loaded than the script expects (`RULES`, keep it in step with the rule file). Prometheus down means no report at all, so the alerts heartbeat goes quiet and raises its own incident after 25 minutes; the grace outlasts the router's nightly reboot, and there is no maintenance window. A dead Pi therefore raises both heartbeats. [`prometheus/tests`](prometheus/tests) drives each rule to firing and not, with `promtool test rules`, in `make check`.
 

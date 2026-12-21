@@ -197,6 +197,15 @@ The admin password is read only when Grafana creates its database. Changing it i
 
 [`host/node-exporter.sh`](host/node-exporter.sh) installs Debian's `prometheus-node-exporter` and its collectors, bound to the host's Tailscale address on port 9100. Prometheus scrapes every host by MagicDNS name (`job="node"` in `prometheus/prometheus.yml`); a host is added there and nowhere else.
 
+Several hosts at once, from this checkout, over SSH with passwordless sudo (a host that fails is named, the rest still run); the boxes are in [`../pollos/README.md`](../pollos/README.md), each as `<name>.pollos`:
+
+```bash
+make hosts-install HOSTS="<box>.pollos <box>.pollos ..."
+make hosts-install HOSTS=<admin>@<pi>       # the Pi, as its admin user
+```
+
+On one host by hand, from `main`:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/node-exporter.sh | sudo sh -s status     # units, and whether metrics are served
 curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/node-exporter.sh | sudo sh -s uninstall

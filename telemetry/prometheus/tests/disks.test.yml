@@ -18,6 +18,8 @@ tests:
       - { series: 'nvme_media_errors_total{job="node",instance="nas",device="nvme0n1"}', values: '0x8' }
       - { series: 'nvme_critical_warning_total{job="node",instance="nas",device="nvme0n1"}', values: '0x8' }
       - { series: 'nvme_critical_warning_total{job="node",instance="nas",device="nvme1n1"}', values: '1x8' }
+      # trixie's collector, on saul, drops the _total
+      - { series: 'nvme_critical_warning{job="node",instance="saul",device="nvme0n1"}', values: '4x8' }
       - { series: 'nvme_percentage_used_ratio{job="node",instance="nas",device="nvme0n1"}', values: '0.79x8' }
       - { series: 'nvme_percentage_used_ratio{job="node",instance="nas",device="nvme1n1"}', values: '0.8x8' }
     alert_rule_test:
@@ -40,6 +42,8 @@ tests:
         exp_alerts:
           - exp_labels: { severity: critical, job: node, instance: nas, device: nvme1n1 }
             exp_annotations: { summary: "nas nvme1n1: NVMe critical warning 1" }
+          - exp_labels: { severity: critical, job: node, instance: saul, device: nvme0n1 }
+            exp_annotations: { summary: "saul nvme0n1: NVMe critical warning 4" }
       - eval_time: 2h
         alertname: SsdWornOut
         exp_alerts:
@@ -51,6 +55,8 @@ tests:
       # hot for 40 minutes, and one that only touches 75 °C for ten
       - { series: 'nvme_temperature_celsius{job="node",instance="nas",device="nvme0n1"}', values: '72x40' }
       - { series: 'nvme_temperature_celsius{job="node",instance="nas",device="nvme1n1"}', values: '50x30 75x10' }
+      # hot long enough to fire, then one cooler stretch: it stays one incident
+      - { series: 'nvme_temperature_celsius{job="node",instance="saul",device="nvme0n1"}', values: '72x34 60x6' }
       - { series: 'node_filesystem_readonly{job="node",instance="walter",mountpoint="/",fstype="ext4"}', values: '1x40' }
       - { series: 'node_filesystem_readonly{job="node",instance="walter",mountpoint="/snap/core",fstype="squashfs"}', values: '1x40' }
       - { series: 'node_filesystem_readonly{job="node",instance="mike",mountpoint="/",fstype="ext4"}', values: '0x40' }
@@ -69,6 +75,8 @@ tests:
         exp_alerts:
           - exp_labels: { severity: warning, job: node, instance: nas, device: nvme0n1 }
             exp_annotations: { summary: "nas nvme0n1: 72 °C for 30 minutes" }
+          - exp_labels: { severity: warning, job: node, instance: saul, device: nvme0n1 }
+            exp_annotations: { summary: "saul nvme0n1: 72 °C for 30 minutes" }
       - eval_time: 40m
         alertname: FilesystemReadOnly
         exp_alerts:

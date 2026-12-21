@@ -149,7 +149,7 @@ What they warn about is storage first, before anything stops writing:
 
 And about the disks themselves, on every host, while a dying one can still be copied off ([`prometheus/rules/disks.yml`](prometheus/rules/disks.yml)):
 
-- **A disk failing**: SMART's own verdict, a new uncorrectable, reallocated or NVMe media error in the last day, an NVMe critical warning (spare below threshold, read-only media, overheating), and a filesystem gone read-only, which `errors=remount-ro` makes of a failing root disk.
+- **A disk failing**: SMART's own verdict, a new uncorrectable, pending, reallocated or NVMe media error in the last day, an NVMe critical warning (spare below threshold, read-only media, overheating), and a filesystem gone read-only, which `errors=remount-ro` makes of a failing root disk.
 - **Wear and heat**: an NVMe drive at 80 % of its rated endurance, or over 70 °C for 30 minutes.
 - **Nothing to read**: any other host not scraped for 15 minutes, or its SMART or NVMe file not rewritten for an hour (a collector timer that stopped and left its last values in place) or not readable at all.
 

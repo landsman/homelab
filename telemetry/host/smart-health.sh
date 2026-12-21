@@ -28,7 +28,8 @@ parse() {
     $2 == "Flash_Writes_GiB" { m("flash_written_bytes", sprintf("%.0f", $10 * 1073741824)) }
     # the newest finished test; one still running or cut short says nothing yet
     /^# *[0-9]+ / && !done {
-      if ($0 ~ /in progress|Aborted|Interrupted/) next
+      # hours that are not a number (a SCSI log has "-") would make node-exporter refuse the whole file
+      if ($0 ~ /in progress|Aborted|Interrupted/ || $(NF - 1) !~ /^[0-9]+$/) next
       done = 1
       m("selftest_failed", ($0 ~ /Completed without error/) ? 0 : 1)
       m("selftest_hours", $(NF - 1))
@@ -37,13 +38,14 @@ parse() {
     END { if (!done) m("selftest_hours", 0) }'
 }
 
-# sata disks as "<device> <type>"; --scan-open, as the packaged collector: plain --scan types a SATA disk "scsi", which hides its attributes
+# ATA disks as "<device> <type>"; --scan-open, as the packaged collector: plain --scan types a SATA disk "scsi", which hides its attributes
 disks() {
   # its own step, so a scan that fails fails here and not silently inside a pipe
   scan=$(smartctl --scan-open)
   echo "$scan" | while read -r dev _ type _; do
-    # a disk it could not open comes as a line starting with "#"
-    case "$dev" in /dev/*) [ "$type" = nvme ] || echo "$dev $type" ;; esac
+    # a disk it could not open comes as a line starting with "#"; only ATA disks,
+    # direct or behind a USB bridge, have the attributes and self-test log parse() reads
+    case "$dev $type" in /dev/*" "sat* | /dev/*" "ata | /dev/*" "usb* | /dev/*" "snt*) echo "$dev $type" ;; esac
   done
 }
 

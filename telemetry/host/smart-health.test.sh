@@ -37,6 +37,8 @@ out=$(printf '%s\n%s\n' "$attrs" "$log" | parse)
 has selftest_failed 1 "a read failure is a failed test"
 has selftest_hours 12900 "the newest finished test counts, not a running or aborted one"
 count selftest_hours 1 "one test is reported"
+out=$(printf '%s\n# 1  Background short  Completed                   -   44463   - [-   -    -]\n' "$attrs" | parse)
+has selftest_hours 0 "a log line whose hours are not a number is skipped, never printed"
 out=$(printf '%s\n%s\n' "$attrs" "$(echo "$log" | sed '2,4d')" | parse)
 has selftest_failed 0 "a clean test passes"
 
@@ -45,10 +47,12 @@ cat > "$tmp/smartctl" <<'STUB'
 echo '/dev/sda -d sat # /dev/sda [SAT], ATA device'
 echo '/dev/nvme0 -d nvme # /dev/nvme0, NVMe device'
 echo '# /dev/sdb -d sat # /dev/sdb [SAT], open failed: No such device'
+echo '/dev/sdc -d scsi # /dev/sdc, SCSI device'
+echo '/dev/sdd -d sat,12 # /dev/sdd [USB bridge], ATA device'
 STUB
 chmod +x "$tmp/smartctl"
 out=$(PATH="$tmp:$PATH" sh "$here/smart-health.sh" disks)
-r=0; [ "$out" = "/dev/sda sat" ] || r=1; report $r "only SATA disks it could open are read"
+r=0; [ "$out" = "$(printf '/dev/sda sat\n/dev/sdd sat,12')" ] || r=1; report $r "only ATA disks it could open are read, not NVMe or SCSI"
 printf '#!/bin/sh\nexit 1\n' > "$tmp/smartctl"
 r=0; PATH="$tmp:$PATH" sh "$here/smart-health.sh" disks > /dev/null 2>&1 && r=1
 report $r "a scan that fails fails, rather than listing no disks"

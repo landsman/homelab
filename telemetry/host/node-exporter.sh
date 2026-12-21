@@ -91,20 +91,22 @@ EOF
 
 # every 15 minutes like the packaged collectors, and a long self-test on Sunday
 # night; SSDs finish it in minutes. Its own units, so smartd.conf, a package
-# conffile, stays untouched. The first test starts now: an untested disk counts
-# as overdue.
+# conffile, stays untouched. The first install starts a test now, since an
+# untested disk counts as overdue.
 smart_health() {
   curl -fsSL "$SMART_HEALTH_SRC" -o "$SMART_HEALTH.tmp"
   chmod 755 "$SMART_HEALTH.tmp"
   mv "$SMART_HEALTH.tmp" "$SMART_HEALTH"
   d=/etc/systemd/system
+  first=; [ -e $d/smart-selftest.timer ] || first=1
   printf '[Unit]\nDescription=Collect SATA wear and self-test results for node-exporter\n\n[Service]\nType=oneshot\nExecStart=%s collect\n' "$SMART_HEALTH" > $d/smart-health.service
   printf '[Unit]\nDescription=SATA wear every 15 minutes\n\n[Timer]\nOnBootSec=2min\nOnUnitActiveSec=15min\n\n[Install]\nWantedBy=timers.target\n' > $d/smart-health.timer
   printf '[Unit]\nDescription=Start a long SMART self-test on every SATA disk\n\n[Service]\nType=oneshot\nExecStart=%s selftest\n' "$SMART_HEALTH" > $d/smart-selftest.service
   printf '[Unit]\nDescription=Weekly long SMART self-test\n\n[Timer]\nOnCalendar=Sun 04:00\nPersistent=true\n\n[Install]\nWantedBy=timers.target\n' > $d/smart-selftest.timer
   systemctl daemon-reload
   systemctl enable --now smart-health.timer smart-selftest.timer
-  "$SMART_HEALTH" selftest
+  # a re-run leaves the testing to the timer
+  [ -z "$first" ] || "$SMART_HEALTH" selftest
   "$SMART_HEALTH" collect
 }
 

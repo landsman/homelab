@@ -60,11 +60,11 @@ trap 'rm -f "$body" "$key"' EXIT
 # "unknown" is a rule not evaluated yet, as after every restart; one that never is shows up as quiet Prometheus.
 # The key names what fires by its labels only: a summary can carry a value that moves every minute
 report() {
-  echo "$rules" | jq -er --arg as "$1" --argjson want "$RULES" '
+  echo "$rules" | jq -er --arg mode "$1" --argjson want "$RULES" '
     [.data.groups[] | select(.name == "storage") | .rules[]] as $r
     | ([$r[] | .alerts[] | select(.state == "firing")
-        | if $as == "key" then .labels | tojson else "\(.labels.severity) \(.labels.alertname): \(.annotations.summary)" end]
-      + [$r[] | select(.health == "err") | if $as == "key" then "error \(.name)" else "error \(.name): the rule cannot evaluate (\(.lastError))" end]
+        | if $mode == "key" then .labels | tojson else "\(.labels.severity) \(.labels.alertname): \(.annotations.summary)" end]
+      + [$r[] | select(.health == "err") | if $mode == "key" then "error \(.name)" else "error \(.name): the rule cannot evaluate (\(.lastError))" end]
       + (if ($r | length) != $want then ["error: Prometheus has \($r | length) storage rules loaded, not \($want)"] else [] end))
     | sort | .[]'
 }

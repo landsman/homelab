@@ -11,6 +11,10 @@ tests:
       - { series: 'smartmon_reported_uncorrect_raw_value{job="node",instance="gus",disk="/dev/sda",type="sat",smart_id="187"}', values: '0x4 1x4' }
       - { series: 'smartmon_reported_uncorrect_raw_value{job="node",instance="mike",disk="/dev/sda",type="sat",smart_id="187"}', values: '3x8' }
       - { series: 'smartmon_reallocated_event_count_raw_value{job="node",instance="mike",disk="/dev/sda",type="sat",smart_id="196"}', values: '0x8' }
+      # another vendor's counters: pending sectors grow on walter, offline uncorrectable on jesse, nothing on mike
+      - { series: 'smartmon_current_pending_sector_raw_value{job="node",instance="walter",disk="/dev/sdb",type="sat",smart_id="197"}', values: '0x4 8x4' }
+      - { series: 'smartmon_reallocated_sector_ct_raw_value{job="node",instance="mike",disk="/dev/sdb",type="sat",smart_id="5"}', values: '16x8' }
+      - { series: 'smartmon_offline_uncorrectable_raw_value{job="node",instance="jesse",disk="/dev/sdb",type="sat",smart_id="198"}', values: '0x4 2x4' }
       - { series: 'nvme_media_errors_total{job="node",instance="nas",device="nvme0n1"}', values: '0x8' }
       - { series: 'nvme_critical_warning_total{job="node",instance="nas",device="nvme0n1"}', values: '0x8' }
       - { series: 'nvme_critical_warning_total{job="node",instance="nas",device="nvme1n1"}', values: '1x8' }
@@ -26,7 +30,11 @@ tests:
         alertname: DiskErrorsGrowing
         exp_alerts:
           - exp_labels: { severity: warning, job: node, instance: gus, disk: /dev/sda, type: sat, smart_id: "187" }
-            exp_annotations: { summary: "gus /dev/sda: new uncorrectable, reallocated or media errors in the last day" }
+            exp_annotations: { summary: "gus /dev/sda: new uncorrectable, pending, reallocated or media errors in the last day" }
+          - exp_labels: { severity: warning, job: node, instance: walter, disk: /dev/sdb, type: sat, smart_id: "197" }
+            exp_annotations: { summary: "walter /dev/sdb: new uncorrectable, pending, reallocated or media errors in the last day" }
+          - exp_labels: { severity: warning, job: node, instance: jesse, disk: /dev/sdb, type: sat, smart_id: "198" }
+            exp_annotations: { summary: "jesse /dev/sdb: new uncorrectable, pending, reallocated or media errors in the last day" }
       - eval_time: 2h
         alertname: NvmeCriticalWarning
         exp_alerts:

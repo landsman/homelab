@@ -10,15 +10,19 @@ groups:
         annotations:
           summary: "{{ $labels.instance }} {{ $labels.disk }}: SMART says the disk is failing, replace it"
 
-      # gauges that only grow; one new error is the signal, a day keeps it in view
+      # gauges that only grow; one new error is the signal, a day keeps it in view.
+      # Each disk reports some of these: the A400s 187 and 196, most others 5, 197 and 198
       - alert: DiskErrorsGrowing
         expr: >-
           delta(smartmon_reported_uncorrect_raw_value{job="node"}[1d]) > 0
           or delta(smartmon_reallocated_event_count_raw_value{job="node"}[1d]) > 0
+          or delta(smartmon_reallocated_sector_ct_raw_value{job="node"}[1d]) > 0
+          or delta(smartmon_current_pending_sector_raw_value{job="node"}[1d]) > 0
+          or delta(smartmon_offline_uncorrectable_raw_value{job="node"}[1d]) > 0
           or delta(nvme_media_errors_total{job="node"}[1d]) > 0
         labels: { severity: warning }
         annotations:
-          summary: "{{ $labels.instance }} {{ $labels.disk }}{{ $labels.device }}: new uncorrectable, reallocated or media errors in the last day"
+          summary: "{{ $labels.instance }} {{ $labels.disk }}{{ $labels.device }}: new uncorrectable, pending, reallocated or media errors in the last day"
 
       # covers spare below threshold, read-only media and overheating, as NVMe defines them
       - alert: NvmeCriticalWarning

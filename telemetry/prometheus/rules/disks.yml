@@ -1,0 +1,79 @@
+# Warn while a disk is dying, not after: the SMART and NVMe data come from the
+# collectors package's timers every 15 minutes (host/node-exporter.sh).
+# heartbeat.sh reports what fires to Better Stack, as with the storage rules.
+groups:
+  - name: disks
+    rules:
+      - alert: DiskSmartFailed
+        expr: smartmon_device_smart_healthy{job="node"} == 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.disk }}: SMART says the disk is failing, replace it"
+
+      # gauges that only grow; one new error is the signal, a day keeps it in view.
+      # Each disk reports some of these: the A400s 187 and 196, most others 5, 197 and 198
+      - alert: DiskErrorsGrowing
+        expr: >-
+          delta(smartmon_reported_uncorrect_raw_value{job="node"}[1d]) > 0
+          or delta(smartmon_reallocated_event_count_raw_value{job="node"}[1d]) > 0
+          or delta(smartmon_reallocated_sector_ct_raw_value{job="node"}[1d]) > 0
+          or delta(smartmon_current_pending_sector_raw_value{job="node"}[1d]) > 0
+          or delta(smartmon_offline_uncorrectable_raw_value{job="node"}[1d]) > 0
+          or delta(nvme_media_errors_total{job="node"}[1d]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.disk }}{{ $labels.device }}: new uncorrectable, pending, reallocated or media errors in the last day"
+
+      # covers spare below threshold, read-only media and overheating, as NVMe defines them.
+      # The Pi's bookworm collector names it with _total, trixie's (saul) without.
+      # keep_firing_for: the value moves once per 15-minute collector run, so one reading
+      # under the line would otherwise close the incident and the next open a new one
+      - alert: NvmeCriticalWarning
+        expr: '{__name__=~"nvme_critical_warning(_total)?", job="node"} > 0'
+        keep_firing_for: 30m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.device }}: NVMe critical warning {{ $value }}"
+
+      - alert: SsdWornOut
+        expr: nvme_percentage_used_ratio{job="node"} >= 0.8
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.device }}: {{ $value | humanizePercentage }} of rated endurance used, plan a replacement"
+
+      # the Pi's case leaves no air above the drives; 70 °C is under their throttle point
+      - alert: NvmeHot
+        expr: nvme_temperature_celsius{job="node"} > 70
+        for: 30m
+        keep_firing_for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.device }}: {{ $value }} °C for 30 minutes"
+
+      # errors=remount-ro turns a failing root disk into this
+      - alert: FilesystemReadOnly
+        expr: node_filesystem_readonly{job="node", fstype!~"tmpfs|ramfs|overlay|squashfs|fuse.*|nsfs|iso9660"} == 1
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} {{ $labels.mountpoint }} is read-only: usually a disk error"
+
+      # a host that is not scraped fires none of the rules above; the Pi has StorageSourceDown
+      - alert: HostNotScraped
+        expr: up{job="node", instance!="nas"} == 0
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }} is not scraped: its disk alerts cannot see it"
+
+      # a stopped collector timer leaves its last values in place, so nothing above would fire
+      # a file never written has no mtime and stays unseen: hosts without SATA disks have no smartmon.prom
+      # and a file node-exporter refuses to parse drops its mtime with its metrics
+      - alert: DiskDataStale
+        expr: >-
+          time() - node_textfile_mtime_seconds{job="node", file=~".*/(smartmon|nvme)\\.prom"} > 3600
+          or node_textfile_scrape_error{job="node"} == 1
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.instance }}: {{ if $labels.file }}{{ $labels.file }} not updated for over an hour{{ else }}node-exporter cannot read a collector file{{ end }}"

@@ -23,5 +23,5 @@ sh host/journal.sh config | run -i "$(img grafana/alloy)" validate /dev/stdin
 run "$(img telegraf)" telegraf config check --config /c/telegraf/telegraf.conf
 run "$(img prom/blackbox-exporter)" --config.file=/c/blackbox/blackbox.yml --config.check
 for f in grafana/dashboards/*.json; do jq empty "$f" || { echo "invalid JSON: $f"; exit 1; }; done
-# the storage rules (also read by check config above), then each one driven to firing and not
-run -w /c/prometheus/tests --entrypoint promtool "$(img prom/prometheus)" test rules storage.test.yml
+# the alert rules (also read by check config above), then each one driven to firing and not
+run -w /c/prometheus/tests --entrypoint promtool "$(img prom/prometheus)" test rules storage.test.yml disks.test.yml

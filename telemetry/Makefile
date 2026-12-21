@@ -65,6 +65,12 @@ LOG ?= $(HOME)/logs/telemetry-heartbeat.log
 dashboard-preview: ## these dashboards in a throwaway Grafana here, on the Pi's data (PI=<ssh host>)
 	@./dashboard-preview/dashboard-preview.sh "$(PI)"
 
+# the boxes are listed in ../pollos/README.md ("HW"), each as <name>.pollos
+.PHONY: hosts-install
+hosts-install: ## install or update node-exporter and smart-health on hosts, from this checkout (HOSTS="<box>.pollos ...")
+	@[ -n "$(HOSTS)" ] || { echo 'set HOSTS, every box of ../pollos/README.md as <name>.pollos'; exit 1; }
+	@./host/install-hosts.sh $(HOSTS)
+
 .PHONY: cron-install
 cron-install: ## ping Better Stack every minute while the stack is healthy, and report its storage alerts
 	@test -s heartbeat.url || { echo "put the heartbeat URL in heartbeat.url first, see README"; exit 1; }

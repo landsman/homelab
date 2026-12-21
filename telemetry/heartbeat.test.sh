@@ -36,7 +36,7 @@ run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1
 # rules [firing alert] [rule error] [count] [summary] [health]: Prometheus's /api/v1/rules, as two groups.
 # Rule0, the one that fires or breaks, sits in the second group, so reading only "storage" loses it.
 rules() {
-  jq -n --arg fire "${1:-}" --arg bad "${2:-}" --argjson n "${3:-15}" --arg sum "${4:-nas /: almost full}" --arg health "${5:-ok}" '[range($n) as $i | {
+  jq -n --arg fire "${1:-}" --arg bad "${2:-}" --argjson n "${3:-17}" --arg sum "${4:-nas /: almost full}" --arg health "${5:-ok}" '[range($n) as $i | {
     name: "Rule\($i)", health: (if $i == 0 and $bad != "" then "err" elif $i == 0 then $health else "ok" end), lastError: $bad,
     alerts: (if $i == 0 and $fire != "" then [{state: "firing", labels: {alertname: $fire, severity: "critical"}, annotations: {summary: $sum}},
                                             {state: "pending", labels: {alertname: "Pending", severity: "warning"}, annotations: {summary: "not yet"}}] else [] end)
@@ -81,7 +81,7 @@ grep -qx 'critical DiskFull: nas /: almost full' "$tmp/pinged" || fail "the body
 [ "$(grep -cx 'https://example.invalid/heartbeat/al3rts' "$tmp/pinged")" = 1 ] || fail "a new firing set must close the open incident first"
 run 0 "$some"
 [ "$(grep -c 'al3rts' "$tmp/pinged")" = 1 ] || fail "the same firing set must only fail again"
-rules DiskFull "" 15 "nas /: almost full, 12 lines"
+rules DiskFull "" 17 "nas /: almost full, 12 lines"
 run 0 "$some"
 [ "$(grep -c 'al3rts' "$tmp/pinged")" = 1 ] || fail "a summary whose text moves is still the same firing set"
 rules DiskAlmostFull
@@ -90,10 +90,10 @@ grep -qx 'https://example.invalid/heartbeat/al3rts' "$tmp/pinged" || fail "a cha
 rules "" "bad_data: many-to-many"
 run 0 "$some"
 grep -q '^error Rule0: the rule cannot evaluate (bad_data' "$tmp/pinged" || fail "a rule that cannot evaluate must fail"
-rules "" "" 14
+rules "" "" 16
 run 0 "$some"
-grep -q '^error: Prometheus has 14 alert rules loaded, not 15' "$tmp/pinged" || fail "a lost rule must fail"
-rules "" "" 15 "" unknown
+grep -q '^error: Prometheus has 16 alert rules loaded, not 17' "$tmp/pinged" || fail "a lost rule must fail"
+rules "" "" 17 "" unknown
 run 0 "$some"
 ! grep -q 'al3rts/fail' "$tmp/pinged" || fail "a rule not evaluated yet, as after a restart, must not fail"
 rules

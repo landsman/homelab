@@ -1,0 +1,80 @@
+# promtool test rules: each disk rule fires on the series it is for, and only there.
+rule_files: [../rules/disks.yml]
+evaluation_interval: 1m
+
+tests:
+  - interval: 15m
+    input_series:
+      - { series: 'smartmon_device_smart_healthy{job="node",instance="gus",disk="/dev/sda",type="sat"}', values: '0x8' }
+      - { series: 'smartmon_device_smart_healthy{job="node",instance="mike",disk="/dev/sda",type="sat"}', values: '1x8' }
+      # one new uncorrectable error on gus; mike's old ones do not move
+      - { series: 'smartmon_reported_uncorrect_raw_value{job="node",instance="gus",disk="/dev/sda",type="sat",smart_id="187"}', values: '0x4 1x4' }
+      - { series: 'smartmon_reported_uncorrect_raw_value{job="node",instance="mike",disk="/dev/sda",type="sat",smart_id="187"}', values: '3x8' }
+      - { series: 'smartmon_reallocated_event_count_raw_value{job="node",instance="mike",disk="/dev/sda",type="sat",smart_id="196"}', values: '0x8' }
+      - { series: 'nvme_media_errors_total{job="node",instance="nas",device="nvme0n1"}', values: '0x8' }
+      - { series: 'nvme_critical_warning_total{job="node",instance="nas",device="nvme0n1"}', values: '0x8' }
+      - { series: 'nvme_critical_warning_total{job="node",instance="nas",device="nvme1n1"}', values: '1x8' }
+      - { series: 'nvme_percentage_used_ratio{job="node",instance="nas",device="nvme0n1"}', values: '0.79x8' }
+      - { series: 'nvme_percentage_used_ratio{job="node",instance="nas",device="nvme1n1"}', values: '0.8x8' }
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: DiskSmartFailed
+        exp_alerts:
+          - exp_labels: { severity: critical, job: node, instance: gus, disk: /dev/sda, type: sat }
+            exp_annotations: { summary: "gus /dev/sda: SMART says the disk is failing, replace it" }
+      - eval_time: 2h
+        alertname: DiskErrorsGrowing
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: gus, disk: /dev/sda, type: sat, smart_id: "187" }
+            exp_annotations: { summary: "gus /dev/sda: new uncorrectable, reallocated or media errors in the last day" }
+      - eval_time: 2h
+        alertname: NvmeCriticalWarning
+        exp_alerts:
+          - exp_labels: { severity: critical, job: node, instance: nas, device: nvme1n1 }
+            exp_annotations: { summary: "nas nvme1n1: NVMe critical warning 1" }
+      - eval_time: 2h
+        alertname: SsdWornOut
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: nas, device: nvme1n1 }
+            exp_annotations: { summary: "nas nvme1n1: 80% of rated endurance used, plan a replacement" }
+
+  - interval: 1m
+    input_series:
+      # hot for 40 minutes, and one that only touches 75 °C for ten
+      - { series: 'nvme_temperature_celsius{job="node",instance="nas",device="nvme0n1"}', values: '72x40' }
+      - { series: 'nvme_temperature_celsius{job="node",instance="nas",device="nvme1n1"}', values: '50x30 75x10' }
+      - { series: 'node_filesystem_readonly{job="node",instance="walter",mountpoint="/",fstype="ext4"}', values: '1x40' }
+      - { series: 'node_filesystem_readonly{job="node",instance="walter",mountpoint="/snap/core",fstype="squashfs"}', values: '1x40' }
+      - { series: 'node_filesystem_readonly{job="node",instance="mike",mountpoint="/",fstype="ext4"}', values: '0x40' }
+      - { series: 'up{job="node",instance="jesse"}', values: '0x40' }
+      - { series: 'up{job="node",instance="nas"}', values: '0x40' }
+      - { series: 'up{job="node",instance="mike"}', values: '1x40' }
+      # smartmon written at minute 0 and never again; nvme rewritten every minute; apt is not a disk file
+      - { series: 'node_textfile_mtime_seconds{job="node",instance="mike",file="/var/lib/prometheus/node-exporter/smartmon.prom"}', values: '0x100' }
+      - { series: 'node_textfile_mtime_seconds{job="node",instance="mike",file="/var/lib/prometheus/node-exporter/nvme.prom"}', values: '0+60x100' }
+      - { series: 'node_textfile_mtime_seconds{job="node",instance="mike",file="/var/lib/prometheus/node-exporter/apt.prom"}', values: '0x100' }
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: NvmeHot
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: nas, device: nvme0n1 }
+            exp_annotations: { summary: "nas nvme0n1: 72 °C for 30 minutes" }
+      - eval_time: 40m
+        alertname: FilesystemReadOnly
+        exp_alerts:
+          - exp_labels: { severity: critical, job: node, instance: walter, mountpoint: /, fstype: ext4 }
+            exp_annotations: { summary: "walter / is read-only: usually a disk error" }
+      - eval_time: 40m
+        alertname: HostNotScraped
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: jesse }
+            exp_annotations: { summary: "jesse is not scraped: its disk alerts cannot see it" }
+      # stale from minute 60, firing 15 minutes later
+      - eval_time: 70m
+        alertname: DiskDataStale
+        exp_alerts: []
+      - eval_time: 80m
+        alertname: DiskDataStale
+        exp_alerts:
+          - exp_labels: { severity: warning, job: node, instance: mike, file: /var/lib/prometheus/node-exporter/smartmon.prom }
+            exp_annotations: { summary: "mike: /var/lib/prometheus/node-exporter/smartmon.prom not updated for over an hour" }

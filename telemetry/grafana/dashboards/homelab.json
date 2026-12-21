@@ -221,7 +221,7 @@
       },
       "targets": [
         {
-          "expr": "count(nvme_critical_warning_total > 0) or vector(0)",
+          "expr": "count({__name__=~\"nvme_critical_warning(_total)?\"} > 0) or vector(0)",
           "legendFormat": "",
           "refId": "A",
           "datasource": {

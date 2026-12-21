@@ -24,9 +24,13 @@ groups:
         annotations:
           summary: "{{ $labels.instance }} {{ $labels.disk }}{{ $labels.device }}: new uncorrectable, pending, reallocated or media errors in the last day"
 
-      # covers spare below threshold, read-only media and overheating, as NVMe defines them
+      # covers spare below threshold, read-only media and overheating, as NVMe defines them.
+      # The Pi's bookworm collector names it with _total, trixie's (saul) without.
+      # keep_firing_for: the value moves once per 15-minute collector run, so one reading
+      # under the line would otherwise close the incident and the next open a new one
       - alert: NvmeCriticalWarning
-        expr: nvme_critical_warning_total{job="node"} > 0
+        expr: '{__name__=~"nvme_critical_warning(_total)?", job="node"} > 0'
+        keep_firing_for: 30m
         labels: { severity: critical }
         annotations:
           summary: "{{ $labels.instance }} {{ $labels.device }}: NVMe critical warning {{ $value }}"
@@ -41,6 +45,7 @@ groups:
       - alert: NvmeHot
         expr: nvme_temperature_celsius{job="node"} > 70
         for: 30m
+        keep_firing_for: 30m
         labels: { severity: warning }
         annotations:
           summary: "{{ $labels.instance }} {{ $labels.device }}: {{ $value }} °C for 30 minutes"

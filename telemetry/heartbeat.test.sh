@@ -33,13 +33,14 @@ some='{"data":{"result":[{"value":[1,"5"]}]}}'
 none='{"data":{"result":[]}}'
 loaded=$some
 run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1" LOGS="$2" QUIET="${3:-nothing}" RELOAD="${4:-$loaded}" HEARTBEAT_URL_FILE="$tmp/url" ALERTS_URL_FILE="$tmp/alerts" ALERTS_STATE_FILE="$tmp/state" ./heartbeat.sh >/dev/null 2>&1; }
-# rules [firing alert] [rule error] [count] [summary] [health]: Prometheus's /api/v1/rules for the storage and disks groups, all in one
+# rules [firing alert] [rule error] [count] [summary] [health]: Prometheus's /api/v1/rules, as two groups.
+# Rule0, the one that fires or breaks, sits in the second group, so reading only "storage" loses it.
 rules() {
-  jq -n --arg fire "${1:-}" --arg bad "${2:-}" --argjson n "${3:-15}" --arg sum "${4:-nas /: almost full}" --arg health "${5:-ok}" '{data: {groups: [{name: "storage", rules: [range($n) as $i | {
+  jq -n --arg fire "${1:-}" --arg bad "${2:-}" --argjson n "${3:-15}" --arg sum "${4:-nas /: almost full}" --arg health "${5:-ok}" '[range($n) as $i | {
     name: "Rule\($i)", health: (if $i == 0 and $bad != "" then "err" elif $i == 0 then $health else "ok" end), lastError: $bad,
     alerts: (if $i == 0 and $fire != "" then [{state: "firing", labels: {alertname: $fire, severity: "critical"}, annotations: {summary: $sum}},
                                             {state: "pending", labels: {alertname: "Pending", severity: "warning"}, annotations: {summary: "not yet"}}] else [] end)
-  }]}]}}' > "$tmp/rules"
+  }] | {data: {groups: [{name: "storage", rules: .[1:7]}, {name: "disks", rules: ([.[0]] + .[7:])}]}}' > "$tmp/rules"
 }
 rules
 fail() { echo "FAIL: $1"; exit 1; }

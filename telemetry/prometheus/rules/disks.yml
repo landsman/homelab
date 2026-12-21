@@ -53,11 +53,13 @@ groups:
         annotations:
           summary: "{{ $labels.instance }} {{ $labels.disk }}: the last SMART self-test failed, replace the disk"
 
-      # a weekly test, so eight days is one missed; a disk never tested counts from hour 0
+      # a weekly test, so eight days is one missed; a disk never tested counts from hour 0.
+      # The ATA log keeps a test's hours in 16 bits, so past 65535 power-on hours only the
+      # difference modulo 65536 says how long ago it was
       - alert: DiskSelfTestOverdue
         expr: >-
-          max by (instance, disk) (smartmon_power_on_hours_raw_value{job="node"})
-          - max by (instance, disk) (smart_health_selftest_hours{job="node"}) > 8 * 24
+          (max by (instance, disk) (smartmon_power_on_hours_raw_value{job="node"})
+          - max by (instance, disk) (smart_health_selftest_hours{job="node"})) % 65536 > 8 * 24
         for: 1h
         labels: { severity: warning }
         annotations:

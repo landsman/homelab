@@ -152,14 +152,19 @@ output "telemetry_heartbeat_url" {
 # The storage alerts of the telemetry stack (../../telemetry/prometheus/rules):
 # heartbeat.sh pings this while none fires and sends /fail with their summaries
 # when some do. A heartbeat, because the free plan refuses Grafana integrations.
-# No maintenance window, so a disk filling at night still says so; the grace
-# outlasts the router's nightly reboot (local.maintenance) instead.
+# The same maintenance window as the liveness heartbeat above: the router's
+# nightly reboot cuts the Pi off, and a firing alert is sent again after it.
 resource "betteruptime_heartbeat" "telemetry_alerts" {
   name   = "nas telemetry alerts"
   period = 300
-  grace  = 1200
+  grace  = 300
   email  = true
   push   = false
+
+  maintenance_from     = local.maintenance.from
+  maintenance_to       = local.maintenance.to
+  maintenance_timezone = local.maintenance.timezone
+  maintenance_days     = local.maintenance.days
 }
 
 # Anyone holding the URL can keep the alerts quiet, so it is a secret.

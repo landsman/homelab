@@ -19,7 +19,7 @@ NODE_EXPORTER_FULL := grafana/dashboards/node-exporter-full.$(NODE_EXPORTER_FULL
 # a warning, not a failure, on a box where the name cannot be published yet
 up: $(NODE_EXPORTER_FULL) ## start all services, and publish Grafana's tailnet name
 	docker compose up -d
-	@$(MAKE) --no-print-directory serve || echo "warning: $(SERVICE) is not published, see README"
+	@$(MAKE) --no-print-directory serve || echo "warning: $(SERVICE) or $(INTAKE) is not published, see README"
 
 down: ## stop all services
 	docker compose down
@@ -46,14 +46,21 @@ $(NODE_EXPORTER_FULL):
 
 ##@ Tailnet
 SERVICE ?= svc:grafana
+# Alloy's OTLP receiver, which stamps every push before Prometheus (alloy/config.alloy); the public path stays
+# Prometheus's own, so an app's URL survives a change of what is behind it
+INTAKE ?= svc:metrics-intake
+OTLP_PATH := /api/v1/otlp/v1/metrics
 
 .PHONY: serve unserve serve-status
 # the service itself is declared in ../pollos/infra/tailscale.tf
-serve: ## publish Grafana as https://grafana.<tailnet>
+serve: ## publish Grafana as https://grafana.<tailnet>, and the OTLP intake as https://metrics-intake.<tailnet>
 	tailscale serve --service=$(SERVICE) --bg --https=443 http://127.0.0.1:3211
+	-tailscale serve clear $(INTAKE)
+	tailscale serve --service=$(INTAKE) --bg --https=443 --set-path=$(OTLP_PATH) http://127.0.0.1:3216/v1/metrics
 
-unserve: ## stop publishing it
-	tailscale serve --service=$(SERVICE) --https=443 off
+unserve: ## stop publishing them
+	-tailscale serve --service=$(SERVICE) --https=443 off
+	-tailscale serve --service=$(INTAKE) --https=443 off
 
 serve-status: ## show what tailscale serves
 	tailscale serve status

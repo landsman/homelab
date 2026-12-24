@@ -144,6 +144,15 @@ locals {
       # Admins only: it shows every container's logs.
       reach = ["autogroup:admin"]
     }
+    # Alloy's OTLP metrics receiver on the NAS (../../telemetry/Makefile): apps on the pollos boxes push their metrics
+    # here, and Alloy stamps them before Prometheus. A service of its own because an ACL cannot tell serve paths
+    # apart, and Grafana's reach must stay admins. Write-only, so a pollos box can add series but read nothing back.
+    metrics-intake = {
+      comment = "OTLP metrics intake on the NAS"
+      ports   = [443]
+      hosts   = ["tag:nas"]
+      reach   = ["tag:pollos", "autogroup:admin"]
+    }
   }
 }
 

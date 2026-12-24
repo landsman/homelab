@@ -83,11 +83,20 @@ flowchart TB
 - **Red** — what a container must never get: the journal (only its non-auth lines reach Loki) and the Docker socket (only the proxy holds it, answering reads).
 - Everything in the rootless box is the `containers` user on the host, so the design assumes any of it can be compromised and keeps anything worth stealing out of it. Prometheus and Loki have no authentication, so they bind loopback only; the only way in is Grafana, over its tailnet HTTPS name and behind its login. There is no public hostname, on purpose.
 
+## Metrics from apps on other boxes
+
+An app on a pollos box pushes its metrics over OTLP to `https://metrics-intake.<tailnet>.ts.net/api/v1/otlp/v1/metrics`. That is the Tailscale Service `svc:metrics-intake` (`pollos/infra/tailscale.tf`), reachable from `tag:pollos` and admins only, which `make serve` points at Alloy's OTLP receiver and nothing else. Alloy sets `service.namespace` to `pollos` on every push and forwards it to Prometheus, so the series land under `job="pollos/<service>"` (for example `pollos/zoo-backend`) and can never overwrite one this stack scrapes. The query API stays on loopback: a box can add series and read nothing back.
+
+Pushed, not scraped: a swarm cannot publish a port on the tailnet address alone, and a port on every interface of a box that also runs a Cloudflare tunnel is the wrong door. A down app therefore shows as missing data, not as down; its uptime monitor in Better Stack covers that. The series appear under **Drilldown → Metrics**.
+
+Alloy refuses pushes past its memory limit, and the clients retry. What it cannot stop is an app sending a label with unbounded values: each value is a new series in Prometheus, whose memory and shared 10 GB retention it then eats. A misbehaving app is found by its job in `prometheus_tsdb_head_series` and fixed there.
+
 ## Ports
 
 - `3211` — Grafana, `127.0.0.1` only
 - `3210` — Prometheus, `127.0.0.1` only; OTLP metrics at `/api/v1/otlp/v1/metrics`
 - `3215` — Loki, `127.0.0.1` only; OTLP logs at `/otlp/v1/logs`
+- `3216` — Alloy's OTLP metrics intake, `127.0.0.1` only; `svc:metrics-intake` points here
 - `9100` — Node Exporter on every host, on its Tailscale address only
 - `12345` — Alloy, the journal shipper on the host, `127.0.0.1` only (its own status and metrics)
 

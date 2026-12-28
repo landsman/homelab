@@ -420,4 +420,7 @@ test('a post with a picture of its own shows it in link previews', async ({ page
     await content('meta[property="og:image:width"]'),
     await content('meta[property="og:image:height"]'),
   ])
+  // Messengers leave a heavy picture out of the preview.
+  const file = await (await page.request.get(pathname)).body()
+  expect(file.length).toBeLessThan(300_000)
 })

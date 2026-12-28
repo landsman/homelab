@@ -20,6 +20,10 @@ export const FONTS = {
   medium: '/assets/fonts/fira-mono-latin-500-normal.woff2',
 } as const
 
-/** A YouTube video's thumbnail, fetched into the build by vite/youtube.ts so a
+/** A YouTube video's thumbnail, fetched into the build by vite/post-pictures.ts so a
     page shows it without asking YouTube (features/blog/youtube.tsx). */
 export const youtubeThumbnail = (id: string) => `/assets/blog/youtube/${id}.jpg`
+
+/** A photo from Wikimedia Commons, by the number of its page there, fetched
+    into the build the same way (features/blog/photo-hint.tsx). */
+export const commonsPhoto = (id: string) => `/assets/blog/commons/${id}.jpg`

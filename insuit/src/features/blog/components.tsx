@@ -1,5 +1,6 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Gallery } from '@/features/blog/gallery'
+import { PhotoHint } from '@/features/blog/photo-hint'
 import { YouTube } from '@/features/blog/youtube'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
@@ -11,7 +12,16 @@ import { getLocale } from '@/paraglide/runtime.js'
  */
 export const POST_COMPONENTS = {
   Gallery,
+  PhotoHint,
   YouTube,
+  // A few words explained on hover or keyboard focus. The tooltip's text is
+  // hidden from a screen reader (tooltip.css), which reads it here instead.
+  Hint: ({ text, children }: { text: string; children: ReactNode }) => (
+    <span className="blog-hint" data-tooltip={text} tabIndex={0}>
+      {children}
+      <span className="visually-hidden"> ({text})</span>
+    </span>
+  ),
   // A code block or a table scrolls sideways when it is wider than the column,
   // so a keyboard has to be able to reach it to scroll it (WCAG 2.1.1). A
   // block is a named group rather than a region, so ten of them do not bury

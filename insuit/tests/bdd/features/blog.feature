@@ -42,3 +42,8 @@ Feature: Reading the blog before it is announced
   Scenario: A link in a post opens a new tab, so the post stays open
     Given I open the post "hello"
     Then the link "link out" opens in a new tab
+
+  Scenario: Words in a post open the photo behind them
+    Given I open the post "hello"
+    When I follow "orange with smoke"
+    Then I see the picture captioned "Anthony Quintano"

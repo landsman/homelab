@@ -34,8 +34,7 @@ h1 {
   margin: calc(var(--space-tight) * 2) 0;
   text-wrap: pretty;
 }
-/* Bold is the medium cut: the one heavier weight that is self-hosted, so the
-   browser never fakes a bolder one. */
+/* Bold is the medium cut, self-hosted, so the browser never fakes one. */
 .content strong {
   font-weight: var(--font-weight-medium);
 }

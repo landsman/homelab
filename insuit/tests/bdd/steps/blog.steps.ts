@@ -43,3 +43,13 @@ Then('the link {string} opens in a new tab', async function (this: AppWorld, nam
   const link = this.page.getByRole('link', { name: `${name} (opens in a new tab)` })
   await expect(link).toHaveAttribute('target', '_blank')
 })
+
+Then(
+  'a link to it is shared with the picture {string}',
+  async function (this: AppWorld, alt: string) {
+    await expect(this.page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
+      'content',
+      new RegExp(alt)
+    )
+  }
+)

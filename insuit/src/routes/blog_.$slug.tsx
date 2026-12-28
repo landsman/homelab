@@ -21,6 +21,7 @@ export const Route = createFileRoute('/blog_/$slug')({
             path: `${ROUTES.blog}/${post.slug}`,
             type: 'article',
             locale: POST_LANGS[post.lang],
+            image: post.image,
             published: post.published,
             updated: post.updated,
             hidden: post.hidden,

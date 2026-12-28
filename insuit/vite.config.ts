@@ -8,7 +8,7 @@ import { ROUTES } from './src/app/routes.ts'
 import { blogPlugin, readPosts } from './vite/blog.ts'
 import { cvPlugin } from './vite/cv.ts'
 import { sitemapPlugin } from './vite/sitemap.ts'
-import { youtubePlugin } from './vite/youtube.ts'
+import { postPicturesPlugin } from './vite/post-pictures.ts'
 
 // The commit the site is built from, written into every page's <head> so a
 // deployed page says which version it is. CI names it (a PR is checked out as a
@@ -55,8 +55,9 @@ export default defineConfig({
         // trailing slash.
         autoSubfolderIndex: false,
         // The CV's PDF is a link to a file written after the build
-        // (scripts/cv-pdf.ts), not a page to render.
-        filter: ({ path }) => !path.endsWith('.pdf'),
+        // (scripts/cv-pdf.ts), and a post links to its photos
+        // (features/blog/photo-hint.tsx): files, not pages to render.
+        filter: ({ path }) => !/\.(pdf|jpg)$/.test(path),
       },
       // No menu links to the blog yet, so it is named here; the crawl finds
       // each post from its list. The 404 is linked from nowhere either. It is what the router shows for no route (src/server.ts), written as the
@@ -76,7 +77,7 @@ export default defineConfig({
     react(),
     cvPlugin(),
     sitemapPlugin(),
-    youtubePlugin(),
+    postPicturesPlugin(),
   ],
   build: {
     // Everything Vite names by a hash of its content goes in a folder of its

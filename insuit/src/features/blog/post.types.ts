@@ -12,6 +12,9 @@ export type PostMeta = {
   published: string
   /** YYYY-MM-DD, the last time its content changed, when it has. */
   updated?: string
+  /** Its own link-preview picture, in place of the site's card: 1200×630,
+      under public/, and what it shows. */
+  image?: { src: string; alt: string }
   /** Left out of the list (but for /blog?qa=true) and the sitemap, and out of
       search results: found by its address only. */
   hidden?: true

@@ -63,6 +63,13 @@ export function parsePost(file: string, source: string): PostMeta {
   if (hidden !== undefined && hidden !== 'true')
     throw new Error(`blog: ${file}'s hidden is ${hidden}; leave it out, or say true`)
 
+  const image = fields.get('image')
+  const imageAlt = fields.get('imageAlt')
+  if (!image !== !imageAlt)
+    throw new Error(`blog: ${file} needs both image and imageAlt, or neither`)
+  if (image && !image.startsWith('/assets/'))
+    throw new Error(`blog: ${file}'s image is ${image}, not a path under /assets/`)
+
   const lang = fields.get('lang')!
   if (!(lang in POST_LANGS))
     throw new Error(
@@ -76,6 +83,7 @@ export function parsePost(file: string, source: string): PostMeta {
     lang: lang as PostLang,
     published,
     ...(updated && { updated }),
+    ...(image && imageAlt && { image: { src: image, alt: imageAlt } }),
     ...(hidden && { hidden: true }),
   }
 }
@@ -156,6 +164,34 @@ export const rehypeHeadlessTables = () => (tree: Node) => {
   walk(tree)
 }
 
+/**
+ * Gives a heading the short anchor written after it: `## A long title [#short]`
+ * becomes `/blog/<slug>#short`, and the heading a link to it, to copy. Written
+ * by hand, so rewording a title breaks nobody's link. Two of one name in a post
+ * stop the build.
+ */
+export const rehypeHeadingAnchors = () => (tree: Node) => {
+  const seen = new Set<string>()
+  for (const node of tree.children ?? []) {
+    const last = node.children?.at(-1)
+    if (!/^h[2-6]$/.test(node.tagName ?? '') || !last?.value) continue
+    const [mark, id] = /\s*\[#([a-z0-9-]+)\]$/.exec(last.value) ?? []
+    if (!mark || !id) continue
+    if (seen.has(id)) throw new Error(`blog: two headings are named #${id}`)
+    seen.add(id)
+    last.value = last.value.slice(0, -mark.length)
+    node.properties = { ...node.properties, id }
+    node.children = [
+      {
+        type: 'element',
+        tagName: 'a',
+        properties: { href: `#${id}` },
+        children: node.children,
+      },
+    ]
+  }
+}
+
 export function blogPlugin(): Plugin[] {
   const compiler = mdx({
     include: /\/content\/blog\/\d{4}\/[^/]+\.mdx$/,
@@ -191,6 +227,7 @@ export function blogPlugin(): Plugin[] {
       ],
       rehypeNumberCode,
       rehypeHeadlessTables,
+      rehypeHeadingAnchors,
     ],
     // The footnotes' heading is the site's word, whatever the post's language.
     remarkRehypeOptions: { footnoteLabelProperties: { className: ['sr-only'], lang: 'en' } },

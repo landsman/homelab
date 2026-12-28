@@ -59,6 +59,14 @@ button.blog-video:focus-visible {
   object-fit: cover;
 }
 
+/* A post's title: one step above its h2s, in their weight. */
+.blog-post h1 {
+  font-size: var(--font-size-company);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-company);
+  text-wrap: balance;
+}
+
 /* A post's text, written in markdown (vite/blog.ts): everything markdown and
    GFM can produce, in the site's type. The rest of the site's pages have no
    need of most of it, so it lives here, loaded with the blog only. */
@@ -104,6 +112,29 @@ button.blog-video:focus-visible {
 .blog-post .content a::before,
 .blog-post .content a::after {
   content: none;
+}
+/* Bold in a post is the real bold cut, and nearer to black or white than the text
+   around it: in the dark theme the weight alone hardly shows. Mixed from the
+   text's own colour, so it turns grey with it. A monospace face draws the
+   thicker letters in the same boxes, so they get a little air. */
+.blog-post .content strong {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, currentColor 30%, light-dark(#000000, #ffffff));
+}
+/* A heading with an anchor (vite/blog.ts) is a link to itself: it looks like a
+   heading, and shows its # when pointed at. */
+.blog-post .content :is(h2, h3, h4) > a {
+  text-decoration: none;
+}
+.blog-post .content :is(h2, h3, h4) > a:is(:hover, :focus-visible)::after {
+  content: ' #' / '';
+  position: static;
+  background: none;
+  color: var(--color-muted);
+}
+.blog-post .content :is(h2, h3, h4)[id] {
+  scroll-margin-top: var(--space);
 }
 /* A footnote's way back (↩) is one character: some room around it to hit. */
 .blog-post .content .data-footnote-backref {
@@ -193,6 +224,23 @@ button.blog-video:focus-visible {
   border: 0;
   border-top: var(--border-width) solid var(--color-border);
 }
+/* A word to the reader after the article is done, set apart from its last paragraph:
+   `<div className="blog-closing">Thank you.</div>`. */
+.blog-post .content .blog-closing {
+  margin-top: var(--space-section);
+}
+/* A line right above a heading ends the article: what follows is an appendix, its
+   sources. It stands further off and in smaller type, so it does not read as the
+   next chapter. */
+.blog-post .content hr:has(+ h2) {
+  margin-top: calc(var(--space-section) * 2);
+}
+.blog-post .content hr + h2 {
+  font-size: var(--font-size-base);
+}
+.blog-post .content hr + h2 ~ * {
+  font-size: var(--font-size-small);
+}
 
 /* A table spans the column in a frame like a code block's, with room around
    it, and scrolls sideways inside it rather than widening the page. Its text
@@ -276,6 +324,94 @@ button.blog-video:focus-visible {
 .blog-table:focus-visible {
   outline: var(--border-width) solid currentcolor;
   outline-offset: 4px;
+}
+
+/* Words with a tooltip, `<Hint text="…">`: one box, so the tooltip has one
+   place to point at when the line wraps. */
+.blog-post .content .blog-hint {
+  display: inline-block;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.25em;
+  cursor: help;
+}
+
+/* Words with a photo behind them, `<PhotoHint …>`: they wrap with the text,
+   and a mouse sees the photo above the paragraph, small. A click opens it.
+   ponytail: no flip when the paragraph is at the top of the screen; anchor
+   positioning, if that ever bothers. */
+.blog-post .content a.blog-photo-hint {
+  position: static;
+  display: inline;
+}
+.blog-post .content p:has(> .blog-photo-hint) {
+  position: relative;
+}
+.blog-post .content .blog-photo-hint img {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  z-index: 10;
+  width: min(20rem, 100%);
+  margin: 0;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .blog-post .content .blog-photo-hint:hover img {
+    display: block;
+  }
+}
+
+/* Text already read turns grey, slowly: from when the end of a paragraph is in
+   the top fifth of the screen until it leaves it. No sooner, or a jump to
+   a heading would find the first lines under it grey already. Tied to the
+   scroll, so it comes back on the way up; and under the mouse or with the
+   keyboard in it, to be read again. The scroll moves a number and not the
+   colour itself, which no :hover could then change. A browser without
+   scroll-driven animations leaves the text as it is. */
+@property --blog-read {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes blog-read {
+  to {
+    --blog-read: 100%;
+  }
+}
+@supports (animation-timeline: view()) {
+  .blog-post .content > :is(p, ul, ol, h2, h3, h4) {
+    color: color-mix(in srgb, var(--color-muted) var(--blog-read), var(--color-fg));
+    transition: color var(--speed);
+    animation: blog-read linear both;
+    animation-timeline: view();
+    animation-range: exit calc(100% - 20vh) exit 100%;
+  }
+  .blog-post .content > :is(p, ul, ol, h2, h3, h4):is(:hover, :focus-within) {
+    color: var(--color-fg);
+  }
+}
+
+/* A phrase worth stopping at: `<mark>…</mark>`, in the site's greys instead
+   of the browser's yellow. It wraps like any other words, and keeps its colour
+   when the text around it turns grey: grey on grey is hard to read. */
+.blog-post .content mark {
+  padding: 0.1em 0.35em;
+  color: var(--color-fg);
+  background: var(--color-border);
+  border-radius: 0.25em;
+}
+
+/* Who published a source, after its link in a post's list of sources:
+   `<span className="blog-source">University of Amsterdam</span>`. */
+.blog-post .content .blog-source {
+  display: inline-block;
+  padding: 0 0.75em;
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-base);
+  color: var(--color-muted);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: 999px;
 }
 
 /* A picture with a title (`![alt](src "title")`) shows it as its caption. */

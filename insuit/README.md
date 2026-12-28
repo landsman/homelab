@@ -34,7 +34,7 @@ project.inlang/       the locales, for Paraglide
 vite/cv.ts            builds the CV page's data and QR codes from cv.md
 vite/blog.ts          compiles each post's MDX, and serves its front matter apart
 vite/sitemap.ts       robots.txt and the sitemaps, written into the build
-vite/youtube.ts       the thumbnails of the posts' videos, fetched into the build
+vite/post-pictures.ts the posts' video thumbnails and Commons photos, fetched into the build
 public/               copied to the site as is
   assets/fonts/       self-hosted Fira Mono (SIL OFL)
   assets/icons/       masked glyphs + favicon
@@ -96,6 +96,8 @@ description: One sentence, for the link preview.
 lang: en
 published: 2026-10-06
 updated: 2026-11-02
+image: /assets/blog/hello.jpg
+imageAlt: What the picture shows.
 hidden: true
 ---
 ```
@@ -107,6 +109,11 @@ hidden: true
   typo. It is shown under the title, and it dates the post in the sitemap and
   in `article:modified_time`. Git's dates would move on every typo, and CI
   checks out without history anyway.
+- `image` and `imageAlt` are optional, and go together: the picture a shared
+  link shows in place of the site's card, a 1200×630 file under 300 kB in
+  `public/assets/blog/`. That one size serves Facebook, X and iMessage; keep
+  what matters off the edges, some trim them. Commit only a picture we made or edited, under a
+  licence that allows it, and credit it in the post.
 - `hidden: true` leaves a post out of the list and the sitemap and asks
   search engines to stay out: it is read by its address only. `/blog?qa=true`
   lists it anyway, marked, to check it before it is out. Its title and address
@@ -117,13 +124,19 @@ hidden: true
 
 A post uses a component without importing it, e.g. `<YouTube id="…" title="…" />`.
 The components it can use are listed in `src/features/blog/components.tsx`. A
-video waits as a play button over its thumbnail. `vite/youtube.ts` fetches the
+video waits as a play button over its thumbnail. `vite/post-pictures.ts` fetches the
 thumbnail from YouTube when the site is built, keeps it in
 `node_modules/.cache`, and writes it into the build, never into the repo. A
 reader gets it from the site and asks YouTube for nothing until they press
-play. A thumbnail that cannot be fetched stops the build. MDX
+play. A thumbnail that cannot be fetched stops the build.
+`<PhotoHint commons="…" alt="…" title="…">words</PhotoHint>` puts a photo from
+Wikimedia Commons behind a few words, fetched the same way; `commons` is the
+photo's Page ID there, and `title` names its author and licence. MDX
 itself is JavaScript, so a component's types are checked in its own `.tsx`
 file and not in the post.
+
+A heading takes a short anchor of its own, `## A long title [#short]`, linked as
+`/blog/<slug>#short`. Rewording the title keeps the link working.
 
 `vite/blog.ts` compiles each post with `@mdx-js/rollup` into a component of its
 own. The list carries only the front matter. Each post is a chunk of its own,

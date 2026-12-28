@@ -334,3 +334,93 @@ test('a post, its video included, has no accessibility violations', async ({ pag
     .analyze()
   expect(violations.map(v => `${v.id}: ${v.help}`)).toEqual([])
 })
+
+test('words with a photo behind them show it small on hover and full size on a click', async ({
+  page,
+}) => {
+  await page.goto(HELLO)
+  await waitForApp(page)
+  const words = page.getByRole('link', { name: 'orange with smoke' })
+  const preview = words.locator('img')
+  await expect(preview).toBeHidden()
+
+  await words.hover()
+  await expect(preview).toBeVisible()
+  // The site's own file, fetched by the build.
+  await expect(preview).toHaveJSProperty('naturalWidth', 1280)
+
+  await words.click()
+  const photo = page.getByRole('dialog', { name: 'Photo' })
+  await expect(photo.locator('figcaption')).toHaveText(/Anthony Quintano, CC BY 2\.0/)
+  await page.keyboard.press('Escape')
+  await expect(photo).toBeHidden()
+  await expect(page).toHaveURL(HELLO)
+})
+
+test('text already read turns grey, and comes back under the mouse and on the way up', async ({
+  page,
+}) => {
+  await page.goto(HELLO)
+  await waitForApp(page)
+  const text = page.locator('.content > p').first()
+  // How light it is, 0 to 255: a colour is `rgb(…)` or `color(srgb …)`,
+  // depending on the rule it comes from.
+  const colour = () =>
+    text.evaluate(p => {
+      const { color } = getComputedStyle(p)
+      const red = Number(/[\d.]+/.exec(color)?.[0])
+      return Math.round(color.startsWith('color(') ? red * 255 : red)
+    })
+  const unread = await colour()
+
+  // Its last line a little under the top of the screen.
+  await text.evaluate(p => scrollTo(0, p.getBoundingClientRect().bottom + scrollY - 60))
+  await expect.poll(colour).not.toBe(unread)
+  await page.mouse.move(0, 0)
+  const box = await text.boundingBox()
+  await page.mouse.move(box!.x + 20, box!.y + box!.height - 10)
+  await expect.poll(colour).toBe(unread)
+
+  await page.mouse.move(0, 0)
+  await expect.poll(colour).not.toBe(unread)
+  await page.evaluate(() => scrollTo(0, 0))
+  await expect.poll(colour).toBe(unread)
+})
+
+test("a heading's anchor opens the post at it, and the heading links to it", async ({ page }) => {
+  await page.goto(`${HELLO}#pictures`)
+  const heading = page.getByRole('heading', { name: 'Pictures', exact: true })
+  await expect(heading).toBeInViewport()
+  await waitForApp(page)
+
+  await page.goto(HELLO)
+  await waitForApp(page)
+  await heading.getByRole('link').click()
+  await expect(page).toHaveURL(`${HELLO}#pictures`)
+  await expect(heading).toBeInViewport()
+})
+
+// The size is declared in the page's tags (src/app/page-meta.ts), so a picture
+// of another size would be laid out wrong by whoever shows the link.
+test('a post with a picture of its own shows it in link previews', async ({ page }) => {
+  await page.goto(`${ROUTES.blog}/ban-fireworks-for-good`)
+  const content = (selector: string) => page.locator(selector).getAttribute('content')
+  const { pathname } = new URL((await content('meta[property="og:image"]')) ?? '')
+  expect(pathname).toBe('/assets/blog/ban-fireworks-for-good.jpg')
+  expect(new URL((await content('meta[name="twitter:image"]')) ?? '').pathname).toBe(pathname)
+  expect(await content('meta[property="og:image:alt"]')).toContain('Burnt-out fireworks')
+
+  const size = await page.evaluate(async src => {
+    const picture = new Image()
+    picture.src = src
+    await picture.decode()
+    return [picture.naturalWidth, picture.naturalHeight].map(String)
+  }, pathname)
+  expect(size).toEqual([
+    await content('meta[property="og:image:width"]'),
+    await content('meta[property="og:image:height"]'),
+  ])
+  // Messengers leave a heavy picture out of the preview.
+  const file = await (await page.request.get(pathname)).body()
+  expect(file.length).toBeLessThan(300_000)
+})

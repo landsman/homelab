@@ -12,6 +12,8 @@ type Page = {
   hidden?: boolean
   /** The page's Open Graph locale, when it is not the site's. */
   locale?: string
+  /** The link preview's picture, 1200×630, when it is not the site's card. */
+  image?: { src: string; alt: string }
   /** For an article: when it came out and last changed, YYYY-MM-DD. */
   published?: string
   updated?: string
@@ -29,6 +31,7 @@ export function pageMeta({
   type = 'website',
   hidden,
   locale,
+  image = { src: ICONS.share, alt: m.common_share_image_alt() },
   published,
   updated,
 }: Page) {
@@ -41,11 +44,11 @@ export function pageMeta({
     { property: 'og:url', content: SITE_URL + path },
     { property: 'og:title', content: title },
     { property: 'og:description', content: description },
-    { property: 'og:image', content: SITE_URL + ICONS.share },
+    { property: 'og:image', content: SITE_URL + image.src },
     // The card's size, og/og.html's canvas — keep the two in sync.
     { property: 'og:image:width', content: '1200' },
     { property: 'og:image:height', content: '630' },
-    { property: 'og:image:alt', content: m.common_share_image_alt() },
+    { property: 'og:image:alt', content: image.alt },
     ...(locale ? [{ property: 'og:locale', content: locale }] : []),
     ...(published ? [{ property: 'article:published_time', content: published }] : []),
     ...(updated ? [{ property: 'article:modified_time', content: updated }] : []),
@@ -53,6 +56,6 @@ export function pageMeta({
     { name: 'twitter:card', content: 'summary_large_image' },
     { name: 'twitter:title', content: title },
     { name: 'twitter:description', content: description },
-    { name: 'twitter:image', content: SITE_URL + ICONS.share },
+    { name: 'twitter:image', content: SITE_URL + image.src },
   ]
 }

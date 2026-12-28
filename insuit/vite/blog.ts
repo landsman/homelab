@@ -63,6 +63,13 @@ export function parsePost(file: string, source: string): PostMeta {
   if (hidden !== undefined && hidden !== 'true')
     throw new Error(`blog: ${file}'s hidden is ${hidden}; leave it out, or say true`)
 
+  const image = fields.get('image')
+  const imageAlt = fields.get('imageAlt')
+  if (!image !== !imageAlt)
+    throw new Error(`blog: ${file} needs both image and imageAlt, or neither`)
+  if (image && !image.startsWith('/assets/'))
+    throw new Error(`blog: ${file}'s image is ${image}, not a path under /assets/`)
+
   const lang = fields.get('lang')!
   if (!(lang in POST_LANGS))
     throw new Error(
@@ -76,6 +83,7 @@ export function parsePost(file: string, source: string): PostMeta {
     lang: lang as PostLang,
     published,
     ...(updated && { updated }),
+    ...(image && imageAlt && { image: { src: image, alt: imageAlt } }),
     ...(hidden && { hidden: true }),
   }
 }

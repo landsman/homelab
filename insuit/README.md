@@ -96,6 +96,8 @@ description: One sentence, for the link preview.
 lang: en
 published: 2026-10-06
 updated: 2026-11-02
+image: /assets/blog/hello.jpg
+imageAlt: What the picture shows.
 hidden: true
 ---
 ```
@@ -107,6 +109,10 @@ hidden: true
   typo. It is shown under the title, and it dates the post in the sitemap and
   in `article:modified_time`. Git's dates would move on every typo, and CI
   checks out without history anyway.
+- `image` and `imageAlt` are optional, and go together: the picture a shared
+  link shows in place of the site's card, a 1200×630 file in
+  `public/assets/blog/`. Commit only a picture we made or edited, under a
+  licence that allows it, and credit it in the post.
 - `hidden: true` leaves a post out of the list and the sitemap and asks
   search engines to stay out: it is read by its address only. `/blog?qa=true`
   lists it anyway, marked, to check it before it is out. Its title and address

@@ -399,3 +399,25 @@ test("a heading's anchor opens the post at it, and the heading links to it", asy
   await expect(page).toHaveURL(`${HELLO}#pictures`)
   await expect(heading).toBeInViewport()
 })
+
+// The size is declared in the page's tags (src/app/page-meta.ts), so a picture
+// of another size would be laid out wrong by whoever shows the link.
+test('a post with a picture of its own shows it in link previews', async ({ page }) => {
+  await page.goto(`${ROUTES.blog}/ban-fireworks-for-good`)
+  const content = (selector: string) => page.locator(selector).getAttribute('content')
+  const { pathname } = new URL((await content('meta[property="og:image"]')) ?? '')
+  expect(pathname).toBe('/assets/blog/ban-fireworks-for-good.jpg')
+  expect(new URL((await content('meta[name="twitter:image"]')) ?? '').pathname).toBe(pathname)
+  expect(await content('meta[property="og:image:alt"]')).toContain('Burnt-out fireworks')
+
+  const size = await page.evaluate(async src => {
+    const picture = new Image()
+    picture.src = src
+    await picture.decode()
+    return [picture.naturalWidth, picture.naturalHeight].map(String)
+  }, pathname)
+  expect(size).toEqual([
+    await content('meta[property="og:image:width"]'),
+    await content('meta[property="og:image:height"]'),
+  ])
+})

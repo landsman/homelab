@@ -47,3 +47,7 @@ Feature: Reading the blog before it is announced
     Given I open the post "hello"
     When I follow "orange with smoke"
     Then I see the picture captioned "Anthony Quintano"
+
+  Scenario: A shared link shows the post's own picture
+    Given I open the post "ban-fireworks-for-good"
+    Then a link to it is shared with the picture "Burnt-out fireworks"

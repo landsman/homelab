@@ -7,7 +7,7 @@
 //   /contact.html   → /contact                         308
 //   /contact/       → /contact                         308
 //   /               → index.html                       200
-//   anything else   → 404.html                         404
+//   anything else   → 404.html, the nearest one up     404
 //   _headers        → added to the responses it names
 //
 // scripts/check-pages.ts asks the real thing the same questions after a
@@ -59,6 +59,14 @@ export async function createHandler(dir: string) {
   }
   const redirect = (to: string) => new Response(null, { status: 308, headers: { location: to } })
 
+  /** The 404.html closest to a path: its own folder's, or one above it. */
+  const notFound = async (path: string) => {
+    let folder = path
+    while ((folder = folder.slice(0, folder.lastIndexOf('/'))))
+      if (await exists(`${folder}/404.html`)) return `${folder}/404.html`
+    return '/404.html'
+  }
+
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url)
     const path = decodeURIComponent(url.pathname)
@@ -77,7 +85,7 @@ export async function createHandler(dir: string) {
     // A folder is not a file: Bun.file() says a directory exists.
     if (!path.endsWith('/') && (await exists(path)) && (await file(path).stat()).isFile())
       return respond(path, path)
-    return respond(path, '/404.html', 404)
+    return respond(path, await notFound(path), 404)
   }
 }
 

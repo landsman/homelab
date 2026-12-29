@@ -85,7 +85,8 @@ an index page.
 The blog is at `/blog`, linked from the home page's menu. A post is an MDX file in `content/blog/<year>/`, which is markdown
 that takes JSX. The year folder is the year it was published, and it only keeps
 the files in order. The address is the file's name alone, in lowercase letters,
-digits and dashes: `2026/hello.mdx` is `/blog/hello`. So no two posts may share
+digits and dashes: `2026/hello.mdx` is `/blog/hello`, or `/cs/blog/hello` if it
+is written in Czech. So no two posts may share
 a name, whatever their years, and the build stops on two that do. It opens with
 its front matter:
 
@@ -106,7 +107,9 @@ imageAlt: What the picture shows.
   every post to it. The rest follows in any order.
 - `lang` is `en` or `cs`, the post's own language (`POST_LANGS` in
   `src/features/blog/post.types.ts`). The post is marked up in it, so a screen
-  reader reads it right, and its `og:locale` says it too.
+  reader reads it right, and its `og:locale` says it too. A `cs` post has a
+  Czech address and the interface around it is Czech. One list, in English,
+  holds the posts of both.
 - `updated` is optional. Set it by hand when the content changes, not for a
   typo. It is shown under the title, and it dates the post in the sitemap and
   in `article:modified_time`. Git's dates would move on every typo, and CI
@@ -184,12 +187,12 @@ Paraglide: `m.home_heading()`, `m.common_video_play({ title })`. A missing key i
 type error. Keys are `<area>_<thing>` — `common_`, `home_`, `hire_`, `contact_`, `cv_`,
 `not_found_` — and name the thing, not where it sits.
 
-English is the only locale. A second one is one entry in
-`project.inlang/settings.json` plus `messages/<locale>.json`; `make test` fails
-until it has every key. How a visitor gets that language — a URL prefix, a
-cookie — is the `strategy` in `vite.config.ts`, `baseLocale` until then. The
-same strategy is written once more in `package.json`'s `messages` script, which
-compiles the catalogue for the type checker; change both.
+There are two locales, English and Czech, and `make test` fails until each has
+every key. The address alone says which one a page is in: `/cs/…` is Czech
+(`localeAt` in `src/app/routes.ts`), asked by `src/server.ts` when the page is
+built and by `src/router.tsx` in the browser. Nothing is remembered and nobody is
+redirected by their browser's language. So far only posts, and the page for an
+unknown address, are under `/cs/`; the other pages exist in English only.
 
 Not in the catalogue: the CV itself, which is content and lives in `cv.md`, and
 the names of the services on the contact page.
@@ -214,7 +217,8 @@ by hand when a page changes:
 
 Flat files decide them: `contact.html` is served at `/contact`, and both
 `/contact/` and `/contact.html` 308 to it. There is no trailing slash and no
-`.html`. An unknown address gets `404.html` with a 404.
+`.html`. An unknown address gets `404.html` with a 404, under `/cs/` the Czech
+`cs/404.html`: Pages takes the nearest one up.
 
 `/cv` is kept out of search engines by its own `<meta name="robots">`.
 

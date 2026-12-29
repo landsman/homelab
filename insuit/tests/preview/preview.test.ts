@@ -15,6 +15,7 @@ beforeAll(async () => {
   await Bun.write(join(dir, 'index.html'), 'home')
   await Bun.write(join(dir, 'contact.html'), 'contact')
   await Bun.write(join(dir, '404.html'), 'nothing here')
+  await Bun.write(join(dir, 'cs/404.html'), 'nic tu není')
   await Bun.write(join(dir, 'assets/icon.svg'), '<svg/>')
   await Bun.write(join(dir, '_build/app-abc123.js'), 'app')
   await Bun.write(
@@ -32,6 +33,19 @@ test('a page is served at its name without .html', async () => {
   expect(await response.text()).toBe('contact')
   expect(response.headers.get('content-type')).toContain('text/html')
   expect(await (await ask('/')).text()).toBe('home')
+})
+
+test('an unknown address gets the nearest 404.html up from it', async () => {
+  for (const [path, text] of [
+    ['/no-such-page', 'nothing here'],
+    ['/blog/no-such-post', 'nothing here'],
+    ['/cs/no-such-page', 'nic tu není'],
+    ['/cs/blog/no-such-post', 'nic tu není'],
+  ]) {
+    const response = await ask(path)
+    expect(response.status, path).toBe(404)
+    expect(await response.text(), path).toBe(text)
+  }
 })
 
 test('the other spellings of a page redirect to the one without .html or a slash', async () => {

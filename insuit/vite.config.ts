@@ -4,7 +4,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, configDefaults } from 'vitest/config'
-import { ROUTES } from './src/app/routes.ts'
+import { NOT_FOUND_PAGES, postPath, ROUTES } from './src/app/routes.ts'
 import { blogPlugin, readPosts } from './vite/blog.ts'
 import { cvPlugin } from './vite/cv.ts'
 import { sitemapPlugin } from './vite/sitemap.ts'
@@ -36,8 +36,8 @@ function cvDate(): string {
 export default defineConfig({
   plugins: [
     // Every word of the interface is a key in messages/<locale>.json, compiled
-    // into src/paraglide (not committed). One locale, so no URL carries it; a
-    // second one starts in project.inlang/settings.json — see the README.
+    // into src/paraglide (not committed). Which language a page is in is ours to say, by
+    // its address (localeAt, src/app/routes.ts), so no strategy of Paraglide's.
     paraglideVitePlugin({
       project: './project.inlang',
       outdir: './src/paraglide',
@@ -68,8 +68,12 @@ export default defineConfig({
         // A hidden post is in no list for the crawl to follow.
         ...readPosts()
           .filter(post => post.hidden)
-          .map(post => ({ path: `${ROUTES.blog}/${post.slug}` })),
-        { path: ROUTES.notFound, prerender: { outputPath: '/404.html' } },
+          .map(post => ({ path: postPath(post) })),
+        // One per language: Pages takes the nearest one up from the address.
+        ...NOT_FOUND_PAGES.map(path => ({
+          path,
+          prerender: { outputPath: `${path}.html` },
+        })),
       ],
     }),
     // Before React's plugin: it compiles the blog's MDX into the JSX that one reads.

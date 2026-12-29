@@ -1,8 +1,11 @@
 import handler from '@tanstack/react-start/server-entry'
-import { ROUTES } from '@/app/routes'
+import { getRequest } from '@tanstack/react-start/server'
+import { localeAt, NOT_FOUND_PAGES } from '@/app/routes'
+import { overwriteGetLocale } from '@/paraglide/runtime.js'
 
 // The server only ever runs at build time, to render each page into its HTML
-// file. One thing differs from the default: 404.html.
+// file. Two things differ from the default: 404.html, and
+// the language.
 //
 // Pages answers every unknown address with that file, and the router then takes
 // the page over at that address, where it matches no route. So the file has to
@@ -25,16 +28,20 @@ console.error = (...args: unknown[]) => {
   log(...args)
 }
 
+// The language of the page being rendered, by its address. Pages are rendered
+// several at once, so it is asked of the request, not kept in a variable.
+overwriteGetLocale(() => localeAt(new URL(getRequest().url).pathname))
+
 export default {
   async fetch(request: Request): Promise<Response> {
+    const { pathname } = new URL(request.url)
     const before = renderErrors
     const streamed = await handler.fetch(request)
     // Read to the end: a part that fails can fail after the first bytes are out.
     const body = await streamed.text()
-    if (renderErrors > before)
-      return new Response(`render error in ${new URL(request.url).pathname}`, { status: 500 })
+    if (renderErrors > before) return new Response(`render error in ${pathname}`, { status: 500 })
     const response = new Response(body, streamed)
-    const isNotFoundPage = new URL(request.url).pathname === ROUTES.notFound
+    const isNotFoundPage = NOT_FOUND_PAGES.includes(pathname)
     if (!isNotFoundPage || response.status !== 404) return response
     return new Response(response.body, { status: 200, headers: response.headers })
   },

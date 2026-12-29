@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { test, expect } from '../fixture'
-import { expectCleanTakeover, waitForApp } from '../takeover'
+import { CZECH_POST, expectCleanTakeover, waitForApp } from '../takeover'
 import { ROUTES } from '@/app/routes'
 import { NARROW_PHONE, WIDE } from '../../viewports'
 
@@ -209,6 +209,39 @@ test('the video in Hello plays on a click, and loads nothing before it', async (
   // Asked to play straight away, and allowed to.
   await expect(player).toHaveAttribute('allow', /autoplay/)
   await expect.poll(() => youtube[0]).toContain('youtube-nocookie.com/embed/DLzxrzFCyOs')
+})
+
+test('a Czech post has the whole page in Czech, in the file and after a link', async ({ page }) => {
+  const expectCzech = async () => {
+    await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
+    await expect(page.getByRole('link', { name: 'Zpět' })).toBeVisible()
+    await expect(page.getByText('19. července 2023')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Přepnout na .* vzhled$/ })).toBeVisible()
+    await expect(page).toHaveTitle('Nevybírejte peníze z bankomatu, Michal Landsman')
+  }
+  await page.goto(CZECH_POST)
+  await waitForApp(page)
+  await expectCzech()
+
+  // The list is English, and so is the page again; then into Czech by a link.
+  await page.getByRole('link', { name: 'Zpět' }).click()
+  await expect(page).toHaveURL(ROUTES.blog)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.getByRole('link', { name: 'Back' })).toBeVisible()
+  await page.goto(`${ROUTES.blog}?qa=true`)
+  await waitForApp(page)
+  await page.getByRole('link', { name: 'Nevybírejte peníze z bankomatu' }).click()
+  await expect(page).toHaveURL(CZECH_POST)
+  await expectCzech()
+})
+
+test("a post is found under its own language's address only", async ({ page }) => {
+  for (const path of [CZECH_POST.replace('/cs', ''), `/cs${HELLO}`]) {
+    const response = await page.goto(path)
+    expect(response?.status(), path).toBe(404)
+  }
+  // Under /cs/ the page that says so is Czech.
+  await expect(page.getByRole('heading', { name: 'Tady nic není' })).toBeVisible()
 })
 
 test('the Instagram post in Hello loads on a click, and nothing before it', async ({ page }) => {

@@ -10,7 +10,11 @@ export { PAGES }
  * the app runs, so it marks the moment.
  */
 export async function waitForApp(page: Page) {
-  await expect(page.getByRole('button', { name: /Switch to (dark|light) theme/ })).toBeVisible()
+  await expect(
+    page.getByRole('button', {
+      name: /Switch to (dark|light) theme|Přepnout na (tmavý|světlý) vzhled/,
+    })
+  ).toBeVisible()
 }
 
 /**
@@ -33,5 +37,8 @@ export async function expectCleanTakeover(page: Page, path: string) {
   expect(unexpected).toEqual([])
 }
 
-/** Every page, and an address that is none. */
-export const TAKEOVER_PATHS = [...PAGES, '/no-such-page']
+/** A post in Czech, and so the interface around it. */
+export const CZECH_POST = '/cs/blog/nevybirejte-penize-z-bankomatu'
+
+/** Every page, a Czech one, and an address that is none, in each language. */
+export const TAKEOVER_PATHS = [...PAGES, CZECH_POST, '/no-such-page', '/cs/no-such-page']

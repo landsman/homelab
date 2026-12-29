@@ -2,6 +2,7 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import { expect } from '@playwright/test'
 import { ROUTES } from '@/app/routes'
+import { waitForApp } from '../../e2e/takeover.ts'
 import { AppWorld } from '../support/world.ts'
 
 Given('I am on the home page', async function (this: AppWorld) {
@@ -41,6 +42,8 @@ Then('I am offered a link to {string}', async function (this: AppWorld, name: st
 })
 
 When('I open the picture {string}', async function (this: AppWorld, alt: string) {
+  // The button is in the file before React is, and a click then does nothing.
+  await waitForApp(this.page)
   await this.page.getByRole('button', { name: new RegExp(alt) }).click()
 })
 

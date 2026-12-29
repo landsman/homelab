@@ -52,3 +52,10 @@ test('names its own address and link-preview card', async ({ request, baseURL })
   expect(response.status()).toBe(200)
   expect(response.headers()['content-type']).toContain('image/png')
 })
+
+// page.css gives the room above a heading to the body's first element. Only a
+// deploy has Tag Manager's code, which once stood before the page and took it.
+test('the page comes first in its body', async ({ request }) => {
+  const html = await (await request.get('/blog')).text()
+  expect(html).toMatch(/<body[^>]*>(?:<!--.*?-->)*<main/)
+})

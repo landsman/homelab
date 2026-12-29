@@ -12,7 +12,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  column-gap: var(--links-gap-column);
+  gap: var(--space-tight) var(--links-gap-column);
+}
+/* A long title wraps on a phone: its lines hold together, apart from the date. */
+.blog-list a {
+  line-height: 1.4;
+}
+.blog-list li + li {
+  margin-top: var(--space);
 }
 .blog-list time,
 .blog-hidden,
@@ -95,9 +102,11 @@ button.blog-video:focus-visible {
   margin-top: var(--space);
 }
 
-/* A link in a post's text is underlined by the text itself, not by the site's
+/* A link in a post's text, or a post's title in the list, is underlined by the text itself, not by the site's
    box under the link (links.css): that box keeps a link on one line, and a long
-   address on one line pushes the page sideways on a phone (WCAG 1.4.10). */
+   address on one line pushes the page sideways on a phone (WCAG 1.4.10). Under a
+   title of two lines it is one bar across the page. */
+.blog-list a,
 .blog-post .content a {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -105,10 +114,12 @@ button.blog-video:focus-visible {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
+.blog-list a:is(:hover, :focus-visible),
 .blog-post .content a:hover,
 .blog-post .content a:focus-visible {
   text-decoration-thickness: var(--underline-height);
 }
+.blog-list a::after,
 .blog-post .content a::before,
 .blog-post .content a::after {
   content: none;
@@ -327,7 +338,8 @@ button.blog-video:focus-visible {
 }
 
 /* Words with a tooltip, `<Hint text="…">`: one box, so the tooltip has one
-   place to point at when the line wraps. */
+   place to point at when the line wraps. A line can break right after a box, so
+   a full stop goes inside it, or it lands alone on the next line. */
 .blog-post .content .blog-hint {
   display: inline-block;
   text-decoration: underline dotted;

@@ -67,9 +67,10 @@ function Shell({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
       <body>
-        {/* Text, not an element, so React hydrates what the browser parsed. */}
-        {GTM_ID && <noscript dangerouslySetInnerHTML={{ __html: gtmNoscript(GTM_ID) }} />}
         {children}
+        {/* After the page, so page.css's `:first-child` still finds it. Text, not
+            an element, so React hydrates what the browser parsed. */}
+        {GTM_ID && <noscript dangerouslySetInnerHTML={{ __html: gtmNoscript(GTM_ID) }} />}
         <Scripts />
       </body>
     </html>

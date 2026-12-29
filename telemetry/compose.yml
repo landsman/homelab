@@ -59,7 +59,7 @@ services:
   # slices (google/cadvisor#3728)
   telegraf:
     <<: *hardened
-    image: telegraf:1.40.4
+    image: telegraf:1.41.0
     container_name: telegraf
     restart: unless-stopped
     # its own unprivileged user, not the entrypoint's root-then-drop
@@ -96,7 +96,7 @@ services:
   # the login in front of Loki and Prometheus (gateway/nginx.conf); loopback only, as before
   gateway:
     <<: *hardened
-    image: nginxinc/nginx-unprivileged:1.29.8-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+    image: nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
     container_name: gateway
     restart: unless-stopped
     # nginx's temp files and pid, on a read-only root
@@ -164,7 +164,7 @@ services:
 
   grafana:
     <<: *hardened
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     container_name: grafana
     restart: unless-stopped
     # backend plugins, the Prometheus and Loki data sources included, unpack

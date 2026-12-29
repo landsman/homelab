@@ -117,11 +117,11 @@ hidden: true
 - A picture beside a post, `.jpg`, `.png` or `.webp`, is served at
   `/assets/blog/<name>` (`vite/post-pictures.ts`), in the front matter and in the
   text alike. The year is not in the address, so name it after the post; two of one
-  name stop the build.
+  name stop the build, and so does a post naming one that is not there.
 - `medium` is optional: the address of the post's copy on Medium. A note for us, to
   know where else to make an edit; the page does not use it. The post here is the
   original, so the canonical link goes the other way: set it on Medium, in the
-  story's settings, to the address here.
+  story's settings, to the address here, once the post is no longer hidden.
 - `hidden: true` leaves a post out of the list and the sitemap and asks
   search engines to stay out: it is read by its address only. `/blog?qa=true`
   lists it anyway, marked, to check it before it is out. Its title and address
@@ -140,7 +140,7 @@ play. A thumbnail that cannot be fetched stops the build.
 `<Instagram id="…" title="…" />` waits the same way, showing its title;
 `id` is the part after `/p/` or `/reel/` in the post's address. `blur="data:…"`
 puts a blurred hint of its picture under the button, 32×18 pixels made from a
-16:9 screenshot of it: `cwebp -resize 32 18 shot.png -o tiny.webp`, then
+16:9 screenshot of it, kept out of `content/`: `cwebp -resize 32 18 shot.png -o tiny.webp`, then
 `base64 -i tiny.webp` after `data:image/webp;base64,`.
 `<PhotoHint commons="…" alt="…" title="…">words</PhotoHint>` puts a photo from
 Wikimedia Commons behind a few words, fetched the same way; `commons` is the

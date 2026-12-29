@@ -82,6 +82,14 @@ button.blog-video:focus-visible {
   background: var(--color-bg);
 }
 
+/* On a phone a title takes two lines: a taller frame keeps it clear of the
+   play badge. */
+@media (max-width: 30rem) {
+  .blog-video:has(.blog-video-title) {
+    aspect-ratio: 4 / 3;
+  }
+}
+
 /* An Instagram post, once opened: its picture is 4:5, and the bars Instagram
    puts above and under it are 208px tall whatever the width. */
 .blog-instagram {
@@ -285,6 +293,9 @@ button.blog-video:focus-visible {
 }
 .blog-post .content hr + h2 ~ * {
   font-size: var(--font-size-small);
+}
+.blog-post .content hr + h2 ~ h3 {
+  font-size: var(--font-size-base);
 }
 
 /* A table spans the column in a frame like a code block's, with room around

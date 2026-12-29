@@ -33,14 +33,30 @@ export const commonsIds = (source: string): string[] =>
     file. The address has no year in it, like a post's, so no two share a name. */
 export function ownPictures(files: string[]): Map<string, string> {
   const pictures = new Map<string, string>()
-  for (const file of files.filter(file => /\.(jpg|png|webp)$/.test(file))) {
+  for (const file of files.filter(file => /^\d{4}\/[^/]+\.(jpg|png|webp)$/.test(file))) {
     const path = `/assets/blog/${basename(file)}`
     if (pictures.has(path)) throw new Error(`blog: two pictures are named ${basename(file)}`)
     pictures.set(path, file)
   }
   return pictures
 }
-const readOwn = () => ownPictures(readdirSync(POSTS, { recursive: true, encoding: 'utf8' }))
+
+/** The pictures a post names as lying beside it that do not: a typo, or a file
+    type the build does not take. */
+export const missingPictures = (source: string, own: Map<string, string>): string[] =>
+  [...source.matchAll(/\/assets\/blog\/[^/\s"')]+\.\w+/g)]
+    .map(([path]) => path)
+    .filter(path => !own.has(path))
+
+const readOwn = () => {
+  const files = readdirSync(POSTS, { recursive: true, encoding: 'utf8' })
+  const own = ownPictures(files)
+  for (const file of files.filter(file => file.endsWith('.mdx'))) {
+    const missing = missingPictures(readFileSync(POSTS + file, 'utf8'), own)
+    if (missing.length) throw new Error(`blog: ${file} names ${missing.join(', ')}, not beside it`)
+  }
+  return own
+}
 
 /** Every picture to fetch for the posts: its address on the site, and how to get it. */
 const allPictures = () =>

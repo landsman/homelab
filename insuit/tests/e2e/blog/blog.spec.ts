@@ -221,6 +221,12 @@ test('the Instagram post in Hello loads on a click, and nothing before it', asyn
   await waitForApp(page)
   const show = page.getByRole('button', { name: /^Show the Instagram post: / })
   await expect(show).toContainText('Bleeding me dry')
+  // Its title, two lines on a phone, stays clear of the play badge.
+  const box = (selector: string) =>
+    show.locator(selector).evaluate(el => el.getBoundingClientRect())
+  expect((await box('.video-badge')).bottom).toBeLessThanOrEqual(
+    (await box('.blog-video-title')).top
+  )
   expect(instagram).toEqual([])
 
   await show.click()

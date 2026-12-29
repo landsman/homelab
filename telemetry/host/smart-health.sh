@@ -11,7 +11,7 @@ set -eu
 #   collect    (default) write the metrics file, as root
 #   selftest   start a long self-test on every SATA disk, as root
 #   disks      list the SATA disks it reads, as "<device> <type>"
-#   parse <disk>  read `smartctl -A -l selftest` output on stdin, print metrics
+#   parse <disk>  read `smartctl -c -A -l selftest` output on stdin, print metrics
 #
 # ponytail: the attribute names are the Kingston/Phison ones the cluster's A400s
 # use; another vendor's disk adds its own name to parse().
@@ -26,16 +26,24 @@ parse() {
     $2 == "SSD_Life_Left" { m("life_left_percent", $10) }
     $2 == "Lifetime_Writes_GiB" { m("host_written_bytes", sprintf("%.0f", $10 * 1073741824)) }
     $2 == "Flash_Writes_GiB" { m("flash_written_bytes", sprintf("%.0f", $10 * 1073741824)) }
+    # some A400s of the same model and firmware run no self-test at all (capabilities 0x00);
+    # for those nothing is printed, or the overdue alert would fire for good.
+    # Not "No Conveyance Self-test supported.", which contains the same words
+    /^[ \t]*Self-test supported\./ { can = 1 }
     # the newest finished test; one still running or cut short says nothing yet
     /^# *[0-9]+ / && !done {
       # hours that are not a number (a SCSI log has "-") would make node-exporter refuse the whole file
       if ($0 ~ /in progress|Aborted|Interrupted/ || $(NF - 1) !~ /^[0-9]+$/) next
       done = 1
-      m("selftest_failed", ($0 ~ /Completed without error/) ? 0 : 1)
-      m("selftest_hours", $(NF - 1))
+      failed = ($0 ~ /Completed without error/) ? 0 : 1
+      hours = $(NF - 1)
     }
     # never tested reads as tested at hour 0, so the overdue alert sees it
-    END { if (!done) m("selftest_hours", 0) }'
+    END {
+      if (!can) exit
+      if (done) m("selftest_failed", failed)
+      m("selftest_hours", done ? hours : 0)
+    }'
 }
 
 # ATA disks as "<device> <type>"; --scan-open, as the packaged collector: plain --scan types a SATA disk "scsi", which hides its attributes
@@ -57,7 +65,7 @@ collect() {
   echo "$list" | while read -r dev type; do
     [ -n "$dev" ] || continue
     # smartctl's exit code is a bitmask of disk findings, not a failure to read
-    smartctl -A -l selftest -d "$type" "$dev" | parse "$dev"
+    smartctl -c -A -l selftest -d "$type" "$dev" | parse "$dev"
   done > "$tmp"
   mv "$tmp" "$OUT"
 }

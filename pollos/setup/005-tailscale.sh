@@ -38,6 +38,10 @@ set -eu
 # node is authenticated you can re-run with no key to reconcile tags/SSH (so an
 # expired 90-day key never blocks a re-run).
 #
+# Upgrade an enrolled box to one version, from the laptop:
+#   ssh <box>.pollos 'sudo sh -s upgrade 1.106.6' < pollos/setup/005-tailscale.sh
+# If it gets cut off, run it again; the log is `journalctl -u tailscale-upgrade`.
+#
 # Optional env:
 #   TS_TAGS=tag:pollos   ACL tags to advertise (must be allowed by the key)
 #   TS_SSH=1             also enable Tailscale SSH (auth via tailnet identity)
@@ -51,6 +55,27 @@ set -eu
 # need root. bail early with a clear message rather than failing halfway.
 if [ "$(id -u)" -ne 0 ]; then
   echo "run this as root (e.g. sudo -i first)." >&2
+  exit 1
+fi
+
+# Exits before the `tailscale up` below, which would reset the box's tags to TS_TAGS.
+if [ "${1:-}" = upgrade ]; then
+  version="${2:?usage: 005-tailscale.sh upgrade <version>}"
+  case "$version" in
+    *[!0-9.]*) echo "not a version: $version" >&2; exit 1 ;;
+  esac
+  if [ "$(dpkg-query -W -f='${Version}' tailscale)" != "$version" ]; then
+    # its own systemd unit: the package restarts tailscaled, which carries this SSH
+    # session, and a dropped session must not leave dpkg half done.
+    systemd-run --quiet --collect --wait --unit=tailscale-upgrade \
+      --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_MODE=l \
+      sh -c "apt-get update -q && apt-get install -y -q --only-upgrade tailscale=$version"
+    tailscale wait --timeout=60s
+  fi
+  echo "$(hostname -s): $(dpkg-query -W -f='${Version}' tailscale), $(tailscale ip -4)"
+  exit 0
+elif [ "$#" -gt 0 ]; then
+  echo "unknown command: $1" >&2
   exit 1
 fi
 

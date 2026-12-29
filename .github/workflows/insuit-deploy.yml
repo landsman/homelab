@@ -12,9 +12,17 @@ on:
       - 'insuit/content/**'
   workflow_dispatch:
 
+# A newer push to main takes over from the deploy still going, job by job. Side
+# by side, the older one failed waiting for its commit to be live, or could
+# finish last and put the old site back.
 jobs:
   infra:
     runs-on: ubuntu-latest
+    # Waits instead: an apply killed halfway leaves the state locked. Of the
+    # deploys waiting here, only the newest goes on.
+    concurrency:
+      group: insuit-deploy-infra
+      cancel-in-progress: false
     # A step that hangs fails the job here instead of holding a runner for
     # the six hours GitHub allows by default.
     timeout-minutes: 10
@@ -54,6 +62,9 @@ jobs:
   # gated on change, since the deploy always needs it).
   og:
     runs-on: ubuntu-latest
+    concurrency:
+      group: insuit-deploy-og
+      cancel-in-progress: true
     timeout-minutes: 10
     defaults:
       run:
@@ -84,6 +95,10 @@ jobs:
   content:
     needs: [infra, og]
     runs-on: ubuntu-latest
+    # Not og's group: this job of an older deploy would cancel a newer one's og.
+    concurrency:
+      group: insuit-deploy-content
+      cancel-in-progress: true
     timeout-minutes: 10
     environment: production
     steps:

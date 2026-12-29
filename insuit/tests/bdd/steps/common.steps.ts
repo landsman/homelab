@@ -29,7 +29,8 @@ Then('I see the heading {string}', async function (this: AppWorld, name: string)
 
 Then('I see the hint {string}', async function (this: AppWorld, hint: string) {
   // The hint is drawn by CSS (tooltip.css), so it is checked where it is drawn.
-  const hinted = this.page.locator(`[data-tooltip="${hint}"]`)
+  // Two may share the words: the one pointed at or focused is meant.
+  const hinted = this.page.locator(`[data-tooltip="${hint}"]:is(:hover, :focus-visible)`)
   await expect.poll(() => hinted.evaluate(el => getComputedStyle(el, '::after').opacity)).toBe('1')
 })
 

@@ -144,7 +144,8 @@ video waits as a play button over its thumbnail. `vite/post-pictures.ts` fetches
 thumbnail from YouTube when the site is built, keeps it in
 `node_modules/.cache`, and writes it into the build, never into the repo. A
 reader gets it from the site and asks YouTube for nothing until they press
-play. A thumbnail that cannot be fetched stops the build.
+play. A thumbnail that cannot be fetched stops the build. A video filmed upright,
+such as a Short, takes `portrait`, for a 9:16 frame: `<YouTube id="…" title="…" portrait />`.
 `<Instagram id="…" title="…" />` waits the same way, showing its title;
 `id` is the part after `/p/` or `/reel/` in the post's address. `blur="data:…"`
 puts a blurred hint of its picture under the button, 32×18 pixels made from a

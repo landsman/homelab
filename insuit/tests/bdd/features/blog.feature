@@ -41,6 +41,10 @@ Feature: Reading the blog
     Given I open the post "hello"
     Then I am offered a button to play the video
 
+  Scenario: A video filmed upright has an upright frame
+    Given I open the post "hello"
+    Then the video "A little paws to relax, a Short" is taller than it is wide
+
   Scenario: Pointing at a video says what a click does
     Given I open the post "hello"
     When I point at the video

@@ -58,6 +58,13 @@
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--image-radius);
 }
+/* A video filmed upright, whole on the screen at once. Its thumbnail is 16:9 like
+   any other, the video in its middle: the crop takes the sides off. */
+.blog-video-portrait {
+  width: min(100%, 360px, 80svh * 9 / 16);
+  margin-inline: auto;
+  aspect-ratio: 9 / 16;
+}
 button.blog-video {
   cursor: pointer;
 }

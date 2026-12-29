@@ -9,6 +9,8 @@ type Props = {
   title: string
   /** A picture under the play button, in place of the video's thumbnail. */
   poster?: string
+  /** Filmed upright, such as a Short: a 9:16 frame instead of 16:9. */
+  portrait?: boolean
 }
 
 /**
@@ -19,13 +21,16 @@ type Props = {
  * youtube-nocookie sets no cookies until playback — the CV's videos do the
  * same (features/cv/project-dialog.tsx).
  */
-export function YouTube({ id, title, poster }: Props) {
+export function YouTube({ id, title, poster, portrait }: Props) {
+  // One shape for the button and the player, so nothing moves on play.
+  const className = portrait ? 'blog-video blog-video-portrait' : 'blog-video'
   return (
     <ClickToLoad
+      className={className}
       label={m.common_video_play({ title })}
       hint={m.common_video_play_hint()}
       frame={{
-        className: 'blog-video',
+        className,
         src: `https://www.youtube-nocookie.com/embed/${id}?autoplay=1`,
         // The player, named by its video; "Play the video" was the button.
         title,

@@ -404,7 +404,7 @@ test("an older video's 4:3 thumbnail is cropped to the frame, its black bars gon
     })
   )
   await page.goto(HELLO)
-  const button = page.getByRole('button', { name: /^Play the video: / })
+  const button = page.getByRole('button', { name: /^Play the video: Rick Astley/ })
   const picture = button.locator('img')
   await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(360)
   const inside = await button.evaluate(el => el.clientHeight)
@@ -412,10 +412,26 @@ test("an older video's 4:3 thumbnail is cropped to the frame, its black bars gon
   await expect(picture).toHaveCSS('object-fit', 'cover')
 })
 
+test('a portrait video has an upright frame, whole on a phone, that play keeps', async ({
+  page,
+}) => {
+  await page.route(/youtube-nocookie/, route => route.fulfill({ body: '' }))
+  await page.setViewportSize(NARROW_PHONE)
+  await page.goto(HELLO)
+  await waitForApp(page)
+  const button = page.getByRole('button', { name: /^Play the video: A little paws/ })
+  const size = (el: Element) => ({ w: el.clientWidth, h: el.clientHeight })
+  const before = await button.evaluate(size)
+  expect(before.h / before.w).toBeCloseTo(16 / 9, 1)
+  expect(before.h).toBeLessThan(NARROW_PHONE.height)
+  await button.click()
+  expect(await page.locator('iframe').evaluate(size)).toEqual(before)
+})
+
 test('pressing play hands focus to the player, named by its video', async ({ page }) => {
   await page.goto(HELLO)
   await waitForApp(page)
-  await page.getByRole('button', { name: /^Play the video: / }).click()
+  await page.getByRole('button', { name: /^Play the video: Rick Astley/ }).click()
   const player = page.locator('iframe')
   await expect(player).toBeFocused()
   await expect(player).toHaveAttribute('title', 'Rick Astley: Never Gonna Give You Up')
@@ -424,7 +440,7 @@ test('pressing play hands focus to the player, named by its video', async ({ pag
 test('the video says what a click does, on hover and on keyboard focus', async ({ page }) => {
   await page.goto(HELLO)
   await waitForApp(page)
-  const play = page.getByRole('button', { name: /^Play the video: / })
+  const play = page.getByRole('button', { name: /^Play the video: Rick Astley/ })
   await expect(play).toHaveAttribute('data-tooltip', 'Play video')
   const shown = () => play.evaluate(el => getComputedStyle(el, '::after').opacity)
 

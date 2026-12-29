@@ -636,6 +636,21 @@ test('a post and its translation link each other by an icon, named in its own la
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
 })
 
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+
+  test("the translation's tooltip appears without sliding in", async ({ page }) => {
+    await expectCleanTakeover(page, HELLO)
+    const czech = page.getByRole('link', { name: 'Číst česky' })
+    const bubble = () =>
+      czech.evaluate(el => {
+        const style = getComputedStyle(el, '::after')
+        return [style.transform, style.transitionProperty]
+      })
+    expect(await bubble()).toEqual(['none', 'opacity'])
+  })
+})
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
 

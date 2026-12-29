@@ -73,12 +73,15 @@
   height: auto;
   background: var(--color-fg);
   transform: translate(0, 4px);
-  transition:
-    opacity var(--speed),
-    transform var(--speed);
 }
 .blog-translation[data-tooltip]:is(:hover, :focus-visible)::after {
   transform: none;
+}
+/* Appears without sliding in, as every other tooltip does then (tooltip.css). */
+@media (prefers-reduced-motion: reduce) {
+  .blog-translation[data-tooltip]::after {
+    transform: none;
+  }
 }
 /* One box, so its tooltip has one place to point at when the line wraps. */
 .blog-updated {

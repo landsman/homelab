@@ -16,8 +16,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 stack=$(cd "${1:-$here/..}" && pwd)
 users=${USERS_FILE:-$here/users.txt}
 img=${HTPASSWD_IMAGE:-httpd:2.4.72-alpine}
-# nginx checks a password on every request, synchronously and with no cache; the passwords are 40 random
-# characters, so a low cost loses nothing. Prometheus caches the check, so its own users keep the default.
+# nginx checks a password on every request, synchronously and with no cache; the passwords are some 37
+# random characters, so a low cost loses nothing. Prometheus caches the check, so its own users keep the default.
 nginx_cost=${NGINX_BCRYPT_COST:-5}
 
 secrets=$stack/secrets
@@ -79,12 +79,12 @@ printf 'proxy_set_header Authorization "Basic %s";\n' \
   "$(printf 'prometheus-gateway:%s' "$(secret prometheus-gateway)" | base64 | tr -d '\n')" > "$stage/gateway/prometheus-auth.conf"
 
 # a web.yml without users would start Prometheus open, so a failed hash stops here
-users=$(hash 10 $internal)
-[ "$(echo "$users" | grep -c :)" = 2 ] || { echo "could not hash Prometheus's own users" >&2; exit 1; }
+hashed=$(hash 10 $internal)
+[ "$(echo "$hashed" | grep -c :)" = 2 ] || { echo "could not hash Prometheus's own users" >&2; exit 1; }
 {
   echo "# built by gateway/credentials.sh; the gateway and Prometheus's scrape of itself"
   echo "basic_auth_users:"
-  echo "$users" | sed 's/^\([^:]*\):\(.*\)$/  \1: "\2"/'
+  echo "$hashed" | sed 's/^\([^:]*\):\(.*\)$/  \1: "\2"/'
 } > "$stage/prometheus/web.yml"
 secret prometheus-self > "$stage/prometheus/self.password"
 secret prometheus > "$stage/prometheus/loki.password"

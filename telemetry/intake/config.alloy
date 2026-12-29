@@ -123,7 +123,7 @@ declare "tenant" {
   }
 
   // the lists live in this repo, so a box cannot widen its own; reread on change, no restart.
-  // A line is a prefix, or a whole name with a trailing $ (allow/README.md)
+  // A line is a prefix, or a whole name with a trailing $ (intake/README.md)
   local.file "metrics" {
     filename = "/etc/alloy/intake/allow/" + argument.namespace.value + ".txt"
   }

@@ -181,7 +181,8 @@ Once per host, as an admin with sudo — the Docker user has none:
 # on the Pi only: memory accounting for rootless containers, then reboot
 sudo sh telemetry/host/docker-host.sh && sudo reboot
 
-# on the Pi only: its journal into Loki, from the host, after the first make deploy (it makes the password)
+# on the Pi only: its journal into Loki, from the host, after the first make deploy (it makes the password).
+# It copies the password and the config: run it again after either changes, or the journal stops at a 401
 curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/journal.sh | sudo sh -s install ~containers/dev/apps/telemetry
 
 # on every host, the Pi and each pollos box

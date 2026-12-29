@@ -1,4 +1,4 @@
-# Who may reach Loki and Prometheus through the gateway, and as what (gateway/README.md).
+# Who may reach Loki and Prometheus through the gateway, and as what (the gateway in ../README.md).
 # One line per caller: <user> <loki> <prometheus>
 #   loki:       write:<tenant>, read:<tenant>, metrics, or -
 #   prometheus: read, write, or -

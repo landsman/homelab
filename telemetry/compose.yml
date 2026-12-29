@@ -156,7 +156,8 @@ services:
       - "--server.http.listen-addr=127.0.0.1:12345"
       - "--storage.path=/tmp/alloy"
       - "/etc/alloy/intake/config.alloy"
-    # intake-edge only for its port: Docker publishes none for a container on internal networks alone
+    # intake-edge only for its port: Docker publishes none for a container on internal networks alone. It also
+    # gives the intake, which parses what a box sends, a way out to the internet: the price of the port
     networks: [intake, intake-edge]
     depends_on:
       - gateway

@@ -53,3 +53,12 @@ Then(
     )
   }
 )
+
+Then('search engines are told its address here is the original', async function (this: AppWorld) {
+  // The build's own site may not be this server: the path is what counts.
+  const { pathname } = new URL(this.page.url())
+  await expect(this.page.locator('link[rel="canonical"]')).toHaveAttribute(
+    'href',
+    new RegExp(`^https?://[^/]+${pathname}$`)
+  )
+})

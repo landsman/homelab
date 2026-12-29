@@ -61,8 +61,6 @@ jobs:
       TF_VAR_betteruptime_api_token: ${{ secrets.POLLOS_BETTERUPTIME_API_TOKEN }}
       TF_VAR_tailscale_oauth_client_id: ${{ secrets.POLLOS_TAILSCALE_OAUTH_CLIENT_ID }}
       TF_VAR_tailscale_oauth_client_secret: ${{ secrets.POLLOS_TAILSCALE_OAUTH_CLIENT_SECRET }}
-      # the zoo box's tailnet hostname, which gets tag:zoo; unset, Terraform tags nothing
-      TF_VAR_zoo_box: ${{ vars.POLLOS_ZOO_BOX }}
       AWS_ACCESS_KEY_ID: ${{ secrets.POLLOS_CZ_R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.POLLOS_CZ_R2_SECRET_ACCESS_KEY }}
     steps:

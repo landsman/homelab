@@ -2,7 +2,7 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import { expect } from '@playwright/test'
 import { ROUTES } from '@/app/routes'
-import { AppWorld } from '../support/world.ts'
+import { AppWorld } from '@tests/bdd/support/world'
 
 Given('I open the blog with {string}', async function (this: AppWorld, query: string) {
   await this.page.goto(`${ROUTES.blog}${query}`)

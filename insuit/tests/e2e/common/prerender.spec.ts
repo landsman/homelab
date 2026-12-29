@@ -1,5 +1,5 @@
-import { test, expect } from '../fixture'
-import { expectCleanTakeover, PAGES, TAKEOVER_PATHS } from '../takeover'
+import { test, expect } from '@tests/e2e/fixture'
+import { expectCleanTakeover, PAGES, TAKEOVER_PATHS } from '@tests/e2e/takeover'
 import { ROUTES } from '@/app/routes'
 
 // Every page is an HTML file written at build time. These pin that down: the

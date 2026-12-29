@@ -65,7 +65,9 @@ other files only reference custom properties.
 4. Its words in `messages/en.json` (below), an e2e spec and a Cucumber scenario.
 
 Inside `src/`, import through the `@/` alias (`@/app/routes`), never a relative
-path — oxlint rejects `./` and `../` there.
+path — oxlint rejects `./` and `../` there. A test reaches out of its folder
+through an alias too: `@/`, `@tests/`, `@scripts/`, and `@plugins/` for `vite/`;
+only `./` stays.
 
 A path to an icon or a font under `public/` goes in `src/app/assets.ts`, not
 into the component as a literal.

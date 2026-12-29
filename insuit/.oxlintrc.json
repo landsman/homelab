@@ -19,6 +19,22 @@
           }
         ]
       }
+    },
+    {
+      "files": ["tests/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["../*"],
+                "message": "Import through an alias: @/ is src, @plugins/ is vite, @tests/ and @scripts/ are the folders of that name."
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "ignorePatterns": ["dist/", "node_modules/", "src/paraglide/", "src/routeTree.gen.ts"]

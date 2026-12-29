@@ -1,5 +1,5 @@
-import { test, expect } from '../fixture'
-import { waitForApp } from '../takeover'
+import { test, expect } from '@tests/e2e/fixture'
+import { waitForApp } from '@tests/e2e/takeover'
 import { ROUTES } from '@/app/routes'
 
 test('the footer leads to the contact page and back', async ({ page }) => {

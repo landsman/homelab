@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { test, expect } from '../fixture'
-import { TAKEOVER_PATHS, waitForApp } from '../takeover'
+import { test, expect } from '@tests/e2e/fixture'
+import { TAKEOVER_PATHS, waitForApp } from '@tests/e2e/takeover'
 import { ROUTES } from '@/app/routes'
 
 // What a machine can check of WCAG 2.2 AA, on every page and with each dialog

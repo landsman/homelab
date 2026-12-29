@@ -2,7 +2,12 @@
   // `paths` lives here too: Playwright reads the tsconfig nearest the specs,
   // not the tests project below.
   "compilerOptions": {
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@tests/*": ["./tests/*"],
+      "@plugins/*": ["./vite/*"],
+      "@scripts/*": ["./scripts/*"]
+    }
   },
   "files": [],
   "references": [

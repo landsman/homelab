@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { sitemaps } from '../../vite/sitemap.ts'
+import { sitemaps } from '@plugins/sitemap'
 
 const post = (slug: string, published: string, updated?: string) => ({
   slug,

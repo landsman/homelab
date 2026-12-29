@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect } from '../fixture'
+import { test, expect } from '@tests/e2e/fixture'
 import { ROUTES } from '@/app/routes'
 
 test.beforeEach(async ({ page }) => {

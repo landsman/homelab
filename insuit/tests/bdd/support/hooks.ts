@@ -1,7 +1,7 @@
 import { After, AfterAll, Before, BeforeAll } from '@cucumber/cucumber'
 import { chromium, type Browser } from '@playwright/test'
 import { spawn, type ChildProcess } from 'node:child_process'
-import { DESKTOP } from '../../viewports.ts'
+import { DESKTOP } from '@tests/viewports'
 import { AppWorld, BASE_URL } from './world.ts'
 
 let browser: Browser

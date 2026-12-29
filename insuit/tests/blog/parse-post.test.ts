@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { checkUnique, parsePost } from '../../vite/blog.ts'
+import { checkUnique, parsePost } from '@plugins/blog'
 
 const front = (lines: string) => `---\n${lines}\n---\n\nBody with **bold**.\n`
 const valid = 'title: Hello: again\ndescription: First.\nlang: cs\npublished: 2026-10-06'

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { rehypeNumberCode } from '../../vite/blog.ts'
+import { rehypeNumberCode } from '@plugins/blog'
 
 type Node = {
   type: string

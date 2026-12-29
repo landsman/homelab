@@ -1,4 +1,4 @@
-import { test, expect } from '../fixture'
+import { test, expect } from '@tests/e2e/fixture'
 import { ROUTES } from '@/app/routes'
 
 test('the home page leads to what I offer, and that to the CV behind it', async ({ page }) => {

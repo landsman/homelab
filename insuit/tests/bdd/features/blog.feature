@@ -24,13 +24,16 @@ Feature: Reading the blog
 
   Scenario: Around a Czech post, the page is Czech too
     Given I open the blog with "?qa=true"
-    When I follow "Nevybírejte peníze z bankomatu"
+    When I follow "Číst česky"
+    And I follow "Nevybírejte peníze z bankomatu"
     Then I see the heading "Nevybírejte peníze z bankomatu"
     And I am offered a link to "Zpět"
 
-  Scenario: The list says which post is in Czech
+  Scenario: The English list keeps to English, the Czech one marks the English posts
     Given I open the blog with ""
-    Then the post "Nevybírejte peníze z bankomatu" is marked "Czech"
+    Then I am not offered a link to "Nevybírejte peníze z bankomatu"
+    When I follow "Číst česky"
+    Then the post "Ban fireworks the way we banned freons" is marked "angličtina"
 
   Scenario: Checking hidden posts before they are out
     Given I open the blog with "?qa=true"
@@ -104,12 +107,14 @@ Feature: Reading the blog
 
   Scenario: Back from a Czech post leads to the posts in Czech
     Given I open the blog with "?qa=true"
-    When I follow "Nevybírejte peníze z bankomatu"
+    When I follow "Číst česky"
+    And I follow "Nevybírejte peníze z bankomatu"
     And I follow "Zpět"
     Then I see the heading "Články"
 
   Scenario: A Czech post keeps a one-letter word with the word after it
     Given I open the blog with ""
-    When I follow "Nevybírejte peníze z bankomatu"
+    When I follow "Číst česky"
+    And I follow "Nevybírejte peníze z bankomatu"
     Then "z" and "bankomatu" in the title never part at the end of a line
     And "u" and "nás" in the text never part at the end of a line

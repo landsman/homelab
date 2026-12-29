@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { POST_ROUTES } from '@/app/routes'
-import type { PostLang } from '@/features/blog/post.types'
 import { shownTitle } from '@/features/blog/nbsp'
 import { POSTS, formatDate } from '@/features/blog/posts'
 import { m } from '@/paraglide/messages.js'
@@ -15,11 +14,12 @@ export function BlogPage() {
   const [qa, setQa] = useState(false)
   useEffect(() => setQa(new URLSearchParams(search).get('qa') === 'true'), [search])
   const listed = qa ? POSTS : POSTS.filter(post => !post.hidden)
-  // A post and its translation are one entry, in the page's language.
+  // The English list is English only. The Czech one keeps the English posts
+  // too, but a post and its translation are one entry there, in Czech.
   const posts = listed.filter(
     post =>
       post.lang === getLocale() ||
-      !listed.some(other => other.slug === post.translation && other.lang === getLocale())
+      (getLocale() === 'cs' && !listed.some(other => other.slug === post.translation))
   )
 
   return (
@@ -40,7 +40,7 @@ export function BlogPage() {
                 {post.lang !== getLocale() && (
                   <>
                     {' '}
-                    <span className="blog-lang">{languageName(post.lang)}</span>
+                    <span className="blog-lang">{m.blog_lang_en()}</span>
                   </>
                 )}
               </span>
@@ -53,9 +53,3 @@ export function BlogPage() {
     </main>
   )
 }
-
-/** A language by its name in the page's own: "Czech" on an English page. From
-    the catalogue, not Intl.DisplayNames, whose words differ between the build's
-    runtime and the browser ("Angličtina" and "angličtina"), which React then
-    finds in the file as a different page. */
-const languageName = (lang: PostLang) => ({ en: m.blog_lang_en, cs: m.blog_lang_cs })[lang]()

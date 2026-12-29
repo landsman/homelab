@@ -78,10 +78,13 @@ echo "$list" | awk '$2 ~ /:/ { split($2, a, ":"); printf "%s %s;\n", $1, a[2] }'
 printf 'proxy_set_header Authorization "Basic %s";\n' \
   "$(printf 'prometheus-gateway:%s' "$(secret prometheus-gateway)" | base64 | tr -d '\n')" > "$stage/gateway/prometheus-auth.conf"
 
+# a web.yml without users would start Prometheus open, so a failed hash stops here
+users=$(hash 10 $internal)
+[ "$(echo "$users" | grep -c :)" = 2 ] || { echo "could not hash Prometheus's own users" >&2; exit 1; }
 {
   echo "# built by gateway/credentials.sh; the gateway and Prometheus's scrape of itself"
   echo "basic_auth_users:"
-  hash 10 $internal | sed 's/^\([^:]*\):\(.*\)$/  \1: "\2"/'
+  echo "$users" | sed 's/^\([^:]*\):\(.*\)$/  \1: "\2"/'
 } > "$stage/prometheus/web.yml"
 secret prometheus-self > "$stage/prometheus/self.password"
 secret prometheus > "$stage/prometheus/loki.password"

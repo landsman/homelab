@@ -394,6 +394,24 @@ test('a tall picture in the viewer fits the screen, its close button on it', asy
   expect(await page.evaluate(() => scrollY)).toBe(before)
 })
 
+test("an older video's 4:3 thumbnail is cropped to the frame, its black bars gone", async ({
+  page,
+}) => {
+  await page.route('**/assets/blog/youtube/**', route =>
+    route.fulfill({
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"/>',
+      contentType: 'image/svg+xml',
+    })
+  )
+  await page.goto(HELLO)
+  const button = page.getByRole('button', { name: /^Play the video: / })
+  const picture = button.locator('img')
+  await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalHeight)).toBe(360)
+  const inside = await button.evaluate(el => el.clientHeight)
+  expect(await picture.evaluate(el => el.clientHeight)).toBe(inside)
+  await expect(picture).toHaveCSS('object-fit', 'cover')
+})
+
 test('pressing play hands focus to the player, named by its video', async ({ page }) => {
   await page.goto(HELLO)
   await waitForApp(page)

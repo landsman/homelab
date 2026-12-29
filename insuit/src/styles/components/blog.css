@@ -31,6 +31,12 @@
 .blog-date {
   margin: var(--space-tight) 0 0;
 }
+/* In a monospaced font a full stop and a space are a whole letter wide each,
+   which leaves a hole after a Czech date's "19.". */
+.blog-list time,
+.blog-date {
+  word-spacing: -0.4ch;
+}
 /* One box, so its tooltip has one place to point at when the line wraps. */
 .blog-updated {
   display: inline-block;

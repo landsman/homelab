@@ -5,7 +5,7 @@ test('the home page leads to what I offer, and that to the CV behind it', async 
   await page.goto(ROUTES.home)
   await page.getByRole('link', { name: 'Work with me' }).click()
   await expect(page).toHaveURL(ROUTES.hire)
-  await expect(page).toHaveTitle('Work with me · Michal Landsman')
+  await expect(page).toHaveTitle('Work with me / Michal Landsman')
   await expect(page.getByRole('heading', { name: 'Work with me', level: 1 })).toBeVisible()
 
   // Counted from the year I started, not written down: it is right next year too.

@@ -53,7 +53,7 @@ test.describe('without JavaScript', () => {
 
   test('a hidden post is a page of its own, its text in the file', async ({ page }) => {
     await page.goto(HELLO)
-    await expect(page).toHaveTitle('Hello · Michal Landsman')
+    await expect(page).toHaveTitle('Hello, by Michal Landsman')
     await expect(page.getByRole('heading', { level: 1, name: 'Hello' })).toBeVisible()
     // The body is a chunk of its own; the build still writes it into the file.
     await expect(page.getByText('The blog starts here.')).toBeVisible()
@@ -176,7 +176,7 @@ test('Hello opens by its address, its body loaded in the browser', async ({ page
     dispatchEvent(new PopStateEvent('popstate'))
   }, HELLO)
 
-  await expect(page).toHaveTitle('Hello · Michal Landsman')
+  await expect(page).toHaveTitle('Hello, by Michal Landsman')
   await expect(page.getByRole('heading', { level: 1, name: 'Hello' })).toBeVisible()
   await expect(page.getByText('The blog starts here.')).toBeVisible()
 })

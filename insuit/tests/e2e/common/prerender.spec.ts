@@ -16,13 +16,13 @@ test.describe('without JavaScript', () => {
 
     await page.getByRole('link', { name: "Let's talk" }).click()
     await expect(page).toHaveURL(ROUTES.contact)
-    await expect(page).toHaveTitle("Let's talk · Michal Landsman")
+    await expect(page).toHaveTitle("Let's talk / Michal Landsman")
     await expect(page.getByRole('link', { name: 'GitHub' })).toBeVisible()
   })
 
   test('the CV has every job and project in the page itself', async ({ page }) => {
     await page.goto(ROUTES.cv)
-    await expect(page).toHaveTitle('Curriculum Vitae · Michal Landsman')
+    await expect(page).toHaveTitle('Curriculum Vitae / Michal Landsman')
     await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible()
     await expect(
       page.getByRole('button', { name: 'The Police of the Czech Republic' })
@@ -50,7 +50,7 @@ test.describe('without JavaScript', () => {
     const response = await page.goto('/no-such-page')
     expect(response?.status()).toBe(404)
     await expect(page.getByRole('heading', { name: 'Nothing here' })).toBeVisible()
-    await expect(page).toHaveTitle('Page not found · Michal Landsman')
+    await expect(page).toHaveTitle('Page not found / Michal Landsman')
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       'content',
       'noindex, nofollow'

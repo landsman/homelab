@@ -26,7 +26,7 @@ src/
   paraglide/          the compiled messages — generated, not committed
 content/              what the site says, apart from the app in src/
   cv/cv.md            the CV's source — edit this, not the components
-  blog/<year>/        the blog's posts, one MDX file each
+  blog/<year>/        the blog's posts, one MDX file each, their pictures beside them
 scripts/              the local preview server, and the check that Pages agrees with it
 bunfig.toml           makes Bun the runtime of every script, not only the launcher
 messages/en.json      every word of the interface, by key
@@ -34,13 +34,14 @@ project.inlang/       the locales, for Paraglide
 vite/cv.ts            builds the CV page's data and QR codes from cv.md
 vite/blog.ts          compiles each post's MDX, and serves its front matter apart
 vite/sitemap.ts       robots.txt and the sitemaps, written into the build
-vite/post-pictures.ts the posts' video thumbnails and Commons photos, fetched into the build
+vite/post-pictures.ts the posts' pictures: their own, video thumbnails and Commons photos
 public/               copied to the site as is
   assets/fonts/       self-hosted Fira Mono (SIL OFL)
   assets/icons/       masked glyphs + favicon
   assets/cv/          the CV's pictures
   _headers            Pages response headers: hashed files are cached for good
 tests/                vitest (blog/, cv/, i18n/, preview/), Playwright (e2e/), Cucumber (bdd/)
+                      a component's own test lies beside it: src/**/<name>.test.tsx
 links/                link.insuit.cz — see below
 og/                   the Open Graph card's source
 infra/                Terraform: the Pages projects only — see DNS cutover below
@@ -90,17 +91,19 @@ its front matter:
 
 ```markdown
 ---
+lang: en
+hidden: true
+published: 2026-10-06
 title: Hello
 description: One sentence, for the link preview.
-lang: en
-published: 2026-10-06
 updated: 2026-11-02
 image: /assets/blog/hello.jpg
 imageAlt: What the picture shows.
-hidden: true
 ---
 ```
 
+- `lang`, `hidden` and `published` come first, in that order; the tests hold
+  every post to it. The rest follows in any order.
 - `lang` is `en` or `cs`, the post's own language (`POST_LANGS` in
   `src/features/blog/post.types.ts`). The post is marked up in it, so a screen
   reader reads it right, and its `og:locale` says it too.
@@ -110,9 +113,17 @@ hidden: true
   checks out without history anyway.
 - `image` and `imageAlt` are optional, and go together: the picture a shared
   link shows in place of the site's card, a 1200×630 file under 300 kB in
-  `public/assets/blog/`. That one size serves Facebook, X and iMessage; keep
+  the post's own folder, `content/blog/<year>/`. That one size serves Facebook, X and iMessage; keep
   what matters off the edges, some trim them. Commit only a picture we made or edited, under a
   licence that allows it, and credit it in the post.
+- A picture beside a post, `.jpg`, `.png` or `.webp`, is served at
+  `/assets/blog/<name>` (`vite/post-pictures.ts`), in the front matter and in the
+  text alike. The year is not in the address, so name it after the post; two of one
+  name stop the build, and so does a post naming one that is not there.
+- `medium` is optional: the address of the post's copy on Medium. A note for us, to
+  know where else to make an edit; the page does not use it. The post here is the
+  original, so the canonical link goes the other way: set it on Medium, in the
+  story's settings, to the address here, once the post is no longer hidden.
 - `hidden: true` leaves a post out of the list and the sitemap and asks
   search engines to stay out: it is read by its address only. `/blog?qa=true`
   lists it anyway, marked, to check it before it is out. Its title and address
@@ -128,6 +139,11 @@ thumbnail from YouTube when the site is built, keeps it in
 `node_modules/.cache`, and writes it into the build, never into the repo. A
 reader gets it from the site and asks YouTube for nothing until they press
 play. A thumbnail that cannot be fetched stops the build.
+`<Instagram id="…" title="…" />` waits the same way, showing its title;
+`id` is the part after `/p/` or `/reel/` in the post's address. `blur="data:…"`
+puts a blurred hint of its picture under the button, 32×18 pixels made from a
+16:9 screenshot of it, kept out of `content/`: `cwebp -resize 32 18 shot.png -o tiny.webp`, then
+`base64 -i tiny.webp` after `data:image/webp;base64,`.
 `<PhotoHint commons="…" alt="…" title="…">words</PhotoHint>` puts a photo from
 Wikimedia Commons behind a few words, fetched the same way; `commons` is the
 photo's Page ID there, and `title` names its author and licence. MDX

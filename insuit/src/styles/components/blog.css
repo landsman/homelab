@@ -65,6 +65,43 @@ button.blog-video:focus-visible {
   height: 100%;
   object-fit: cover;
 }
+/* A picture of a few pixels, smoothed. Larger than its frame, which clips it:
+   a blur fades out at the picture's own edge. */
+.blog-video .blog-video-blur {
+  filter: blur(12px);
+  transform: scale(1.1);
+}
+/* What a frame without its real picture is (features/blog/instagram.tsx), on
+   the page's colour, so it reads over any blur. */
+.blog-video-title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: calc(var(--space) / 2) var(--space);
+  font-size: var(--font-size-small);
+  color: var(--color-fg);
+  background: var(--color-bg);
+}
+
+/* On a phone a title takes two lines: a taller frame keeps it clear of the
+   play badge. */
+@media (max-width: 30rem) {
+  .blog-video:has(.blog-video-title) {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* An Instagram post, once opened: its picture is 4:5, and the bars Instagram
+   puts above and under it are 208px tall whatever the width. */
+.blog-instagram {
+  --width: min(480px, 100vw - 2 * var(--page-padding));
+  display: block;
+  width: 100%;
+  max-width: var(--width);
+  height: calc(var(--width) * 1.25 + 208px);
+  margin: var(--space) auto;
+  border: 0;
+  border-radius: var(--image-radius);
+}
 
 /* A post's title: one step above its h2s, in their weight. */
 .blog-post h1 {
@@ -88,8 +125,13 @@ button.blog-video:focus-visible {
 .blog-post .content h2 {
   font-size: var(--font-size-h1);
 }
+/* Bold, since a bold word in the text around it is: at the h2's weight a
+   subheading reads weaker than that word. Closer to its own text than to the
+   text above. */
 .blog-post .content h3 {
-  font-size: var(--font-size-base);
+  margin: calc(var(--space) * 2) 0 calc(var(--space) / 2);
+  font-size: var(--font-size-h3);
+  font-weight: bold;
 }
 .blog-post .content h4 {
   margin-top: calc(var(--space) * 2);
@@ -251,6 +293,9 @@ button.blog-video:focus-visible {
 }
 .blog-post .content hr + h2 ~ * {
   font-size: var(--font-size-small);
+}
+.blog-post .content hr + h2 ~ h3 {
+  font-size: var(--font-size-base);
 }
 
 /* A table spans the column in a frame like a code block's, with room around

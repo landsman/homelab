@@ -86,5 +86,6 @@
   "blog_instagram_show_hint": "Show from Instagram",
   "blog_code": "Code {n}",
   "blog_code_language": "Code {n}, {language}",
-  "blog_table": "Table"
+  "blog_table": "Table",
+  "blog_postscript": "Postscript"
 }

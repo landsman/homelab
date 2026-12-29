@@ -51,6 +51,8 @@ providers:
   - { name: preview, type: file, options: { path: /dashboards } }
 YML
 chmod -R a+rX "$tmp"
+# the folder itself the owner's only: it holds the password and its netrc
+chmod 700 "$tmp"
 
 # the tunnel first: a slow ssh would otherwise fail after the address is printed
 # wait_for <what> <url>: a minute, the SSH login included

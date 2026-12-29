@@ -17,6 +17,11 @@ Feature: Reading the blog
     Then I see the heading "Posts"
     And I am not offered a link to "Hello"
 
+  Scenario: A post updated today says so
+    Given today is "2026-11-02"
+    When I open the post "hello"
+    Then I read that it was "updated today"
+
   Scenario: Around a Czech post, the page is Czech too
     Given I open the blog with "?qa=true"
     When I follow "Nevybírejte peníze z bankomatu"

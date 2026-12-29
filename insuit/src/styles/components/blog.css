@@ -30,6 +30,10 @@
 .blog-date {
   margin: var(--space-tight) 0 0;
 }
+/* One box, so its tooltip has one place to point at when the line wraps. */
+.blog-updated {
+  display: inline-block;
+}
 
 /* A video in a post (features/blog/youtube.tsx): a 16:9 frame, first a play
    button over its thumbnail, then the player in the same place. */

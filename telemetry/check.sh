@@ -32,8 +32,8 @@ cleanup="$cleanup; rm -rf $gw"
 for f in tenants.map prometheus-auth.conf; do : > "$gw/$f"; done
 chmod -R a+rX "$gw"
 run -v "$gw:/etc/nginx/secrets:ro" -v "$PWD/gateway/nginx.conf:/etc/nginx/nginx.conf:ro" "$(img nginxinc/nginx-unprivileged)" nginx -t -q
-# the host's journal shipper, whose config lives in journal.sh
-sh host/journal.sh config | run -i "$(img grafana/alloy)" validate /dev/stdin
+# the host's journal shipper, which host/journal.sh installs
+run "$(img grafana/alloy)" validate /c/host/journal.alloy
 run "$(img telegraf)" telegraf config check --config /c/telegraf/telegraf.conf
 run "$(img prom/blackbox-exporter)" --config.file=/c/blackbox/blackbox.yml --config.check
 for f in grafana/dashboards/*.json; do jq empty "$f" || { echo "invalid JSON: $f"; exit 1; }; done

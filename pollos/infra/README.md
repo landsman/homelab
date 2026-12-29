@@ -120,13 +120,18 @@ secret in there.
 
 Puts a box on the tailnet as a plain node, reachable by MagicDNS name from
 anywhere. Script: [`../setup/005-tailscale.sh`](../setup/005-tailscale.sh).
-Upgrade: the same script with `upgrade <version>`, one box at a time.
 
 ```sh
 TS_AUTHKEY=$(make -s authkey)
 
 # on the box (gus/mike/walter/jesse/saul), as root:
 TS_AUTHKEY="$TS_AUTHKEY" wget -qO- https://pollos.cz/tailscale.sh | sh
+```
+
+Upgrade it later, from the laptop, one box at a time:
+
+```sh
+ssh <node>.pollos 'sudo sh -s upgrade <version>' < pollos/setup/005-tailscale.sh
 ```
 
 The key is reusable and pre-authorized, so one key enrolls every box. It expires

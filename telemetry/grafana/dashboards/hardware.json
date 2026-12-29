@@ -183,7 +183,7 @@
           }
         },
         {
-          "expr": "max by (instance) (nvme_critical_warning_total)",
+          "expr": "max by (instance) ({__name__=~\"nvme_critical_warning(_total)?\"})",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -1402,7 +1402,7 @@
               }
             },
             {
-              "expr": "max by (device) (nvme_critical_warning_total{instance=\"$host\"})",
+              "expr": "max by (device) ({__name__=~\"nvme_critical_warning(_total)?\", instance=\"$host\"})",
               "legendFormat": "",
               "instant": true,
               "range": false,

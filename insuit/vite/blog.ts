@@ -19,6 +19,7 @@ import { POST_LANGS, type PostLang, type PostMeta } from '../src/features/blog/p
 const DIR = fileURLToPath(new URL('../content/blog/', import.meta.url))
 const REQUIRED = ['title', 'description', 'lang', 'published'] as const
 const DAY = /^\d{4}-\d{2}-\d{2}$/
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 /**
  * A post's front matter, from its path under content/blog/ (`2026/hello.mdx`)
@@ -30,7 +31,7 @@ export function parsePost(file: string, source: string): PostMeta {
   const [, year, slug] = /^(\d{4})\/([^/]+)\.mdx$/.exec(file) ?? []
   if (!slug) throw new Error(`blog: ${file} — a post goes in content/blog/<year>/<slug>.mdx`)
   // The name is the address, and goes into the sitemap's XML as it is.
-  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))
+  if (!SLUG.test(slug))
     throw new Error(`blog: ${file} — name a post in lowercase letters, digits and dashes`)
   const match = /^---\n([\s\S]*?)\n---\n/.exec(source)
   if (!match) throw new Error(`blog: ${file} has no front matter`)
@@ -76,6 +77,10 @@ export function parsePost(file: string, source: string): PostMeta {
       `blog: ${file}'s lang is ${lang}, not one of ${Object.keys(POST_LANGS).join(', ')}`
     )
 
+  const translation = fields.get('translation') || undefined
+  if (translation && !SLUG.test(translation))
+    throw new Error(`blog: ${file}'s translation is ${translation}, not a post's name`)
+
   return {
     slug,
     title: fields.get('title')!,
@@ -85,6 +90,7 @@ export function parsePost(file: string, source: string): PostMeta {
     ...(updated && { updated }),
     ...(image && imageAlt && { image: { src: image, alt: imageAlt } }),
     ...(hidden && { hidden: true }),
+    ...(translation && { translation }),
   }
 }
 
@@ -98,12 +104,32 @@ export function checkUnique(posts: PostMeta[]): PostMeta[] {
   return posts
 }
 
+/**
+ * A translation names a post in another language that names it back, so the
+ * two link each other and a search engine sees one post in two languages.
+ */
+export function checkTranslations(posts: PostMeta[]): PostMeta[] {
+  for (const post of posts) {
+    if (!post.translation) continue
+    const other = posts.find(({ slug }) => slug === post.translation)
+    if (!other)
+      throw new Error(`blog: ${post.slug}'s translation is ${post.translation}, and there is none`)
+    if (other.lang === post.lang)
+      throw new Error(`blog: ${post.slug} and its translation ${other.slug} are both ${post.lang}`)
+    if (other.translation !== post.slug)
+      throw new Error(`blog: ${other.slug} does not name ${post.slug} as its translation`)
+  }
+  return posts
+}
+
 /** Every post's front matter, for what is built from all of them at once. */
 export const readPosts = (): PostMeta[] =>
-  checkUnique(
-    readdirSync(DIR, { recursive: true, encoding: 'utf8' })
-      .filter(file => file.endsWith('.mdx'))
-      .map(file => parsePost(file, readFileSync(DIR + file, 'utf8')))
+  checkTranslations(
+    checkUnique(
+      readdirSync(DIR, { recursive: true, encoding: 'utf8' })
+        .filter(file => file.endsWith('.mdx'))
+        .map(file => parsePost(file, readFileSync(DIR + file, 'utf8')))
+    )
   )
 
 // The languages a code block is coloured in, by the name a fence gives them,

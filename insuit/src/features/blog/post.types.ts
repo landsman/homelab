@@ -18,4 +18,6 @@ export type PostMeta = {
   /** Left out of the list (but for /blog?qa=true) and the sitemap, and out of
       search results: found by its address only. */
   hidden?: true
+  /** The same post in the other language, by its name; it names this one back. */
+  translation?: string
 }

@@ -605,3 +605,59 @@ test('a title that wraps in the list is underlined line by line', async ({ page 
   expect(date.y).toBeGreaterThan(box.y + box.height)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })
+
+// hello.mdx and ahoj.mdx are one post in two languages, both hidden.
+const AHOJ = '/cs/blog/ahoj'
+
+test('a post and its translation link each other, each link in its own language', async ({
+  page,
+}) => {
+  await expectCleanTakeover(page, HELLO)
+  const czech = page.getByRole('link', { name: 'Číst česky' })
+  await expect(czech).toHaveAttribute('lang', 'cs')
+  await expect(czech).toHaveAttribute('hreflang', 'cs')
+  await czech.click()
+  await expect(page).toHaveURL(AHOJ)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
+  await expect(page.getByRole('heading', { level: 1, name: 'Ahoj' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Read in English' }).click()
+  await expect(page).toHaveURL(HELLO)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test("a translated post's head names both languages", async ({ page }) => {
+    for (const path of [HELLO, AHOJ]) {
+      await page.goto(path)
+      const alternates = await page
+        .locator('link[rel="alternate"][hreflang]')
+        .evaluateAll(links =>
+          links.map(a => [a.getAttribute('hreflang'), new URL(a.getAttribute('href')!).pathname])
+        )
+      expect(alternates.sort(), path).toEqual([
+        ['cs', AHOJ],
+        ['en', HELLO],
+      ])
+    }
+    await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(
+      'content',
+      'en_US'
+    )
+  })
+
+  test('a post without a translation names no other language', async ({ page }) => {
+    await page.goto(CZECH_POST)
+    await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0)
+    await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveCount(0)
+  })
+})
+
+test('a post and its translation are one entry in the list, in its language', async ({ page }) => {
+  await expectCleanTakeover(page, `${ROUTES.blog}?qa=true`)
+  const main = page.getByRole('main')
+  await expect(main.getByRole('link', { name: 'Hello' })).toHaveCount(1)
+  await expect(main.getByRole('link', { name: 'Ahoj' })).toHaveCount(0)
+})

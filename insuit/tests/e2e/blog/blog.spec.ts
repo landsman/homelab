@@ -721,3 +721,33 @@ test.describe('without JavaScript', () => {
     }
   })
 })
+
+// Set at build time (vite/blog.ts, features/blog/nbsp.ts), so it is in the file.
+test("a Czech post's one-letter words keep to the word after them, its title's too", async ({
+  page,
+}) => {
+  await page.goto(CZECH_POST)
+  // Read raw: toHaveText would count a no-break space as a space.
+  const text = (selector: string) => page.getByRole('article').locator(selector).textContent()
+  expect(await text('h1')).toBe('Nevybírejte peníze z\u00A0bankomatu')
+  expect(await text('.content')).toContain('u\u00A0nás')
+  await expect(page).toHaveTitle('Nevybírejte peníze z bankomatu, Michal Landsman')
+})
+
+test("a post's text breaks words at the end of a line, its headings, code and links do not", async ({
+  page,
+}) => {
+  const hyphens = (locator: ReturnType<typeof page.locator>) =>
+    locator.first().evaluate(el => getComputedStyle(el).hyphens)
+  for (const path of [HELLO, CZECH_POST]) {
+    await page.goto(path)
+    const content = page.getByRole('article').locator('.content')
+    expect(await hyphens(content.locator('> p')), path).toBe('auto')
+    for (const part of ['h2', 'a'])
+      expect(await hyphens(content.locator(part)), `${path} ${part}`).toBe('manual')
+  }
+  await page.goto(HELLO)
+  const content = page.getByRole('article').locator('.content')
+  for (const part of ['pre', ':not(pre) > code'])
+    expect(await hyphens(content.locator(part)), part).toBe('manual')
+})

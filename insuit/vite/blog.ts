@@ -14,12 +14,14 @@ import remarkFrontmatter from 'remark-frontmatter'
 import rehypeUnwrapImages from 'rehype-unwrap-images'
 import remarkGfm from 'remark-gfm'
 import type { Plugin } from 'vite'
+import { nbsp } from '../src/features/blog/nbsp.ts'
 import { POST_LANGS, type PostLang, type PostMeta } from '../src/features/blog/post.types.ts'
 
 const DIR = fileURLToPath(new URL('../content/blog/', import.meta.url))
 const REQUIRED = ['title', 'description', 'lang', 'published'] as const
 const DAY = /^\d{4}-\d{2}-\d{2}$/
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
+const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n/
 
 /**
  * A post's front matter, from its path under content/blog/ (`2026/hello.mdx`)
@@ -33,7 +35,7 @@ export function parsePost(file: string, source: string): PostMeta {
   // The name is the address, and goes into the sitemap's XML as it is.
   if (!SLUG.test(slug))
     throw new Error(`blog: ${file} — name a post in lowercase letters, digits and dashes`)
-  const match = /^---\n([\s\S]*?)\n---\n/.exec(source)
+  const match = FRONT_MATTER.exec(source)
   if (!match) throw new Error(`blog: ${file} has no front matter`)
 
   const fields = new Map(
@@ -218,6 +220,24 @@ export const rehypeHeadingAnchors = () => (tree: Node) => {
   }
 }
 
+// Their text is read as it is written, not set as prose.
+const VERBATIM = new Set(['pre', 'code', 'kbd', 'script', 'style'])
+
+/**
+ * Keeps a Czech post's one-letter words off the end of a line (nbsp), so
+ * nobody types &nbsp;. Only text nodes change: a component's props and an
+ * expression keep what the post wrote.
+ */
+export const rehypeCzechNbsp = () => (tree: Node, file: { value: unknown }) => {
+  const front = FRONT_MATTER.exec(String(file.value))?.[1] ?? ''
+  if (!/^lang:\s*cs\s*$/m.test(front)) return
+  const walk = (node: Node) => {
+    if (node.type === 'text' && node.value) node.value = nbsp(node.value)
+    else if (!VERBATIM.has(node.tagName ?? '')) node.children?.forEach(walk)
+  }
+  walk(tree)
+}
+
 export function blogPlugin(): Plugin[] {
   const compiler = mdx({
     include: /\/content\/blog\/\d{4}\/[^/]+\.mdx$/,
@@ -254,6 +274,7 @@ export function blogPlugin(): Plugin[] {
       rehypeNumberCode,
       rehypeHeadlessTables,
       rehypeHeadingAnchors,
+      rehypeCzechNbsp,
     ],
     // The footnotes' heading is the site's word, whatever the post's language.
     remarkRehypeOptions: { footnoteLabelProperties: { className: ['sr-only'], lang: 'en' } },

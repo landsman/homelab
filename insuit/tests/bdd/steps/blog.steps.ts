@@ -98,3 +98,14 @@ Then(
     await expect(post).toContainText(`${title} ${mark}`)
   }
 )
+
+Then(
+  '{string} and {string} in the {word} never part at the end of a line',
+  async function (this: AppWorld, word: string, next: string, part: string) {
+    const where = { title: 'h1', text: '.content' }[part]
+    if (!where) throw new Error(`no part of a post is called "${part}"; title or text`)
+    // A no-break space holds them, read raw: toContainText would count it as a space.
+    const text = await this.page.getByRole('article').locator(where).textContent()
+    expect(text).toContain(`${word}\u00A0${next}`)
+  }
+)

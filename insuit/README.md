@@ -171,6 +171,12 @@ on lines of its own, a blank one above and below; set `updated` with it.
 A heading takes a short anchor of its own, `## A long title [#short]`, linked as
 `/blog/<slug>#short` (`/cs/blog/…` in a Czech post). Rewording the title keeps the link working.
 
+In a Czech post, a one-letter word (v, k, s, z, o, u, a, i) is kept off the end
+of a line by a no-break space the build puts after it, in the text and the title
+(`src/features/blog/nbsp.ts`), so nobody types `&nbsp;`. Code is left as it is.
+The text of a post in either language hyphenates at the end of a line; headings,
+code and links do not.
+
 `vite/blog.ts` compiles each post with `@mdx-js/rollup` into a component of its
 own. The list carries only the front matter. Each post is a chunk of its own,
 yet the build writes its whole text into the page's HTML file. While `make dev`

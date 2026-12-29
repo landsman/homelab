@@ -9,10 +9,11 @@ on:
       - '!**/*.md'
   workflow_dispatch:
 
-# Two applies on one state would queue on its lock anyway; this keeps the
-# older one from finishing last.
+# Applies take turns: side by side, the second one fails on the state lock.
+# Every one waits, so each merge gets its own result.
 concurrency:
   group: ${{ github.workflow }}
+  queue: max
 
 jobs:
   apply:

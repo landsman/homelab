@@ -18,11 +18,11 @@ on:
 jobs:
   infra:
     runs-on: ubuntu-latest
-    # Waits instead: an apply killed halfway leaves the state locked. Of the
-    # deploys waiting here, only the newest goes on.
+    # Waits instead: an apply killed halfway leaves the state locked. Every
+    # waiting deploy gets its turn, not only the newest.
     concurrency:
       group: insuit-deploy-infra
-      cancel-in-progress: false
+      queue: max
     # A step that hangs fails the job here instead of holding a runner for
     # the six hours GitHub allows by default.
     timeout-minutes: 10

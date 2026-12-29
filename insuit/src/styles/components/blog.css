@@ -182,10 +182,15 @@ button.blog-video:focus-visible {
    of six letters or more, three kept on either side. Not where a split word
    would mislead: a heading, code, a link, a table, a video's title. */
 .blog-post .content {
+  /* Safari before 17 knows only the prefixed one. */
+  -webkit-hyphens: auto;
   hyphens: auto;
+  /* Where it is known (not Safari): no break leaving fewer than three letters
+     on either side. Elsewhere the browser's own limits apply. */
   hyphenate-limit-chars: 6 3 3;
 }
 .blog-post .content :is(h2, h3, h4, pre, code, kbd, a, table, .blog-video) {
+  -webkit-hyphens: manual;
   hyphens: manual;
 }
 

@@ -128,6 +128,8 @@ thumbnail from YouTube when the site is built, keeps it in
 `node_modules/.cache`, and writes it into the build, never into the repo. A
 reader gets it from the site and asks YouTube for nothing until they press
 play. A thumbnail that cannot be fetched stops the build.
+`<Instagram id="…" title="…" />` waits the same way, showing its title instead of a
+picture; `id` is the part after `/p/` or `/reel/` in the post's address.
 `<PhotoHint commons="…" alt="…" title="…">words</PhotoHint>` puts a photo from
 Wikimedia Commons behind a few words, fetched the same way; `commons` is the
 photo's Page ID there, and `title` names its author and licence. MDX

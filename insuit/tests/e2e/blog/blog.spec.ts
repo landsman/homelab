@@ -211,6 +211,26 @@ test('the video in Hello plays on a click, and loads nothing before it', async (
   await expect.poll(() => youtube[0]).toContain('youtube-nocookie.com/embed/DLzxrzFCyOs')
 })
 
+test('the Instagram post in Hello loads on a click, and nothing before it', async ({ page }) => {
+  await page.setViewportSize(NARROW_PHONE)
+  const instagram: string[] = []
+  page.on('request', request => {
+    if (/instagram/.test(new URL(request.url()).hostname)) instagram.push(request.url())
+  })
+  await page.goto(HELLO)
+  await waitForApp(page)
+  const show = page.getByRole('button', { name: /^Show the Instagram post: / })
+  await expect(show).toContainText('Bleeding me dry')
+  expect(instagram).toEqual([])
+
+  await show.click()
+  const post = page.getByTitle(/^Bleeding me dry/)
+  await expect(post).toBeFocused()
+  await expect(post).toHaveAttribute('src', 'https://www.instagram.com/p/CtHygKUohK1/embed/')
+  // It does not push the page sideways on a phone.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+})
+
 test('a gallery in Hello opens a picture full size, and the arrows step through', async ({
   page,
 }) => {

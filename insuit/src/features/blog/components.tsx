@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
 import { Gallery } from '@/features/blog/gallery'
+import { Instagram } from '@/features/blog/instagram'
 import { PhotoHint } from '@/features/blog/photo-hint'
 import { YouTube } from '@/features/blog/youtube'
 import { m } from '@/paraglide/messages.js'
@@ -12,6 +13,7 @@ import { getLocale } from '@/paraglide/runtime.js'
  */
 export const POST_COMPONENTS = {
   Gallery,
+  Instagram,
   PhotoHint,
   YouTube,
   // A few words explained on hover or keyboard focus. The tooltip's text is

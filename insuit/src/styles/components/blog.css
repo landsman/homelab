@@ -65,6 +65,27 @@ button.blog-video:focus-visible {
   height: 100%;
   object-fit: cover;
 }
+/* What a frame without a picture is (features/blog/instagram.tsx). */
+.blog-video-title {
+  position: absolute;
+  inset: auto 0 0;
+  padding: calc(var(--space) / 2) var(--space);
+  font-size: var(--font-size-small);
+  color: var(--color-muted);
+}
+
+/* An Instagram post, once opened: its picture is 4:5, and the bars Instagram
+   puts above and under it are 208px tall whatever the width. */
+.blog-instagram {
+  --width: min(480px, 100vw - 2 * var(--page-padding));
+  display: block;
+  width: 100%;
+  max-width: var(--width);
+  height: calc(var(--width) * 1.25 + 208px);
+  margin: var(--space) auto;
+  border: 0;
+  border-radius: var(--image-radius);
+}
 
 /* A post's title: one step above its h2s, in their weight. */
 .blog-post h1 {

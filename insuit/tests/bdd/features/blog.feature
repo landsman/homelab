@@ -31,6 +31,10 @@ Feature: Reading the blog
     When I point at the video
     Then I see the hint "Play video"
 
+  Scenario: An Instagram post waits to be shown
+    Given I open the post "hello"
+    Then I am offered a button to show the Instagram post
+
   Scenario: On a phone, a swipe steps through a gallery's pictures
     Given I open the post "hello"
     When I open the picture "A pug wrapped up"

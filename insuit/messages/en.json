@@ -81,6 +81,8 @@
   "blog_hidden": "hidden",
   "blog_task_done": "done",
   "blog_task_open": "not done",
+  "blog_instagram_show": "Show the Instagram post: {title}",
+  "blog_instagram_show_hint": "Show from Instagram",
   "blog_code": "Code {n}",
   "blog_code_language": "Code {n}, {language}",
   "blog_table": "Table"

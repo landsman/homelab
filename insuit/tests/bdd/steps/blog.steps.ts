@@ -16,6 +16,10 @@ Then('I am offered a button to play the video', async function (this: AppWorld) 
   await expect(this.page.getByRole('button', { name: /^Play the video: / })).toBeVisible()
 })
 
+Then('I am offered a button to show the Instagram post', async function (this: AppWorld) {
+  await expect(this.page.getByRole('button', { name: /^Show the Instagram post: / })).toBeVisible()
+})
+
 When('I point at the video', async function (this: AppWorld) {
   await this.page.getByRole('button', { name: /^Play the video: / }).hover()
 })

@@ -113,6 +113,10 @@ hidden: true
   `public/assets/blog/`. That one size serves Facebook, X and iMessage; keep
   what matters off the edges, some trim them. Commit only a picture we made or edited, under a
   licence that allows it, and credit it in the post.
+- `medium` is optional: the address of the post's copy on Medium. A note for us, to
+  know where else to make an edit; the page does not use it. The post here is the
+  original, so the canonical link goes the other way: set it on Medium, in the
+  story's settings, to the address here.
 - `hidden: true` leaves a post out of the list and the sitemap and asks
   search engines to stay out: it is read by its address only. `/blog?qa=true`
   lists it anyway, marked, to check it before it is out. Its title and address

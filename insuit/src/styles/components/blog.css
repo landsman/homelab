@@ -71,7 +71,9 @@ button.blog-video:focus-visible {
 .blog-video[data-tooltip]::after {
   bottom: calc(50% + var(--play-size) * 0.55);
 }
-.blog-video img {
+/* As specific as a post's own pictures below, whose `height: auto` would win: an
+   older video's thumbnail is 4:3 with black bars, and only a crop hides both. */
+.blog-post .content .blog-video img {
   width: 100%;
   height: 100%;
   object-fit: cover;

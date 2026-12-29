@@ -91,17 +91,19 @@ its front matter:
 
 ```markdown
 ---
+lang: en
+hidden: true
+published: 2026-10-06
 title: Hello
 description: One sentence, for the link preview.
-lang: en
-published: 2026-10-06
 updated: 2026-11-02
 image: /assets/blog/hello.jpg
 imageAlt: What the picture shows.
-hidden: true
 ---
 ```
 
+- `lang`, `hidden` and `published` come first, in that order; the tests hold
+  every post to it. The rest follows in any order.
 - `lang` is `en` or `cs`, the post's own language (`POST_LANGS` in
   `src/features/blog/post.types.ts`). The post is marked up in it, so a screen
   reader reads it right, and its `og:locale` says it too.

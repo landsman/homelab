@@ -101,8 +101,9 @@ claude mcp add --transport http --client-id forgejo-mcp-<device> --callback-port
 
 The entries are in `landsman/config`.
 
-Upgrade: Renovate opens the bump; after merging, `make rsync` from the laptop,
-then `make build up` on the Pi. What to know before that is in [CAVEATS.md](CAVEATS.md).
+Upgrade: Dependabot bumps the Tailscale sidecar. The server's own version is bumped by hand
+until Renovate runs here ([homelab#564](https://github.com/landsman/homelab/issues/564)). After merging, `make rsync`
+from the laptop, then `make build up` on the Pi. What to know before that is in [CAVEATS.md](CAVEATS.md).
 
 `FORGEJO_MCP_ALLOW_FILE_PATH_UPLOAD` stays unset. It lets attachment tools upload
 files from the server's filesystem, and here that is the Pi.

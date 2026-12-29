@@ -16,6 +16,7 @@ export function Footer() {
           <>
             <Link to={ROUTES.hire}>{m.hire_heading()}</Link>
             <Link to={ROUTES.cv}>{m.common_nav_cv()}</Link>
+            <Link to={ROUTES.blog}>{m.common_nav_blog()}</Link>
             <Link to={ROUTES.contact}>{m.contact_heading()}</Link>
           </>
         ) : (

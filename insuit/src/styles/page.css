@@ -82,6 +82,15 @@ footer {
   border-top: var(--border-width) solid var(--color-border);
 }
 
+/* The menu's four links share one row down to a 320px screen: the words and
+   the gaps give way with the width. */
+@media (max-width: 600px) {
+  footer .links {
+    font-size: min(var(--font-size-base), 4.2vw);
+    column-gap: min(var(--links-gap-column), 5.4vw);
+  }
+}
+
 /* While a dialog is open — a project, a photo — the page behind it stays put:
    a scroll meant for the dialog does not move the page under the backdrop. */
 html:has(dialog[open]) {

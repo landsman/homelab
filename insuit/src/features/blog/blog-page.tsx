@@ -3,8 +3,6 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { POSTS, formatDate } from '@/features/blog/posts'
 import { m } from '@/paraglide/messages.js'
 
-// No menu links here yet: the blog is found by its address, and by search
-// engines through its sitemap (vite/sitemap.ts).
 export function BlogPage() {
   // `?qa=true` lists the hidden posts too, marked, for checking one before it
   // is out. Read once the page runs: the file is built without a query, and

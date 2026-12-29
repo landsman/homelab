@@ -1,7 +1,14 @@
-Feature: Reading the blog before it is announced
+Feature: Reading the blog
 
-  The blog is prepared in the open but not linked from the menu. A hidden post
-  is left out of the list too: whoever has its address can read it.
+  The home page's menu leads to the posts. A hidden post is left out of the
+  list: whoever has its address can read it.
+
+  Scenario: From the home page to a post
+    Given I am on the home page
+    When I follow "Blog"
+    Then I see the heading "Posts"
+    When I follow "Ban fireworks the way we banned freons"
+    Then I see the heading "Ban fireworks the way we banned freons"
 
   Scenario: A hidden post is read by its address, and missing from the list
     Given I open the post "hello"

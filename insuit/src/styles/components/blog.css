@@ -88,8 +88,13 @@ button.blog-video:focus-visible {
 .blog-post .content h2 {
   font-size: var(--font-size-h1);
 }
+/* Bold, since a bold word in the text around it is: at the h2's weight a
+   subheading reads weaker than that word. Closer to its own text than to the
+   text above. */
 .blog-post .content h3 {
-  font-size: var(--font-size-base);
+  margin: calc(var(--space) * 2) 0 calc(var(--space) / 2);
+  font-size: var(--font-size-h3);
+  font-weight: bold;
 }
 .blog-post .content h4 {
   margin-top: calc(var(--space) * 2);

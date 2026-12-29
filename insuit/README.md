@@ -26,7 +26,7 @@ src/
   paraglide/          the compiled messages — generated, not committed
 content/              what the site says, apart from the app in src/
   cv/cv.md            the CV's source — edit this, not the components
-  blog/<year>/        the blog's posts, one MDX file each
+  blog/<year>/        the blog's posts, one MDX file each, their pictures beside them
 scripts/              the local preview server, and the check that Pages agrees with it
 bunfig.toml           makes Bun the runtime of every script, not only the launcher
 messages/en.json      every word of the interface, by key
@@ -34,7 +34,7 @@ project.inlang/       the locales, for Paraglide
 vite/cv.ts            builds the CV page's data and QR codes from cv.md
 vite/blog.ts          compiles each post's MDX, and serves its front matter apart
 vite/sitemap.ts       robots.txt and the sitemaps, written into the build
-vite/post-pictures.ts the posts' video thumbnails and Commons photos, fetched into the build
+vite/post-pictures.ts the posts' pictures: their own, video thumbnails and Commons photos
 public/               copied to the site as is
   assets/fonts/       self-hosted Fira Mono (SIL OFL)
   assets/icons/       masked glyphs + favicon
@@ -110,9 +110,13 @@ hidden: true
   checks out without history anyway.
 - `image` and `imageAlt` are optional, and go together: the picture a shared
   link shows in place of the site's card, a 1200×630 file under 300 kB in
-  `public/assets/blog/`. That one size serves Facebook, X and iMessage; keep
+  the post's own folder, `content/blog/<year>/`. That one size serves Facebook, X and iMessage; keep
   what matters off the edges, some trim them. Commit only a picture we made or edited, under a
   licence that allows it, and credit it in the post.
+- A picture beside a post, `.jpg`, `.png` or `.webp`, is served at
+  `/assets/blog/<name>` (`vite/post-pictures.ts`), in the front matter and in the
+  text alike. The year is not in the address, so name it after the post; two of one
+  name stop the build.
 - `medium` is optional: the address of the post's copy on Medium. A note for us, to
   know where else to make an edit; the page does not use it. The post here is the
   original, so the canonical link goes the other way: set it on Medium, in the

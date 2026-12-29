@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { commonsIds, videoIds } from '../../vite/post-pictures.ts'
+import { commonsIds, ownPictures, videoIds } from '../../vite/post-pictures.ts'
 
 test('the build fetches a thumbnail for each video without a poster of its own', () => {
   const post = `
@@ -20,4 +20,11 @@ Orange <PhotoHint commons="132801566" alt="A > b" title="One">with smoke</PhotoH
   commons="42"
 >two</PhotoHint>`
   expect(commonsIds(post)).toEqual(['132801566', '42'])
+})
+
+test('a picture beside a post is served without the year, and no two share a name', () => {
+  expect([...ownPictures(['2023', '2023/cash.mdx', '2023/cash.jpg'])]).toEqual([
+    ['/assets/blog/cash.jpg', '2023/cash.jpg'],
+  ])
+  expect(() => ownPictures(['2023/cash.jpg', '2026/cash.jpg'])).toThrow('cash.jpg')
 })

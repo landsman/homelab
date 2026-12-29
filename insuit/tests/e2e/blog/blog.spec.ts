@@ -155,14 +155,36 @@ test('the list shows the posts, but not a hidden one', async ({ page }) => {
   await expect(page.getByRole('main').getByRole('link', { name: 'Hello' })).toHaveCount(0)
 })
 
-test('the list marks a post in another language, right after its title', async ({ page }) => {
+test('the English list leaves out the Czech posts, the Czech one marks the English, right after the title', async ({
+  page,
+}) => {
   await page.setViewportSize(NARROW_PHONE)
   await expectCleanTakeover(page, ROUTES.blog)
   const items = page.getByRole('main').getByRole('listitem')
-  const czech = items.filter({ hasText: 'Nevybírejte peníze z bankomatu' })
-  await expect(czech).toContainText('Nevybírejte peníze z bankomatu Czech')
   await expect(items.filter({ hasText: 'Ban fireworks' })).not.toContainText('English')
+  await expect(items.filter({ hasText: 'Nevybírejte peníze' })).toHaveCount(0)
+
+  await expectCleanTakeover(page, BLOG_ROUTES.cs)
+  await expect(items.filter({ hasText: 'Ban fireworks' })).toContainText('banned freons angličtina')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(NARROW_PHONE.width)
+})
+
+test("each list's footer leads to the other, named in the language it leads to", async ({
+  page,
+}) => {
+  await page.goto(ROUTES.blog)
+  await waitForApp(page)
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Číst česky' }).click()
+  await expect(page).toHaveURL(BLOG_ROUTES.cs)
+  await expect(page.getByRole('heading', { level: 1, name: 'Články' })).toBeVisible()
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Read in English' }).click()
+  await expect(page).toHaveURL(ROUTES.blog)
+  await expect(page.getByRole('heading', { level: 1, name: 'Posts' })).toBeVisible()
+
+  await page.goto(HELLO)
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Číst česky' })).toHaveCount(
+    0
+  )
 })
 
 test('with ?qa=true the list shows the hidden posts too, marked', async ({ page }) => {
@@ -254,27 +276,31 @@ test('a Czech post has the whole page in Czech, in the file and after a link', a
   await waitForApp(page)
   await expectCzech()
 
-  // Back to the list in Czech; then from the English one into Czech by a link.
+  // Back to the list in Czech; then from the English one into Czech by links.
   await page.getByRole('link', { name: 'Zpět' }).click()
   await expect(page).toHaveURL(BLOG_ROUTES.cs)
   await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
   await expect(page.getByRole('heading', { level: 1, name: 'Články' })).toBeVisible()
-  await page.goto(`${ROUTES.blog}?qa=true`)
+  await page.goto(ROUTES.blog)
   await waitForApp(page)
+  await page.getByRole('link', { name: 'Číst česky' }).click()
   await page.getByRole('link', { name: 'Nevybírejte peníze z bankomatu' }).click()
   await expect(page).toHaveURL(CZECH_POST)
   await expectCzech()
 
-  // The browser's own buttons change the language too.
+  // The browser's own buttons change the language too, past the Czech list.
+  await page.goBack()
+  await expect(page).toHaveURL(BLOG_ROUTES.cs)
   await page.goBack()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('link', { name: 'Back' })).toBeVisible()
+  await page.goForward()
   await page.goForward()
   await expectCzech()
 })
 
 test('the page says it is English until the Czech one it waits for is there', async ({ page }) => {
-  await page.goto(`${ROUTES.blog}?qa=true`)
+  await page.goto(ROUTES.blog)
   await waitForApp(page)
   let release = () => {}
   const held = new Promise<void>(resolve => (release = resolve))
@@ -282,8 +308,8 @@ test('the page says it is English until the Czech one it waits for is there', as
     await held
     await route.continue()
   })
-  await page.getByRole('link', { name: 'Nevybírejte peníze z bankomatu' }).click()
-  await expect(page).toHaveURL(CZECH_POST)
+  await page.getByRole('link', { name: 'Číst česky' }).click()
+  await expect(page).toHaveURL(BLOG_ROUTES.cs)
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   release()
   await expect(page.locator('html')).toHaveAttribute('lang', 'cs')

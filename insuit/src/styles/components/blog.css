@@ -59,6 +59,10 @@
   flex: none;
   color: inherit;
 }
+/* In the footer of a list: at the right, beside the theme switch. */
+footer > .blog-translation {
+  margin-inline-start: auto;
+}
 .blog-translation .icon-language {
   --icon-size: 20px;
 }

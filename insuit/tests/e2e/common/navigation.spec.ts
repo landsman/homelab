@@ -70,3 +70,22 @@ test('following a link moves focus to the new page', async ({ page }) => {
   await expect(page.getByRole('heading', { name: "Let's talk" })).toBeVisible()
   await expect(page.locator('main')).toBeFocused()
 })
+
+test('a tab open across a deploy reloads once, into the new build', async ({ page }) => {
+  await page.goto(ROUTES.blog)
+  await waitForApp(page)
+  // The deploy: the post's code under the name this tab knows is gone.
+  await page.route(
+    '**/_build/ban-fireworks-for-good-*.js',
+    route => route.fulfill({ status: 404 }),
+    {
+      times: 1,
+    }
+  )
+  const reloaded = page.waitForEvent('load')
+  await page.getByRole('link', { name: 'Ban fireworks the way we banned freons' }).click()
+  await reloaded
+  // The reload lands where the click was going.
+  await expect(page).toHaveURL('/blog/ban-fireworks-for-good')
+  await expect(page.getByRole('heading', { level: 1, name: /^Ban fireworks/ })).toBeVisible()
+})

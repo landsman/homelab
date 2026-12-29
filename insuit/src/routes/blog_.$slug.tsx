@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageMeta } from '@/app/page-meta'
+import { canonical, pageMeta } from '@/app/page-meta'
 import { ROUTES } from '@/app/routes'
 import { POST_LANGS } from '@/features/blog/post.types'
 import { loadPost } from '@/features/blog/posts'
@@ -26,7 +26,10 @@ export const Route = createFileRoute('/blog_/$slug')({
             updated: post.updated,
             hidden: post.hidden,
           }),
-          links: [{ rel: 'stylesheet', href: styles }],
+          links: [
+            ...(post.hidden ? [] : [canonical(`${ROUTES.blog}/${post.slug}`)]),
+            { rel: 'stylesheet', href: styles },
+          ],
         }
       : {},
   component: () => <PostPage post={Route.useLoaderData()} />,

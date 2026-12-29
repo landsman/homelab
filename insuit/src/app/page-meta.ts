@@ -59,3 +59,10 @@ export function pageMeta({
     { name: 'twitter:image', content: SITE_URL + image.src },
   ]
 }
+
+/**
+ * The page's one true address, for its route's `links`: a copy of it (`?utm_…`,
+ * a post reprinted on Medium) counts for this page in search. Not for a page
+ * kept out of search.
+ */
+export const canonical = (path: string) => ({ rel: 'canonical', href: SITE_URL + path })

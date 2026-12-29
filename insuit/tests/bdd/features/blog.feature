@@ -58,3 +58,7 @@ Feature: Reading the blog
   Scenario: A shared link shows the post's own picture
     Given I open the post "ban-fireworks-for-good"
     Then a link to it is shared with the picture "Burnt-out fireworks"
+
+  Scenario: A post reprinted elsewhere stays this site's in search
+    Given I open the post "ban-fireworks-for-good"
+    Then search engines are told its address here is the original

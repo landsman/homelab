@@ -41,6 +41,7 @@ public/               copied to the site as is
   assets/cv/          the CV's pictures
   _headers            Pages response headers: hashed files are cached for good
 tests/                vitest (blog/, cv/, i18n/, preview/), Playwright (e2e/), Cucumber (bdd/)
+                      a component's own test lies beside it: src/**/<name>.test.tsx
 links/                link.insuit.cz — see below
 og/                   the Open Graph card's source
 infra/                Terraform: the Pages projects only — see DNS cutover below

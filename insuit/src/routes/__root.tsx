@@ -13,7 +13,7 @@ import { Footer } from '@/app/components/footer'
 import { Header } from '@/app/components/header'
 import { ThemeToggle } from '@/app/components/theme-toggle'
 import { GTM_ID, gtmNoscript, gtmScript, trackPageView } from '@/app/gtm'
-import { ROUTES } from '@/app/routes'
+import { localeAt, ROUTES } from '@/app/routes'
 import { THEME_BOOT } from '@/app/theme-boot'
 import styles from '@/index.css?url'
 import { m } from '@/paraglide/messages.js'
@@ -54,9 +54,14 @@ export const Route = createRootRoute({
 // Every page is rendered to HTML at build time, this document around it, and
 // React takes it over in the browser.
 function Shell({ children }: { children: ReactNode }) {
+  // Followed, not read once: a link leads from one language to the other. The
+  // page on screen decides, not the one still loading.
+  const lang = useRouterState({
+    select: s => localeAt((s.resolvedLocation ?? s.location).pathname),
+  })
   return (
     // The boot script below sets data-theme before React sees the element.
-    <html lang="en" suppressHydrationWarning>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <HeadContent />
         {/* In the file, before any page script: the container starts loading

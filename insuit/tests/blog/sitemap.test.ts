@@ -36,6 +36,13 @@ test("the pages' sitemap leaves out the CV, which asks search engines to stay ou
   expect(sitemaps('https://example.com', [])['sitemap-pages.xml']).not.toContain('/cv<')
 })
 
+test('a Czech post is listed at its Czech address', () => {
+  const blog = sitemaps('https://example.com', [{ ...post('cesky', '2026-01-02'), lang: 'cs' }])[
+    'sitemap-blog.xml'
+  ]
+  expect(blog).toContain('<loc>https://example.com/cs/blog/cesky</loc>')
+})
+
 test('a hidden post is in no sitemap', () => {
   const blog = sitemaps('https://example.com', [{ ...post('secret', '2026-01-02'), hidden: true }])[
     'sitemap-blog.xml'

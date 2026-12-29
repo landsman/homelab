@@ -22,6 +22,14 @@ for (const [path, want] of checks) {
   })
 }
 
+// Pages answers with the nearest 404.html up from the address, so under /cs/
+// with the Czech one, which is the language the browser renders there too.
+test('an unknown address under /cs/ is answered in Czech', async ({ request }) => {
+  const response = await request.get('/cs/blog/no-such-post')
+  expect(response.status()).toBe(404)
+  expect(await response.text()).toContain('<html lang="cs"')
+})
+
 // The hashed files are named in the home page; one of them has to be cached for
 // good. Right after a deploy the edge can still answer "no-store" for a while,
 // before the _headers rule reaches it — once fell short at 30 s, so 90.

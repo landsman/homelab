@@ -17,6 +17,12 @@ Feature: Reading the blog
     Then I see the heading "Posts"
     And I am not offered a link to "Hello"
 
+  Scenario: Around a Czech post, the page is Czech too
+    Given I open the blog with "?qa=true"
+    When I follow "Nevybírejte peníze z bankomatu"
+    Then I see the heading "Nevybírejte peníze z bankomatu"
+    And I am offered a link to "Zpět"
+
   Scenario: Checking hidden posts before they are out
     Given I open the blog with "?qa=true"
     When I follow "Hello"

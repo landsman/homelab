@@ -1,7 +1,12 @@
 import { createRouter } from '@tanstack/react-router'
-import type { ROUTES } from '@/app/routes'
+import { localeAt, type ROUTES } from '@/app/routes'
 import { NotFoundPage } from '@/features/not-found/not-found-page'
+import { overwriteGetLocale } from '@/paraglide/runtime.js'
 import { routeTree } from '@/routeTree.gen'
+
+// In the browser the address says the language; src/server.ts does the same for
+// the build.
+if (!import.meta.env.SSR) overwriteGetLocale(() => localeAt(window.location.pathname))
 
 export const getRouter = () =>
   createRouter({

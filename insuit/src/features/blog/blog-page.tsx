@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
+import { POST_ROUTES } from '@/app/routes'
 import { POSTS, formatDate } from '@/features/blog/posts'
 import { m } from '@/paraglide/messages.js'
 
@@ -22,7 +23,7 @@ export function BlogPage() {
         <ul className="content blog-list">
           {posts.map(post => (
             <li key={post.slug}>
-              <Link to="/blog/$slug" params={{ slug: post.slug }} lang={post.lang}>
+              <Link to={POST_ROUTES[post.lang]} params={{ slug: post.slug }} lang={post.lang}>
                 {post.title}
               </Link>
               <time dateTime={post.published}>{formatDate(post.published)}</time>

@@ -1,7 +1,8 @@
 import { use } from 'react'
 import { notFound } from '@tanstack/react-router'
 import type { MDXContent, MDXModule } from 'mdx/types'
-import type { PostMeta } from '@/features/blog/post.types'
+import type { PostLang, PostMeta } from '@/features/blog/post.types'
+import { getLocale } from '@/paraglide/runtime.js'
 
 // One MDX file per post in content/blog/<year>/, its name the slug. Its front
 // matter comes from vite/blog.ts (bundled with the list, newest first); its
@@ -29,8 +30,9 @@ const fetchBody = (slug: string) => {
 }
 const loaded = new Map<string, MDXContent>()
 
-export async function loadPost(slug: string) {
-  const meta = POSTS.find(post => post.slug === slug)
+/** A post by its address, which its language is a part of. */
+export async function loadPost(slug: string, lang: PostLang) {
+  const meta = POSTS.find(post => post.slug === slug && post.lang === lang)
   if (!meta) throw notFound()
   loaded.set(slug, (await fetchBody(slug)).default)
   return meta
@@ -46,5 +48,7 @@ export async function loadPost(slug: string) {
 export const usePostBody = (slug: string) => loaded.get(slug) ?? use(fetchBody(slug)).default
 
 // UTC, so the build and the browser print the same day.
-const format = new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' })
-export const formatDate = (date: string) => format.format(new Date(date))
+export const formatDate = (date: string) =>
+  new Intl.DateTimeFormat(getLocale(), { dateStyle: 'long', timeZone: 'UTC' }).format(
+    new Date(date)
+  )

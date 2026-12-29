@@ -3,7 +3,7 @@
 // the blog, which grows with every post. The addresses are absolute, on the
 // site this build is for (SITE_URL), so a preview's sitemap names the preview.
 import type { Plugin } from 'vite'
-import { ROUTES } from '../src/app/routes.ts'
+import { postPath, ROUTES } from '../src/app/routes.ts'
 import { SITE_URL } from '../src/app/site.ts'
 import type { PostMeta } from '../src/features/blog/post.types.ts'
 import { readPosts } from './blog.ts'
@@ -37,7 +37,7 @@ export function sitemaps(site: string, all: PostMeta[]): Record<string, string> 
     'sitemap-blog.xml': urlset([
       { loc: site + ROUTES.blog, lastmod: newest },
       ...posts.map(post => ({
-        loc: `${site}${ROUTES.blog}/${post.slug}`,
+        loc: site + postPath(post),
         lastmod: changed(post),
       })),
     ]),

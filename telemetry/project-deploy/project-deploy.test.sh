@@ -20,11 +20,15 @@ echo "$1 $3" >> "$CALLS"
 case "$*" in
   "exec prometheus test -f "*) [ -z "${UNMOUNTED:-}" ] ;;
   *promtool*) ! grep -q broken "$PROJECTS_DIR"/*.yml ;;
-  *wget*) [ ! -e "$PROJECTS_DIR/../dead" ] || exit 1
-    echo "prometheus_config_last_reload_success_timestamp_seconds $(cat "$PROJECTS_DIR/../time" 2>/dev/null || echo 1)" ;;
   kill*) if grep -q dies "$PROJECTS_DIR"/*.yml 2>/dev/null; then : > "$PROJECTS_DIR/../dead"; fi
     grep -q stuck "$PROJECTS_DIR"/*.yml 2>/dev/null || echo "$(date +%s).$$" > "$PROJECTS_DIR/../time" ;;
 esac
+STUB
+# curl: Prometheus's runtime info through the gateway, its load time moved by a reload
+cat > "$tmp/bin/curl" <<'STUB'
+#!/bin/sh
+[ ! -e "$PROJECTS_DIR/../dead" ] || exit 22
+printf '{"data":{"reloadConfigSuccess":true,"lastConfigTime":"%s"}}\n' "$(cat "$PROJECTS_DIR/../time" 2>/dev/null || echo 1)"
 STUB
 # flock: the real one where there is one
 real=$(command -v flock || true)

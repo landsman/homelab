@@ -29,12 +29,11 @@ finish() {
 }
 trap finish EXIT
 trap "exit 1" HUP INT TERM PIPE
-# behind Prometheus's own login (gateway/credentials.sh); the password is read inside the container, never on a
-# command line of the host
-# shellcheck disable=SC2016 # expanded by the container's shell
+# when Prometheus last loaded its config, through the gateway with the heartbeat's login (gateway/credentials.sh),
+# read by curl from its file: a password in a command line shows in the host's ps, a container's included
 loaded_at() {
-  docker exec prometheus sh -c 'wget -qO- --header "Authorization: Basic $(printf "prometheus-self:%s" "$(cat /etc/prometheus/secrets/self.password)" | base64)" http://localhost:9090/metrics' |
-    grep "^prometheus_config_last_reload_success_timestamp_seconds "
+  curl -fsS -m 10 --netrc-file "${DEPLOY_NETRC:-../../secrets/heartbeat.netrc}" http://127.0.0.1:3210/api/v1/status/runtimeinfo |
+    jq -er 'select(.data.reloadConfigSuccess) | .data.lastConfigTime'
 }
 
 cat > "$new.tar"

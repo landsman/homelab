@@ -94,8 +94,8 @@ Alloy refuses pushes past its memory limit, and the clients retry. What it canno
 ## Ports
 
 - `3211` — Grafana, `127.0.0.1` only
-- `3210` — Prometheus, `127.0.0.1` only; OTLP metrics at `/api/v1/otlp/v1/metrics`
-- `3215` — Loki, `127.0.0.1` only; OTLP logs at `/otlp/v1/logs`
+- `3210` — Prometheus through the gateway, `127.0.0.1` only, a login needed; OTLP metrics at `/api/v1/otlp/v1/metrics`
+- `3215` — Loki through the gateway, `127.0.0.1` only, a login needed; OTLP logs at `/otlp/v1/logs`
 - `3216` — Alloy's OTLP metrics intake, `127.0.0.1` only; `svc:metrics-intake` points here
 - `9100` — Node Exporter on every host, on its Tailscale address only
 - `12345` — Alloy, the journal shipper on the host, `127.0.0.1` only (its own status and metrics)
@@ -108,6 +108,7 @@ The Pi runs Docker rootless, so every container, whatever it runs as inside, is 
 
 - **Only the socket proxy holds the Docker socket.** Holding it is being the Docker user — `:ro` on a socket restricts nothing — so Alloy and Telegraf ask [socket-proxy](https://github.com/wollomatic/socket-proxy) instead, on an internal network of their own. It answers only reads: list, inspect, logs and stats of containers, and the version handshake. Creating or exec-ing into a container, and reading files out of one (`archive`, `export`), are refused. Inspect does return other containers' environment, so keep secrets out of env where an app allows a file.
 - **The host journal** is shipped from the host, without auth and authpriv (above).
+- **Loki and Prometheus take a login**, at the [gateway](gateway/nginx.conf) in front of both: one user per caller, listed in [`gateway/users.txt`](gateway/users.txt) with its role, and for Loki its tenant. The gateway sets the tenant (`X-Scope-OrgID`) from the login, so no caller can read or write another's logs, and lets each role reach only its paths. Loki sits on a network with the gateway alone; Prometheus, which has to stay beside the exporters it scrapes, also checks a password of its own, so a container on that network gets 401 too. `make credentials` (part of every `make deploy`) makes a password for each user that has none, in `secrets/gateway/passwords/` on the Pi, and builds every file the gateway, Prometheus, Alloy, Grafana and `heartbeat.sh` read from them; each container gets its own folder under `secrets/run/`, owned by its user. A new caller is a line in `users.txt` and a deploy. The passwords live only on the Pi, since every caller does too: a rebuilt Pi gets new ones from the same command. `gateway/gateway.test.sh` runs it all against the pinned images.
 - **Every container** runs without capabilities, with `no-new-privileges` and a read-only root filesystem, and all but the proxy as an unprivileged user.
 - **Secrets**: `.env` is owner-only. Grafana's admin password is read only when its database is created; change it in the UI after the first login, and the value in `.env` — which inspect can show — is no longer the password.
 
@@ -131,7 +132,7 @@ sudo ufw allow in on tailscale0 to any port 9100 proto tcp
 - **When the name is down**: `ssh -L 3211:127.0.0.1:3211 containers@<pi>`, then `http://localhost:3211`.
 - **From the internet** — not at all; Grafana has no public hostname. Reach it over Tailscale.
 
-Prometheus and Loki are not reachable from outside the Pi; their data is in Grafana. For the raw API, `ssh -L 3210:127.0.0.1:3210 containers@<pi>`.
+Prometheus and Loki are not reachable from outside the Pi; their data is in Grafana. For the raw API, `ssh -L 3210:127.0.0.1:3210 containers@<pi>`, with the `preview` login (`secrets/gateway/passwords/preview` on the Pi).
 
 ## Heartbeat
 
@@ -182,8 +183,8 @@ Once per host, as an admin with sudo — the Docker user has none:
 # on the Pi only: memory accounting for rootless containers, then reboot
 sudo sh telemetry/host/docker-host.sh && sudo reboot
 
-# on the Pi only: its journal into Loki, from the host
-curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/journal.sh | sudo sh
+# on the Pi only: its journal into Loki, from the host, after the first make deploy (it makes the password)
+curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/journal.sh | sudo sh -s install ~containers/dev/apps/telemetry
 
 # on every host, the Pi and each pollos box
 curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/node-exporter.sh | sudo sh
@@ -325,7 +326,8 @@ What this does not do yet, so nobody assumes it does:
 
 - **A host is down in "Hosts not reporting"** — `node-exporter.sh status` on that host. Prometheus reaches it by MagicDNS name, so the host has to be on the tailnet under that name, and its firewall has to let 9100 in on `tailscale0` (see [Firewall](#firewall)).
 - **Container memory is zero** — `docker-host.sh` has not run on the Pi, or it has not been rebooted since.
-- **No journal logs** — `journal.sh status` on the Pi. It needs the stack up, since it pushes to Loki on `127.0.0.1:3215`, and the `alloy` user in `systemd-journal` (`id alloy`).
+- **No journal logs** — `journal.sh status` on the Pi. It needs the stack up, since it pushes to Loki on `127.0.0.1:3215`, the `alloy` user in `systemd-journal` (`id alloy`), and the current `homelab-journal` password: after a new one, run `journal.sh install` again.
+- **401 from Loki or Prometheus** — the caller's password is not the one in `secrets/gateway/passwords/` (rerun `make credentials`), or the user is not in `gateway/users.txt` with that role. `docker logs gateway` names the user.
 - **No logs at all**: Loki refuses writes (`500 Ingester is shutting down`, `wal_disk_full_failures_total` above 0) once the disk under its volume passes `ingester.wal.disk_full_threshold`: 97 % here, since the RAID is shared with the media. Free space first; raising it further only moves the wall. The Homelab dashboard's disk panel shows it.
 - **Every host and service down after a reboot** — the containers started before Tailscale took over DNS, so MagicDNS names do not resolve inside them. `docker compose up -d --force-recreate prometheus blackbox-exporter`, and check with `docker compose exec prometheus wget -qO- nas:9100/metrics | head`.
 - **A service shows down that is running** — the probes go to `nas:<port>` over the tailnet, so the service has to publish on all interfaces, not `127.0.0.1`.

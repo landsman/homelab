@@ -42,7 +42,12 @@ loki.process "replayed" {
 
 loki.write "local" {
   endpoint {
-    url = "http://loki:3100/loki/api/v1/push"
+    url = "http://gateway:3100/loki/api/v1/push"
+
+    basic_auth {
+      username      = "homelab-docker"
+      password_file = "/etc/alloy/secrets/homelab-docker.password"
+    }
   }
 }
 
@@ -84,6 +89,18 @@ otelcol.processor.transform "intake" {
 
 otelcol.exporter.otlphttp "prometheus" {
   client {
-    endpoint = "http://prometheus:9090/api/v1/otlp"
+    endpoint = "http://gateway:9090/api/v1/otlp"
+    auth     = otelcol.auth.basic.intake.handler
   }
+}
+
+// the intake's login to Prometheus, through the gateway
+local.file "intake_password" {
+  filename  = "/etc/alloy/secrets/intake.password"
+  is_secret = true
+}
+
+otelcol.auth.basic "intake" {
+  username = "intake"
+  password = local.file.intake_password.content
 }

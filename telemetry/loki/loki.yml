@@ -1,4 +1,5 @@
-auth_enabled: false
+# tenants, not a login: Loki believes any X-Scope-OrgID, so only the gateway reaches it and sets it
+auth_enabled: true
 
 server:
   http_listen_port: 3100

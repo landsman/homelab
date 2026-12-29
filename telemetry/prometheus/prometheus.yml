@@ -15,7 +15,9 @@ rule_files:
   - rules/*.yml
 
 scrape_configs:
+  # its own password (web.yml, from gateway/credentials.sh)
   - job_name: "prometheus"
+    basic_auth: { username: prometheus-self, password_file: /etc/prometheus/secrets/self.password }
     static_configs:
       - targets: ["localhost:9090"]
 
@@ -34,9 +36,14 @@ scrape_configs:
     static_configs:
       - targets: ["telegraf:9273", "telegraf:9274"]
 
+  # through the gateway, Loki's only way in; the instance stays the name the storage alerts know
   - job_name: "loki"
+    basic_auth: { username: prometheus, password_file: /etc/prometheus/secrets/loki.password }
     static_configs:
-      - targets: ["loki:3100"]
+      - targets: ["gateway:3100"]
+    relabel_configs:
+      - target_label: instance
+        replacement: "loki:3100"
 
   - job_name: "alloy"
     static_configs:

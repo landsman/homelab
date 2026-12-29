@@ -18,6 +18,12 @@ GF_SECURITY_ADMIN_USER=x GF_SECURITY_ADMIN_PASSWORD=x XDG_RUNTIME_DIR=/run \
 run --entrypoint promtool "$(img prom/prometheus)" check config /c/prometheus/prometheus.yml
 run "$(img grafana/loki)" -config.file=/c/loki/loki.yml -verify-config
 run "$(img grafana/alloy)" validate /c/alloy/config.alloy
+# the gateway, with empty stand-ins for the files credentials.sh writes
+gw=$(mktemp -d)
+cleanup="$cleanup; rm -rf $gw"
+for f in tenants.map prometheus-auth.conf; do : > "$gw/$f"; done
+chmod -R a+rX "$gw"
+run -v "$gw:/etc/nginx/secrets:ro" -v "$PWD/gateway/nginx.conf:/etc/nginx/nginx.conf:ro" "$(img nginxinc/nginx-unprivileged)" nginx -t -q
 # the host's journal shipper, whose config lives in journal.sh
 sh host/journal.sh config | run -i "$(img grafana/alloy)" validate /dev/stdin
 run "$(img telegraf)" telegraf config check --config /c/telegraf/telegraf.conf

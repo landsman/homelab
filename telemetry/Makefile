@@ -70,7 +70,7 @@ LOG ?= $(HOME)/logs/telemetry-heartbeat.log
 
 .PHONY: dashboard-preview
 dashboard-preview: ## these dashboards in a throwaway Grafana here, on the Pi's data (PI=<ssh host>)
-	@./dashboard-preview/dashboard-preview.sh "$(PI)"
+	@./dashboard-preview/dashboard-preview.sh "$(PI)" "$(PI_DIR)"
 
 # the boxes are listed in ../pollos/README.md ("HW"), each as <name>.pollos
 .PHONY: hosts-install
@@ -106,7 +106,13 @@ destroy: ## stop all services, remove images, and delete all metrics and logs (n
 	@test "$(CONFIRM)" = yes || { echo "deletes every metric and log; run make destroy CONFIRM=yes"; exit 1; }
 	docker compose down --rmi all --volumes --remove-orphans
 
-APPLY = make config-check && make up && make restart
+##@ Gateway
+.PHONY: credentials
+credentials: ## on the Pi: a password for every user of gateway/users.txt that has none, and the files built from them
+	./gateway/credentials.sh
+
+# credentials first: the gateway, Prometheus and the callers cannot start without their files, and it keeps passwords
+APPLY = make credentials && make config-check && make up && make restart
 # heartbeat.sh stops pinging without alerts.url, and a new copy of it would arrive first
 export NEEDS = .env heartbeat.url alerts.url
 -include ../pi.mk

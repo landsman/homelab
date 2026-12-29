@@ -40,10 +40,9 @@ services:
     image: prom/prometheus:v3.17.0
     container_name: prometheus
     restart: unless-stopped
-    # no auth and an open OTLP receiver, so loopback only
-    ports:
-      - "127.0.0.1:3210:9090"
+    # no port of its own: the gateway is the way in. Its own password too, so a container beside it gets 401
     volumes:
+      - ./secrets/run/prometheus:/etc/prometheus/secrets:ro
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./prometheus/projects:/etc/prometheus/projects:ro
       - ./prometheus/rules:/etc/prometheus/rules:ro
@@ -53,6 +52,7 @@ services:
       - "--storage.tsdb.retention.time=30d"
       - "--storage.tsdb.retention.size=10GB"
       - "--web.enable-otlp-receiver"
+      - "--web.config.file=/etc/prometheus/secrets/web.yml"
 
   # per-container CPU, memory and network from the Docker stats API. cAdvisor
   # reads host cgroups instead, and under rootless it crashes on other users'
@@ -85,12 +85,29 @@ services:
     image: grafana/loki:3.7.11
     container_name: loki
     restart: unless-stopped
-    # no auth, anyone who reaches it reads every log; loopback only, as prometheus
-    ports:
-      - "127.0.0.1:3215:3100"
+    # no login of its own, so on a network with the gateway alone
     volumes:
       - ./loki/loki.yml:/etc/loki/local-config.yaml:ro
       - loki:/loki
+    networks: [logs]
+
+  # the login in front of Loki and Prometheus (gateway/nginx.conf); loopback only, as before
+  gateway:
+    <<: *hardened
+    image: nginxinc/nginx-unprivileged:1.29.8-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
+    container_name: gateway
+    restart: unless-stopped
+    # nginx's temp files and pid, on a read-only root
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev
+    ports:
+      - "127.0.0.1:3210:9090"
+      - "127.0.0.1:3215:3100"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+      # a folder, not single files: a single-file mount keeps the old file after a rotation
+      - ./secrets/run/gateway:/etc/nginx/secrets:ro
+    networks: [default, logs]
 
   alloy:
     <<: *hardened
@@ -104,6 +121,7 @@ services:
       - "127.0.0.1:3216:4318"
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ./secrets/run/alloy:/etc/alloy/secrets:ro
       # read positions; without them a recreated container re-ships every log file
       - alloy:/var/lib/alloy/data
     command:
@@ -114,8 +132,7 @@ services:
       - "/etc/alloy/config.alloy"
     networks: [default, docker-api]
     depends_on:
-      - loki
-      - prometheus
+      - gateway
       - socket-proxy
 
   grafana:
@@ -133,6 +150,7 @@ services:
     volumes:
       - grafana:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./secrets/run/grafana:/etc/grafana/secrets:ro
       - ./grafana/dashboards:/etc/grafana/dashboards:ro
     # any other GF_* in .env, such as GF_SERVER_ROOT_URL
     env_file: .env
@@ -157,14 +175,16 @@ services:
       - GF_PUBLIC_DASHBOARDS_ENABLED=false
       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/dashboards/homelab.json
     depends_on:
-      - prometheus
-      - loki
+      - gateway
 
 networks:
   default:
     name: telemetry
   # only the proxy and its two clients; internal, so nothing on it leaves the host
   docker-api:
+    internal: true
+  # Loki and the gateway alone
+  logs:
     internal: true
 
 # named volumes live under Docker's data-root (the RAID, not the SD card), and

@@ -14,7 +14,8 @@ set -eu
 # for the stack to be healthy.
 #
 # Both URLs are secrets. They live in heartbeat.url and alerts.url beside this script
-# (gitignored, owner-only) and reach curl on stdin, never on a command line.
+# (gitignored, owner-only) and reach curl on stdin, never on a command line. Its login to the gateway in front of
+# Prometheus and Loki is secrets/heartbeat.netrc, from gateway/credentials.sh, read by curl from that file.
 #
 
 here=$(dirname "$0")
@@ -26,16 +27,20 @@ STATE_FILE="${ALERTS_STATE_FILE:-$here/alerts.state}"
 RULES=17
 [ -s "$URL_FILE" ] || { echo "no heartbeat URL in $URL_FILE, see README.md"; exit 1; }
 [ -s "$ALERTS_URL_FILE" ] || { echo "no alerts heartbeat URL in $ALERTS_URL_FILE, see README.md"; exit 1; }
+NETRC="${HEARTBEAT_NETRC:-$here/secrets/heartbeat.netrc}"
+[ -s "$NETRC" ] || { echo "no gateway login in $NETRC, run make credentials"; exit 1; }
 
 get() { curl -fsS -m 10 "$@"; }
+# the stack's own APIs, behind the gateway's login
+api() { get --netrc-file "$NETRC" "$@"; }
 # ping <url file> [suffix] [body file]: the URL goes in on stdin, the body from a file
 ping() { printf 'url = "%s%s"\n' "$(cat "$1")" "${2:-}" | get --retry 2 -o /dev/null ${3:+--data-binary "@$3"} -K -; }
 
 failed=
 get -o /dev/null http://127.0.0.1:3211/api/health || { echo "Grafana is not healthy"; failed=1; }
-get -o /dev/null http://127.0.0.1:3210/-/ready || { echo "Prometheus is not ready"; failed=1; }
+api -o /dev/null http://127.0.0.1:3210/-/ready || { echo "Prometheus is not ready"; failed=1; }
 # a scrape file Prometheus refused: it runs on with the old one, and would not start again
-loaded="$(get -G http://127.0.0.1:3210/api/v1/query \
+loaded="$(api -G http://127.0.0.1:3210/api/v1/query \
   --data-urlencode 'query=prometheus_config_last_reload_successful{job="prometheus"} == 1')" || loaded=
 case "$loaded" in
   *'"result":[{'*) ;;
@@ -43,7 +48,7 @@ case "$loaded" in
 esac
 # each shipper on its own: the journal would otherwise hide dead container logs
 for job in docker journal; do
-  logs="$(get -G http://127.0.0.1:3215/loki/api/v1/query \
+  logs="$(api -G http://127.0.0.1:3215/loki/api/v1/query \
     --data-urlencode "query=sum(count_over_time({job=\"$job\"}[10m]))")" || logs=
   case "$logs" in
     *'"result":[{'*) ;;
@@ -53,7 +58,7 @@ done
 [ -n "$failed" ] || ping "$URL_FILE" || { echo "Better Stack did not take the liveness ping"; failed=1; }
 
 # Prometheus down: say nothing, so the alerts heartbeat goes quiet and raises its own incident
-rules="$(get -G http://127.0.0.1:3210/api/v1/rules --data-urlencode type=alert)" || { echo "Prometheus has no rules to report"; exit 1; }
+rules="$(api -G http://127.0.0.1:3210/api/v1/rules --data-urlencode type=alert)" || { echo "Prometheus has no rules to report"; exit 1; }
 body=$(mktemp) key=$(mktemp)
 trap 'rm -f "$body" "$key"' EXIT
 # report <text|key>: one line per firing alert, then one per rule that fails to evaluate, then a lost rule.

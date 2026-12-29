@@ -1,0 +1,13 @@
+# Who may reach Loki and Prometheus through the gateway, and as what (gateway/README.md).
+# One line per caller: <user> <loki> <prometheus>
+#   loki:       write:<tenant>, read:<tenant>, metrics, or -
+#   prometheus: read, write, or -
+# credentials.sh makes a password for each user and builds the gateway's files from this list.
+# A user removed here loses access at the next `make credentials`; its password file stays until removed by hand.
+homelab-docker   write:homelab   -
+homelab-journal  write:homelab   -
+heartbeat        read:homelab    read
+intake           -               write
+grafana-homelab  read:homelab    read
+preview          read:homelab    read
+prometheus       metrics         -

@@ -10,7 +10,9 @@ net="intake-test-$$"
 trap 'docker rm -f "$net-prometheus" "$net-alloy" >/dev/null 2>&1; docker network rm "$net" >/dev/null 2>&1; rm -rf "$tmp"' EXIT
 
 # only the intake: the rest of the config needs the socket proxy and Loki
-sed -n '/^\/\/ Metrics apps on the pollos/,$p' alloy/config.alloy | sed "s|prometheus:9090|$net-prometheus:9090|" > "$tmp/intake.alloy"
+# straight to Prometheus, without the gateway and its login, which gateway/gateway.test.sh covers
+sed -n '/^\/\/ Metrics apps on the pollos/,/^\/\/ the intake.s login/p' alloy/config.alloy | sed '$d' |
+  sed -e "s|gateway:9090|$net-prometheus:9090|" -e '/otelcol.auth.basic.intake.handler/d' > "$tmp/intake.alloy"
 printf 'global:\n  scrape_interval: 1h\n' > "$tmp/prometheus.yml"
 chmod a+r "$tmp"/*
 

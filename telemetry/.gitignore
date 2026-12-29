@@ -5,3 +5,5 @@ grafana/dashboards/node-exporter-full*.json*
 heartbeat.url
 alerts.url
 alerts.state
+# the gateway's passwords and the files built from them (gateway/credentials.sh)
+secrets/

@@ -29,7 +29,13 @@ finish() {
 }
 trap finish EXIT
 trap "exit 1" HUP INT TERM PIPE
-loaded_at() { docker exec prometheus wget -qO- http://localhost:9090/metrics | grep "^prometheus_config_last_reload_success_timestamp_seconds "; }
+# behind Prometheus's own login (gateway/credentials.sh); the password is read inside the container, never on a
+# command line of the host
+# shellcheck disable=SC2016 # expanded by the container's shell
+loaded_at() {
+  docker exec prometheus sh -c 'wget -qO- --header "Authorization: Basic $(printf "prometheus-self:%s" "$(cat /etc/prometheus/secrets/self.password)" | base64)" http://localhost:9090/metrics' |
+    grep "^prometheus_config_last_reload_success_timestamp_seconds "
+}
 
 cat > "$new.tar"
 [ "$(($(wc -c < "$new.tar")))" -eq "$size" ] || { echo "the upload was cut short" >&2; exit 1; }

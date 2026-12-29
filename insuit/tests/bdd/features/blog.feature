@@ -28,6 +28,10 @@ Feature: Reading the blog
     Then I see the heading "Nevybírejte peníze z bankomatu"
     And I am offered a link to "Zpět"
 
+  Scenario: The list says which post is in Czech
+    Given I open the blog with ""
+    Then the post "Nevybírejte peníze z bankomatu" is marked "Czech"
+
   Scenario: Checking hidden posts before they are out
     Given I open the blog with "?qa=true"
     When I follow "Hello"

@@ -74,3 +74,11 @@ Given('today is {string}', async function (this: AppWorld, day: string) {
 Then('I read that it was {string}', async function (this: AppWorld, text: string) {
   await expect(this.page.getByText(text)).toBeVisible()
 })
+
+Then(
+  'the post {string} is marked {string}',
+  async function (this: AppWorld, title: string, mark: string) {
+    const post = this.page.getByRole('main').getByRole('listitem').filter({ hasText: title })
+    await expect(post).toContainText(`${title} ${mark}`)
+  }
+)

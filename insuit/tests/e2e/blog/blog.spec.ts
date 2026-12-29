@@ -155,6 +155,16 @@ test('the list shows the posts, but not a hidden one', async ({ page }) => {
   await expect(page.getByRole('main').getByRole('link', { name: 'Hello' })).toHaveCount(0)
 })
 
+test('the list marks a post in another language, right after its title', async ({ page }) => {
+  await page.setViewportSize(NARROW_PHONE)
+  await expectCleanTakeover(page, ROUTES.blog)
+  const items = page.getByRole('main').getByRole('listitem')
+  const czech = items.filter({ hasText: 'Nevybírejte peníze z bankomatu' })
+  await expect(czech).toContainText('Nevybírejte peníze z bankomatu Czech')
+  await expect(items.filter({ hasText: 'Ban fireworks' })).not.toContainText('English')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(NARROW_PHONE.width)
+})
+
 test('with ?qa=true the list shows the hidden posts too, marked', async ({ page }) => {
   await expectCleanTakeover(page, `${ROUTES.blog}?qa=true`)
   const hello = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Hello' })

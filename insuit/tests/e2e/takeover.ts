@@ -40,5 +40,14 @@ export async function expectCleanTakeover(page: Page, path: string) {
 /** A post in Czech, and so the interface around it. */
 export const CZECH_POST = '/cs/blog/nevybirejte-penize-z-bankomatu'
 
-/** Every page, a Czech one, and an address that is none, in each language. */
-export const TAKEOVER_PATHS = [...PAGES, CZECH_POST, '/no-such-page', '/cs/no-such-page']
+/** A post with a translation, which it links (content/blog/2026/ahoj.mdx). */
+export const TRANSLATED_POST = '/cs/blog/ahoj'
+
+/** Every page, a Czech one, a translated one, and an address that is none, in each language. */
+export const TAKEOVER_PATHS = [
+  ...PAGES,
+  CZECH_POST,
+  TRANSLATED_POST,
+  '/no-such-page',
+  '/cs/no-such-page',
+]

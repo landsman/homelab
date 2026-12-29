@@ -6,6 +6,8 @@ type Props = {
   hint: string
   /** The frame that takes the button's place; its title names it. */
   frame: ComponentProps<'iframe'> & { src: string; title: string }
+  /** The button's shape, where it is not 16:9. */
+  className?: string
   /** What shows under the play badge until then. */
   children: ReactNode
 }
@@ -14,7 +16,7 @@ type Props = {
  * Somebody else's page in a post, as a play button until it is pressed: nothing
  * loads from them, and no cookie is set, before that.
  */
-export function ClickToLoad({ label, hint, frame, children }: Props) {
+export function ClickToLoad({ label, hint, frame, className = 'blog-video', children }: Props) {
   const [loaded, setLoaded] = useState(false)
   // The button goes when it is pressed; focus goes on to the frame in its
   // place, or it would drop to the top of the page (WCAG 2.4.3).
@@ -36,7 +38,7 @@ export function ClickToLoad({ label, hint, frame, children }: Props) {
   return (
     <button
       type="button"
-      className="blog-video"
+      className={className}
       aria-label={label}
       data-tooltip={hint}
       onClick={() => setLoaded(true)}

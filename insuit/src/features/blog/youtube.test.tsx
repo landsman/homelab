@@ -20,3 +20,10 @@ test("the picture is the video's thumbnail from the site, or the poster it is gi
   expect(poster).toContain('src="/assets/blog/song.jpg"')
   expect(poster).not.toContain('DLzxrzFCyOs.jpg')
 })
+
+test('only a portrait video gets the upright frame', () => {
+  const upright = renderToStaticMarkup(<YouTube id="DLzxrzFCyOs" title="A song" portrait />)
+  expect(upright).toContain('class="blog-video blog-video-portrait"')
+  const wide = renderToStaticMarkup(<YouTube id="DLzxrzFCyOs" title="A song" />)
+  expect(wide).toContain('class="blog-video"')
+})

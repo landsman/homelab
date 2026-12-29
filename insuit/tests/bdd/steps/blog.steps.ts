@@ -13,7 +13,9 @@ Given('I open the post {string}', async function (this: AppWorld, slug: string) 
 })
 
 Then('I am offered a button to play the video', async function (this: AppWorld) {
-  await expect(this.page.getByRole('button', { name: /^Play the video: / })).toBeVisible()
+  await expect(
+    this.page.getByRole('button', { name: /^Play the video: Rick Astley/ })
+  ).toBeVisible()
 })
 
 Then('I am offered a button to show the Instagram post', async function (this: AppWorld) {
@@ -24,8 +26,18 @@ Then('I see a postscript from {string}', async function (this: AppWorld, day: st
   await expect(this.page.getByRole('region', { name: 'Postscript' })).toContainText(day)
 })
 
+Then(
+  'the video {string} is taller than it is wide',
+  async function (this: AppWorld, title: string) {
+    const box = await this.page
+      .getByRole('button', { name: `Play the video: ${title}` })
+      .boundingBox()
+    expect(box?.height).toBeGreaterThan(box?.width ?? Infinity)
+  }
+)
+
 When('I point at the video', async function (this: AppWorld) {
-  await this.page.getByRole('button', { name: /^Play the video: / }).hover()
+  await this.page.getByRole('button', { name: /^Play the video: Rick Astley/ }).hover()
 })
 
 Then("the code's keywords stand out from the rest of it", async function (this: AppWorld) {

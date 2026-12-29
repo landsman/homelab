@@ -10,9 +10,9 @@
     "format:check": "oxfmt --check src"
   },
   "devDependencies": {
-    "@types/bun": "^1.4.5",
-    "oxfmt": "^0.83.0",
-    "typescript": "^7.0.2"
+    "@types/bun": "^1.5.0",
+    "oxfmt": "^0.84.0",
+    "typescript": "^7.1.2"
   },
   "dependencies": {
     "ts-pattern": "^5.9.2"

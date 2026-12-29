@@ -17,6 +17,16 @@ const metas = import.meta.glob<PostMeta>('/content/blog/*/*.mdx', {
     bundle like the rest: hidden is out of the list, not secret. */
 export const POSTS = Object.values(metas).sort((a, b) => b.published.localeCompare(a.published))
 
+/**
+ * The same post in the other language, when a reader of this one may be
+ * offered it: a hidden translation only from a hidden post, so a link does not
+ * give it away before it is out.
+ */
+export const translationOf = (post: PostMeta, posts = POSTS) => {
+  const other = posts.find(({ slug }) => slug === post.translation)
+  return other && (!other.hidden || post.hidden) ? other : undefined
+}
+
 const bodies = import.meta.glob<MDXModule>('/content/blog/*/*.mdx')
 // The build has made sure no two posts share a name (vite/blog.ts).
 const paths = new Map(Object.entries(metas).map(([file, post]) => [post.slug, file]))

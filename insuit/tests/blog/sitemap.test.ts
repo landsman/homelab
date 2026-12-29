@@ -49,3 +49,32 @@ test('a hidden post is in no sitemap', () => {
   ]
   expect(blog).not.toContain('secret')
 })
+
+test('a post and its translation each name both addresses, by language', () => {
+  const blog = sitemaps('https://example.com', [
+    { ...post('hello', '2026-01-02'), translation: 'ahoj' },
+    { ...post('ahoj', '2026-01-02'), lang: 'cs', translation: 'hello' },
+    post('alone', '2026-01-02'),
+  ])['sitemap-blog.xml']
+  const link = (lang: string, path: string) =>
+    `<xhtml:link rel="alternate" hreflang="${lang}" href="https://example.com${path}"/>`
+  const [en, cs, other] = [
+    link('en', '/blog/hello'),
+    link('cs', '/cs/blog/ahoj'),
+    link('x-default', '/blog/hello'),
+  ]
+  // English is also the page for a reader of neither language.
+  expect(blog).toContain(`/blog/hello</loc><lastmod>2026-01-02</lastmod>${en}${cs}${other}</url>`)
+  expect(blog).toContain(`/cs/blog/ahoj</loc><lastmod>2026-01-02</lastmod>${cs}${en}${other}</url>`)
+  expect(blog).toContain(
+    '<url><loc>https://example.com/blog/alone</loc><lastmod>2026-01-02</lastmod></url>'
+  )
+})
+
+test('a translation that is hidden is named by neither', () => {
+  const blog = sitemaps('https://example.com', [
+    { ...post('hello', '2026-01-02'), translation: 'ahoj' },
+    { ...post('ahoj', '2026-01-02'), lang: 'cs', translation: 'hello', hidden: true },
+  ])['sitemap-blog.xml']
+  expect(blog).not.toContain('xhtml:link')
+})

@@ -31,11 +31,57 @@
 .blog-date {
   margin: var(--space-tight) 0 0;
 }
+/* The dates wrap on the left, the way to the translation stays at the right of
+   the first line. */
+.blog-date:has(.blog-translation) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-tight);
+}
+.blog-date p {
+  margin: 0;
+}
 /* In a monospaced font a full stop and a space are a whole letter wide each,
    which leaves a hole after a Czech date's "19.". */
 .blog-list time,
 .blog-date {
   word-spacing: -0.4ch;
+}
+/* The way to the post's translation: two speech bubbles, so the date line still fits a
+   phone, named by its label and its tooltip. 24 px to tap (WCAG 2.5.8). */
+.blog-translation {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  flex: none;
+  color: inherit;
+}
+.blog-translation .icon-language {
+  --icon-size: 20px;
+}
+/* The tooltip's bubble, not the underline every link draws in its ::after
+   (links.css). It ends where the icon does, at the end of the line, or on a
+   phone it would stick out past the screen's edge. */
+.blog-translation[data-tooltip]::after {
+  bottom: 100%;
+  left: auto;
+  right: 0;
+  width: auto;
+  height: auto;
+  background: var(--color-fg);
+  transform: translate(0, 4px);
+}
+.blog-translation[data-tooltip]:is(:hover, :focus-visible)::after {
+  transform: none;
+}
+/* Appears without sliding in, as every other tooltip does then (tooltip.css). */
+@media (prefers-reduced-motion: reduce) {
+  .blog-translation[data-tooltip]::after {
+    transform: none;
+  }
 }
 /* One box, so its tooltip has one place to point at when the line wraps. */
 .blog-updated {

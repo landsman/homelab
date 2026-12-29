@@ -130,6 +130,13 @@ imageAlt: What the picture shows.
   know where else to make an edit; the page does not use it. The post here is the
   original, so the canonical link goes the other way: set it on Medium, in the
   story's settings, to the address here, once the post is no longer hidden.
+- `translation` is optional: the name of the same post in the other language,
+  which names this one back (`ahoj.mdx` and `hello.mdx` are such a pair). Each
+  links the other under its title, in the other's language, and both name the
+  two addresses with `hreflang` (the English one also as `x-default`), in their head and in the sitemap. The list shows
+  the pair once, in the page's language. A hidden translation is offered only from
+  a hidden post, so a link does not give it away. A translation that is missing,
+  in the same language or that does not name this post back stops the build.
 - `hidden: true` leaves a post out of the list and the sitemap and asks
   search engines to stay out: it is read by its address only. `/blog?qa=true`
   lists it anyway, marked, to check it before it is out. Its title and address

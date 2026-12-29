@@ -12,7 +12,13 @@ export function BlogPage() {
   const search = useRouterState({ select: s => s.location.searchStr })
   const [qa, setQa] = useState(false)
   useEffect(() => setQa(new URLSearchParams(search).get('qa') === 'true'), [search])
-  const posts = qa ? POSTS : POSTS.filter(post => !post.hidden)
+  const listed = qa ? POSTS : POSTS.filter(post => !post.hidden)
+  // A post and its translation are one entry, in the page's language.
+  const posts = listed.filter(
+    post =>
+      post.lang === getLocale() ||
+      !listed.some(other => other.slug === post.translation && other.lang === getLocale())
+  )
 
   return (
     <main className="wrapper">

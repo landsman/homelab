@@ -18,4 +18,15 @@ export type PostMeta = {
   /** Left out of the list (but for /blog?qa=true) and the sitemap, and out of
       search results: found by its address only. */
   hidden?: true
+  /** The same post in the other language, by its name; it names this one back. */
+  translation?: string
 }
+
+/**
+ * The addresses of one post in its languages, for hreflang: each by its
+ * language, and the English one again as x-default, for a reader of neither.
+ */
+export const alternates = <P extends Pick<PostMeta, 'lang' | 'slug'>>(...posts: P[]) => [
+  ...posts.map(post => ({ hreflang: post.lang as string, post })),
+  ...posts.filter(post => post.lang === 'en').map(post => ({ hreflang: 'x-default', post })),
+]

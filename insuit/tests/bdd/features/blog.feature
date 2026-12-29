@@ -89,3 +89,15 @@ Feature: Reading the blog
   Scenario: A post reprinted elsewhere stays this site's in search
     Given I open the post "ban-fireworks-for-good"
     Then search engines are told its address here is the original
+
+  Scenario: A post and its translation lead to each other
+    Given I open the post "hello"
+    When I follow "Číst česky"
+    Then I see the heading "Ahoj"
+    When I follow "Read in English"
+    Then I see the heading "Hello"
+
+  Scenario: A post and its translation are one entry in the list
+    Given I open the blog with "?qa=true"
+    Then I am offered a link to "Hello"
+    And I am not offered a link to "Ahoj"

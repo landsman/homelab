@@ -5,7 +5,7 @@
 import type { Plugin } from 'vite'
 import { postPath, ROUTES } from '../src/app/routes.ts'
 import { SITE_URL } from '../src/app/site.ts'
-import type { PostMeta } from '../src/features/blog/post.types.ts'
+import { alternates, type PostMeta } from '../src/features/blog/post.types.ts'
 import { readPosts } from './blog.ts'
 
 // What search engines are told about. Not /cv: that page asks them to stay out
@@ -16,12 +16,22 @@ const PAGES = [ROUTES.home, ROUTES.hire, ROUTES.contact]
 const XML = '<?xml version="1.0" encoding="UTF-8"?>'
 const NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
 
-const urlset = (urls: { loc: string; lastmod?: string }[]) =>
-  `${XML}\n<urlset ${NS}>\n${urls
-    .map(({ loc, lastmod }) =>
-      lastmod
-        ? `  <url><loc>${loc}</loc><lastmod>${lastmod}</lastmod></url>\n`
-        : `  <url><loc>${loc}</loc></url>\n`
+type Url = {
+  loc: string
+  lastmod?: string
+  /** The same page in each language, itself included, by its language. */
+  alternates?: { lang: string; href: string }[]
+}
+
+const urlset = (urls: Url[]) =>
+  `${XML}\n<urlset ${NS} xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls
+    .map(
+      ({ loc, lastmod, alternates = [] }) =>
+        `  <url><loc>${loc}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}${alternates
+          .map(
+            ({ lang, href }) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${href}"/>`
+          )
+          .join('')}</url>\n`
     )
     .join('')}</urlset>\n`
 
@@ -36,10 +46,17 @@ export function sitemaps(site: string, all: PostMeta[]): Record<string, string> 
     'sitemap-pages.xml': urlset(PAGES.map(path => ({ loc: site + path }))),
     'sitemap-blog.xml': urlset([
       { loc: site + ROUTES.blog, lastmod: newest },
-      ...posts.map(post => ({
-        loc: site + postPath(post),
-        lastmod: changed(post),
-      })),
+      ...posts.map(post => {
+        const other = posts.find(({ slug }) => slug === post.translation)
+        return {
+          loc: site + postPath(post),
+          lastmod: changed(post),
+          alternates: (other ? alternates(post, other) : []).map(({ hreflang, post }) => ({
+            lang: hreflang,
+            href: site + postPath(post),
+          })),
+        }
+      }),
     ]),
   }
   const index = `${XML}\n<sitemapindex ${NS}>\n${Object.keys(files)

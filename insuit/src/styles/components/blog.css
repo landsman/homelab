@@ -482,9 +482,10 @@ button.blog-video:focus-visible {
   border-radius: 999px;
 }
 
-/* A picture with a title (`![alt](src "title")`) shows it as its caption. */
+/* A picture with a title (`![alt](src "title")`) shows it as its caption,
+   as far from the text below it as a post is from its title. */
 .blog-post .content figure {
-  margin: var(--space) 0;
+  margin: var(--space) 0 var(--space-content-top);
 }
 .blog-post .content figcaption {
   margin-top: calc(var(--space) / 2);

@@ -39,6 +39,8 @@ export function Footer() {
         // Named in the language it leads to, as a post's link to its translation.
         <Link
           to={BLOG_ROUTES[other]}
+          // Keeps `?qa=true`, so the other list shows its hidden posts too.
+          search={true}
           className="blog-translation"
           lang={other}
           hrefLang={other}

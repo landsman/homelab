@@ -187,6 +187,16 @@ test("each list's footer leads to the other, named in the language it leads to",
   )
 })
 
+test('the switch keeps ?qa=true, so the other list shows its hidden posts too', async ({
+  page,
+}) => {
+  await page.goto(`${ROUTES.blog}?qa=true`)
+  await waitForApp(page)
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Číst česky' }).click()
+  await expect(page).toHaveURL(`${BLOG_ROUTES.cs}?qa=true`)
+  await expect(page.getByRole('main').getByRole('link', { name: 'Ahoj' })).toBeVisible()
+})
+
 test('with ?qa=true the list shows the hidden posts too, marked', async ({ page }) => {
   await expectCleanTakeover(page, `${ROUTES.blog}?qa=true`)
   const hello = page.getByRole('main').getByRole('listitem').filter({ hasText: 'Hello' })

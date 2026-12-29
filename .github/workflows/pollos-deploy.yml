@@ -9,6 +9,13 @@ on:
       - '!**/*.md'
   workflow_dispatch:
 
+# Deploys take turns: side by side, the second apply fails on the state lock.
+# All of them wait, not only the newest: each deploys just what its own push
+# changed, so a dropped one would never go out.
+concurrency:
+  group: ${{ github.workflow }}
+  queue: max
+
 jobs:
   changes:
     runs-on: ubuntu-latest

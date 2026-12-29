@@ -381,6 +381,24 @@ button.blog-video:focus-visible {
   border-top: var(--border-width) solid var(--color-border);
 }
 
+/* What was added after the post was written (features/blog/postscript.tsx). */
+.blog-postscript {
+  margin: var(--space-section) 0;
+  padding: var(--space);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--image-radius);
+}
+.blog-postscript > :first-child {
+  margin-top: 0;
+}
+.blog-postscript > :last-child {
+  margin-bottom: 0;
+}
+.blog-postscript-label {
+  font-size: var(--font-size-small);
+  color: var(--color-muted);
+}
+
 /* A gallery (features/blog/gallery.tsx) is media.css's row of frames. */
 .blog-gallery {
   margin: var(--space) 0;

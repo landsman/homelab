@@ -50,6 +50,10 @@ Feature: Reading the blog
     Given I open the post "hello"
     Then I am offered a button to show the Instagram post
 
+  Scenario: What happened after a post was written stands apart from it
+    Given I open the post "hello"
+    Then I see a postscript from "October 20, 2026"
+
   Scenario: On a phone, a swipe steps through a gallery's pictures
     Given I open the post "hello"
     When I open the picture "A pug wrapped up"

@@ -86,5 +86,6 @@
   "blog_instagram_show_hint": "Zobrazit z Instagramu",
   "blog_code": "Kód {n}",
   "blog_code_language": "Kód {n}, {language}",
-  "blog_table": "Tabulka"
+  "blog_table": "Tabulka",
+  "blog_postscript": "Dovětek"
 }

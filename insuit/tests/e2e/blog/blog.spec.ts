@@ -445,6 +445,13 @@ test("a post's footnotes are titled for a screen reader only", async ({ page }) 
   expect(await heading.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(1)
 })
 
+test('a postscript stands apart from the post, under its own day', async ({ page }) => {
+  await page.goto(HELLO)
+  const postscript = page.getByRole('region', { name: 'Postscript' })
+  await expect(postscript).toContainText('October 20, 2026')
+  await expect(postscript).toContainText('The blog has real posts now.')
+})
+
 test('a post, its video included, has no accessibility violations', async ({ page }) => {
   await page.goto(HELLO)
   await waitForApp(page)

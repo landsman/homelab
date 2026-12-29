@@ -63,7 +63,7 @@ one always means re-entering it from 1Password.
 
 [Trust credentials](https://login.tailscale.com/admin/settings/trust-credentials)
 → **Credential** → **OAuth**, scopes **Policy File → Write**, **Auth Keys →
-Write** and **Services → Read and Write** (for `tailscale_service`; Read is not implied, and without it every Services call is a 404), tagged `tag:terraform`. (Tailscale replaced the old *OAuth clients*
+Write**, **Services → Read and Write** (for `tailscale_service`; Read is not implied, and without it every Services call is a 404) and **Devices → Core → Write** (for `tailscale_device_tags`, `tag:zoo` on the zoo box; without it the apply fails with `calling actor does not have enough permissions` (403)), tagged `tag:terraform`. (Tailscale replaced the old *OAuth clients*
 page with this one.)
 
 Chicken-and-egg on first setup: the client can't be tagged `tag:terraform` until

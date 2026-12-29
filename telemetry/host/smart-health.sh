@@ -26,7 +26,8 @@ parse() {
     $2 == "SSD_Life_Left" { m("life_left_percent", $10) }
     $2 == "Lifetime_Writes_GiB" { m("host_written_bytes", sprintf("%.0f", $10 * 1073741824)) }
     $2 == "Flash_Writes_GiB" { m("flash_written_bytes", sprintf("%.0f", $10 * 1073741824)) }
-    # some A400s of the same model and firmware run no self-test at all (capabilities 0x00);
+    # some A400s of the same model and firmware run no self-test at all: capabilities 0x00,
+    # and -t fails with "scsi error aborted command";
     # for those nothing is printed, or the overdue alert would fire for good.
     # Not "No Conveyance Self-test supported.", which contains the same words
     /^[ \t]*Self-test supported\./ { can = 1 }

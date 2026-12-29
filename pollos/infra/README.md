@@ -120,6 +120,7 @@ secret in there.
 
 Puts a box on the tailnet as a plain node, reachable by MagicDNS name from
 anywhere. Script: [`../setup/005-tailscale.sh`](../setup/005-tailscale.sh).
+Upgrade: [`../setup/tailscale-upgrade.sh`](../setup/tailscale-upgrade.sh), one box at a time.
 
 ```sh
 TS_AUTHKEY=$(make -s authkey)

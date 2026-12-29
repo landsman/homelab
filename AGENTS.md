@@ -82,6 +82,13 @@
 - The check only reads. Anything that changes a disk, the RAID or sudo rules on the Pi is a change in this repo first, then run by the user
 - Test it with `make test`; its stubs of `nvme`, `sudo` and `dmesg` need no Pi. Change a decision in the script and its test in the same commit
 
+## Blog posts (`insuit/content/blog/`)
+- A post's pictures and other files lie beside its `.mdx`, in `content/blog/<year>/`, never in `public/` and never as a symlink. Name them after the post: `<slug>.jpg`, `<slug>-<what>.jpg` for more
+- The address has no year: `content/blog/2023/<slug>.jpg` is `/assets/blog/<slug>.jpg`, in the front matter (`image:`) and in the text alike. `vite/post-pictures.ts` puts them there and takes `.jpg`, `.png` and `.webp`; another type is added to it first
+- Commit only a picture we made, or one whose licence allows it, with its author credited in the caption. No known author or licence: leave it out and say so
+- Somebody else's picture without such a licence is never committed: `<YouTube>` and `<PhotoHint>` fetch theirs at build time, and `<Instagram blur>` holds a 32×18 hint
+- The rest of a post's format is in `insuit/README.md`, "Writing a post"
+
 ## Telemetry (`telemetry/`)
 - Prometheus, Loki and Grafana for every host's hardware, the Pi's containers and their logs. Read `telemetry/README.md` first: "Why these parts" says what each component is for, the diagram shows the trust boundary
 - Prometheus, Loki and node-exporter have no login, so they bind loopback or the Tailscale address only; a new port is never published on the LAN, and a container never gets the Docker socket (only the socket proxy has it)

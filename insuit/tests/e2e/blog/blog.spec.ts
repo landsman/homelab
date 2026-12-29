@@ -609,13 +609,23 @@ test('a title that wraps in the list is underlined line by line', async ({ page 
 // hello.mdx and ahoj.mdx are one post in two languages, both hidden.
 const AHOJ = '/cs/blog/ahoj'
 
-test('a post and its translation link each other, each link in its own language', async ({
+test('a post and its translation link each other by an icon, named in its own language', async ({
   page,
 }) => {
+  await page.setViewportSize(NARROW_PHONE)
   await expectCleanTakeover(page, HELLO)
   const czech = page.getByRole('link', { name: 'Číst česky' })
   await expect(czech).toHaveAttribute('lang', 'cs')
   await expect(czech).toHaveAttribute('hreflang', 'cs')
+  // An icon, so the date line stays one line on a phone, and says where on hover.
+  const middle = (await czech.boundingBox())!
+  const date = (await page.locator('.blog-date time').first().boundingBox())!
+  expect(middle.y + middle.height / 2).toBeGreaterThan(date.y)
+  expect(middle.y + middle.height / 2).toBeLessThan(date.y + date.height)
+  await czech.hover()
+  await expect(czech).toHaveAttribute('data-tooltip', 'Číst česky')
+  await expect.poll(() => czech.evaluate(el => getComputedStyle(el, '::after').opacity)).toBe('1')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(NARROW_PHONE.width)
   await czech.click()
   await expect(page).toHaveURL(AHOJ)
   await expect(page.locator('html')).toHaveAttribute('lang', 'cs')

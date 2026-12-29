@@ -10,7 +10,7 @@ img() { sed -n "s|^ *image: \($1:.*\)|\1|p" "$stack/compose.yml"; }
 tmp=$(mktemp -d)
 net="gateway-test-$$"
 cleanup() {
-  docker rm -f "$net-loki" "$net-prometheus" "$net-gateway" >/dev/null 2>&1 || true
+  docker rm -f "$net-loki" "$net-prometheus" "$net-gateway" "$net-grafana" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   # credentials.sh hands its files to the containers' users: only a container can remove them
   docker run --rm -v "$tmp:/t" --user 0 --entrypoint rm "$(img prom/prometheus)" -rf /t/secrets >/dev/null 2>&1 || true
@@ -130,3 +130,16 @@ until r=$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$prom/api/v1/query" --da
 done
 printf '%s' "$r" | jq -e '.data.result | any(.metric.instance == "loki:3100")' >/dev/null || fail "Loki is not scraped as loki:3100"
 echo "ok   Prometheus scrapes itself and Loki behind their logins"
+
+# Grafana's provisioned datasources, password from its file, through the gateway
+docker run -d --name "$net-grafana" --network "$net" -p 127.0.0.1::3000 -e GF_SECURITY_ADMIN_PASSWORD=gateway-test \
+  -v "$stack/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro" \
+  -v "$tmp/secrets/run/grafana:/etc/grafana/secrets:ro" "$(img grafana/grafana)" >/dev/null
+grafana="http://$(docker port "$net-grafana" 3000 | head -1)"
+for uid in prometheus loki; do
+  i=0
+  until curl -fsS -m 10 -u admin:gateway-test "$grafana/api/datasources/uid/$uid/health" 2>/dev/null | jq -e '.status == "OK"' >/dev/null; do
+    i=$((i + 1)); [ "$i" -lt 60 ] || fail "Grafana's $uid datasource: $(curl -sS -u admin:gateway-test "$grafana/api/datasources/uid/$uid/health")"; sleep 1
+  done
+done
+echo "ok   Grafana reads both through the gateway"

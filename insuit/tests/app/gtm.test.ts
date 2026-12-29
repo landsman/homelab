@@ -14,7 +14,7 @@ test('a page swapped in place pushes a page view for the new page', () => {
     dataLayer,
     location: { href: 'https://www.insuit.cz/cv' },
   })
-  vi.stubGlobal('document', { title: 'Curriculum Vitae - Michal Landsman' })
+  vi.stubGlobal('document', { title: 'Curriculum Vitae · Michal Landsman' })
 
   trackPageView('/cv')
 
@@ -23,7 +23,7 @@ test('a page swapped in place pushes a page view for the new page', () => {
       event: 'page_view',
       page_path: '/cv',
       page_location: 'https://www.insuit.cz/cv',
-      page_title: 'Curriculum Vitae - Michal Landsman',
+      page_title: 'Curriculum Vitae · Michal Landsman',
     },
   ])
 })

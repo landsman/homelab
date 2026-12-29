@@ -53,9 +53,9 @@ test.describe('in the file, without JavaScript', () => {
 test("the tab's title follows every navigation", async ({ page }) => {
   const titles = {
     home: 'Michal Landsman',
-    contact: "Let's talk — Michal Landsman",
-    cv: 'Curriculum Vitae - Michal Landsman',
-    notFound: 'Page not found — Michal Landsman',
+    contact: "Let's talk · Michal Landsman",
+    cv: 'Curriculum Vitae · Michal Landsman',
+    notFound: 'Page not found · Michal Landsman',
   }
 
   await page.goto(ROUTES.home)

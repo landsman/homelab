@@ -4,9 +4,6 @@ import { expectCleanTakeover, waitForApp } from '../takeover'
 import { ROUTES } from '@/app/routes'
 import { NARROW_PHONE, WIDE } from '../../viewports'
 
-// The blog is being prepared: no menu links to it yet. Search engines find it
-// through its sitemap (common/sitemap.spec.ts).
-
 // hello.mdx stays for these tests. It is hidden: in no list and no sitemap,
 // found by its address only.
 const HELLO = `${ROUTES.blog}/hello`
@@ -23,9 +20,18 @@ test.beforeEach(async ({ page }) => {
   )
 })
 
-test('no page links to the blog yet', async ({ page }) => {
+test("the home page's menu leads to the blog and back, in one row on a phone", async ({ page }) => {
+  await page.setViewportSize(NARROW_PHONE)
   await page.goto(ROUTES.home)
-  await expect(page.locator(`a[href^="${ROUTES.blog}"]`)).toHaveCount(0)
+  const links = page.getByRole('contentinfo').getByRole('link')
+  const tops = await links.evaluateAll(all => all.map(a => a.getBoundingClientRect().top))
+  expect(new Set(tops).size).toBe(1)
+
+  await links.filter({ hasText: 'Blog' }).click()
+  await expect(page).toHaveURL(ROUTES.blog)
+  await expect(page.getByRole('heading', { name: 'Posts', level: 1 })).toBeVisible()
+  await page.getByRole('link', { name: 'Back' }).click()
+  await expect(page).toHaveURL(ROUTES.home)
 })
 
 test("the blog's and the CV's styles each load on their own pages only", async ({ page }) => {

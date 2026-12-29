@@ -1,6 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
   "common_nav_cv": "CV",
+  "common_nav_blog": "Blog",
   "common_nav_label": "Site",
   "common_nav_back": "Back",
   "common_site_name": "Michal Landsman",

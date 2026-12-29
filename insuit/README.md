@@ -81,8 +81,7 @@ an index page.
 
 ### Writing a post
 
-The blog is at `/blog`. No menu links to it yet. Search engines find it through
-its sitemap. A post is an MDX file in `content/blog/<year>/`, which is markdown
+The blog is at `/blog`, linked from the home page's menu. A post is an MDX file in `content/blog/<year>/`, which is markdown
 that takes JSX. The year folder is the year it was published, and it only keeps
 the files in order. The address is the file's name alone, in lowercase letters,
 digits and dashes: `2026/hello.mdx` is `/blog/hello`. So no two posts may share

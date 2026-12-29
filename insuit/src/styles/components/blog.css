@@ -338,7 +338,8 @@ button.blog-video:focus-visible {
 }
 
 /* Words with a tooltip, `<Hint text="…">`: one box, so the tooltip has one
-   place to point at when the line wraps. */
+   place to point at when the line wraps. A line can break right after a box, so
+   a full stop goes inside it, or it lands alone on the next line. */
 .blog-post .content .blog-hint {
   display: inline-block;
   text-decoration: underline dotted;

@@ -23,6 +23,7 @@ test("the blog's sitemap dates each post by its last change, the list by the new
     post('newer', '2026-03-04'),
   ])['sitemap-blog.xml']
   // The older post was updated after the newer came out.
+  // Not closed with </url>: the list names its other language next (the test below).
   expect(blog).toContain('<url><loc>https://example.com/blog</loc><lastmod>2026-05-06</lastmod>')
   expect(blog).toContain(
     '<url><loc>https://example.com/blog/older</loc><lastmod>2026-05-06</lastmod></url>'

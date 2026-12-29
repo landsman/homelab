@@ -65,13 +65,21 @@ button.blog-video:focus-visible {
   height: 100%;
   object-fit: cover;
 }
-/* What a frame without a picture is (features/blog/instagram.tsx). */
+/* A picture of a few pixels, smoothed. Larger than its frame, which clips it:
+   a blur fades out at the picture's own edge. */
+.blog-video .blog-video-blur {
+  filter: blur(12px);
+  transform: scale(1.1);
+}
+/* What a frame without its real picture is (features/blog/instagram.tsx), on
+   the page's colour, so it reads over any blur. */
 .blog-video-title {
   position: absolute;
   inset: auto 0 0;
   padding: calc(var(--space) / 2) var(--space);
   font-size: var(--font-size-small);
-  color: var(--color-muted);
+  color: var(--color-fg);
+  background: var(--color-bg);
 }
 
 /* An Instagram post, once opened: its picture is 4:5, and the bars Instagram

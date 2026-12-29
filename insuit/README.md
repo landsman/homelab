@@ -128,8 +128,11 @@ thumbnail from YouTube when the site is built, keeps it in
 `node_modules/.cache`, and writes it into the build, never into the repo. A
 reader gets it from the site and asks YouTube for nothing until they press
 play. A thumbnail that cannot be fetched stops the build.
-`<Instagram id="…" title="…" />` waits the same way, showing its title instead of a
-picture; `id` is the part after `/p/` or `/reel/` in the post's address.
+`<Instagram id="…" title="…" />` waits the same way, showing its title;
+`id` is the part after `/p/` or `/reel/` in the post's address. `blur="data:…"`
+puts a blurred hint of its picture under the button, 32×18 pixels made from a
+16:9 screenshot of it: `cwebp -resize 32 18 shot.png -o tiny.webp`, then
+`base64 -i tiny.webp` after `data:image/webp;base64,`.
 `<PhotoHint commons="…" alt="…" title="…">words</PhotoHint>` puts a photo from
 Wikimedia Commons behind a few words, fetched the same way; `commons` is the
 photo's Page ID there, and `title` names its author and licence. MDX

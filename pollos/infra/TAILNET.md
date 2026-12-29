@@ -68,5 +68,8 @@ flowchart LR
 | `grants` for `svc:*` | Built from `local.tailnet_services`: the deploy console and Swarmpit for admins only, since they start deploys; yt-archive for every member; Grafana for admins only, since it shows every log; the telemetry intake for zoo's box (`tag:zoo`) and admins, write-only. |
 | `ssh` | Root on the pollos boxes for `autogroup:admin` only, not every member device. |
 
+`tag:zoo` goes on the box the repository variable `POLLOS_ZOO_BOX` names, its tailnet hostname, on the next
+deploy. Unset, no device gets it and the intake answers nobody but admins.
+
 To see what one device or user may reach on the live tailnet: the admin console, Access controls,
 **Preview rules**.

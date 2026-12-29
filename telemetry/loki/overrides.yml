@@ -1,0 +1,9 @@
+# Per-tenant limits, reread while Loki runs (loki.yml, runtime_config). A tenant is a login at the gateway
+# (../gateway/users.txt). Loki deletes by age only and shares the RAID with the media, so the ingestion rate is
+# what bounds an app's disk: 64 KB/s for 90 days is at most about 500 GB raw, some 50 GB stored.
+overrides:
+  zoo-beta:
+    retention_period: 90d
+    ingestion_rate_mb: 0.0625
+    ingestion_burst_size_mb: 1
+    max_global_streams_per_user: 500

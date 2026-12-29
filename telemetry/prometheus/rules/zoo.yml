@@ -1,0 +1,52 @@
+# zoo's boxes, through the intake (../../intake): one set per instance, so a live prod never hides a dead beta, each
+# also selecting the environment the token stamped. heartbeat.sh reports what fires to Better Stack.
+groups:
+  - name: zoo
+    rules:
+      # the box, its agent or the intake: nothing arrives
+      - alert: ZooBetaSilent
+        expr: absent_over_time(up{job="zoo/backend", instance="beta-1", deployment_environment_name="beta"}[10m])
+        labels: { severity: critical }
+        annotations:
+          summary: "zoo beta-1: nothing for 10 minutes, the box, its agent or the intake is down"
+
+      # the agent pushes, the app does not answer its scrape
+      - alert: ZooBetaAppDown
+        expr: up{job="zoo/backend", instance="beta-1", deployment_environment_name="beta"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "zoo beta-1: the backend does not answer the agent"
+
+      # the filesystem under the agent's queue, which is the box's Docker disk
+      - alert: ZooBetaDiskLow
+        expr: >-
+          node_filesystem_avail_bytes{job="zoo/agent", instance="beta-1", deployment_environment_name="beta"}
+          / node_filesystem_size_bytes{job="zoo/agent", instance="beta-1", deployment_environment_name="beta"} < 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "zoo beta-1: {{ $labels.mountpoint }} under 10 % free"
+
+      # a full queue loses what it cannot take, so warn while it fills
+      - alert: ZooBetaQueueFilling
+        expr: >-
+          otelcol_exporter_queue_size{job="zoo/agent", instance="beta-1", deployment_environment_name="beta"}
+          / otelcol_exporter_queue_capacity{job="zoo/agent", instance="beta-1", deployment_environment_name="beta"} > 0.8
+        labels: { severity: warning }
+        annotations:
+          summary: "zoo beta-1: the {{ $labels.exporter }} queue is over 80 % full"
+
+      # a refused batch is gone (a 401, 404 or 500 is not retried), so the first one counts
+      - alert: ZooBetaSendFailed
+        expr: increase({__name__=~"otelcol_exporter_send_failed_.+", job="zoo/agent", instance="beta-1", deployment_environment_name="beta"}[10m]) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "zoo beta-1: {{ $labels.exporter }} lost data it could not send"
+
+      # Prometheus has no series limit for pushes: a label with unbounded values shows here first
+      - alert: ZooSeriesHigh
+        expr: count by (job, deployment_environment_name) ({job=~"zoo/.+"}) > 20000
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }} {{ $labels.deployment_environment_name }}: {{ $value }} series, a label without bounds?"

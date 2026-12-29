@@ -1,0 +1,62 @@
+# promtool test rules: each zoo rule fires for beta-1, and not for another instance or environment.
+rule_files: [../rules/zoo.yml]
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      # beta-1 goes silent after 5 minutes; a prod-1 with the same job keeps going and must not hide it
+      - { series: 'up{job="zoo/backend",instance="beta-1",deployment_environment_name="beta"}', values: '1x5' }
+      - { series: 'up{job="zoo/backend",instance="prod-1",deployment_environment_name="prod"}', values: '1x30' }
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ZooBetaSilent
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: ZooBetaSilent
+        exp_alerts:
+          - exp_labels: { severity: critical, job: zoo/backend, instance: beta-1, deployment_environment_name: beta }
+            exp_annotations: { summary: "zoo beta-1: nothing for 10 minutes, the box, its agent or the intake is down" }
+
+  - interval: 1m
+    input_series:
+      - { series: 'up{job="zoo/backend",instance="beta-1",deployment_environment_name="beta"}', values: '1 0x10' }
+      # beta-1 of another environment, which a beta token cannot write, does not count
+      - { series: 'up{job="zoo/backend",instance="beta-1",deployment_environment_name="prod"}', values: '0x10' }
+      - { series: 'node_filesystem_avail_bytes{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",mountpoint="/var/lib/alloy"}', values: '9x20' }
+      - { series: 'node_filesystem_size_bytes{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",mountpoint="/var/lib/alloy"}', values: '100x20' }
+      - { series: 'otelcol_exporter_queue_size{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/logs"}', values: '81x5' }
+      - { series: 'otelcol_exporter_queue_capacity{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/logs"}', values: '100x5' }
+      - { series: 'otelcol_exporter_queue_size{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/metrics"}', values: '80x5' }
+      - { series: 'otelcol_exporter_queue_capacity{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/metrics"}', values: '100x5' }
+      - { series: 'otelcol_exporter_send_failed_log_records_total{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/logs"}', values: '0 0 3x5' }
+      - { series: 'otelcol_exporter_send_failed_metric_points_total{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/metrics"}', values: '0x7' }
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: ZooBetaAppDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: zoo/backend, instance: beta-1, deployment_environment_name: beta }
+            exp_annotations: { summary: "zoo beta-1: the backend does not answer the agent" }
+      - eval_time: 12m
+        alertname: ZooBetaDiskLow
+        exp_alerts:
+          - exp_labels: { severity: warning, job: zoo/agent, instance: beta-1, deployment_environment_name: beta, mountpoint: /var/lib/alloy }
+            exp_annotations: { summary: "zoo beta-1: /var/lib/alloy under 10 % free" }
+      - eval_time: 2m
+        alertname: ZooBetaQueueFilling
+        exp_alerts:
+          - exp_labels: { severity: warning, job: zoo/agent, instance: beta-1, deployment_environment_name: beta, exporter: otlphttp/logs }
+            exp_annotations: { summary: "zoo beta-1: the otlphttp/logs queue is over 80 % full" }
+      - eval_time: 4m
+        alertname: ZooBetaSendFailed
+        exp_alerts:
+          - exp_labels: { severity: warning, job: zoo/agent, instance: beta-1, deployment_environment_name: beta, exporter: otlphttp/logs }
+            exp_annotations: { summary: "zoo beta-1: otlphttp/logs lost data it could not send" }
+
+  - interval: 1m
+    input_series:
+      - { series: 'zoo_test{job="zoo/backend",deployment_environment_name="beta",id="a"}', values: '1x3' }
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: ZooSeriesHigh
+        exp_alerts: []

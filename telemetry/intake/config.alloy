@@ -1,0 +1,195 @@
+// The OTLP intake for apps on other boxes (README.md beside this file): one receiver per token, and the token decides
+// who the data is. Everything a box sends about itself is cut to a list or replaced, so a beta token cannot write
+// prod series, another app's, or the homelab's own.
+//
+// Nothing here queues or retries: a write Prometheus or Loki refuses goes back to the box as an error, and the box
+// keeps it in its own queue on disk. Anything asynchronous here would answer the box before the data is stored.
+
+// zoo's beta box, as https://zoo-intake.<tailnet>/zoo-beta/ (../Makefile)
+tenant "zoo_beta" {
+  port             = 4318
+  tenant           = "zoo-beta"
+  namespace        = "zoo"
+  environment      = "beta"
+  instance_pattern = "^beta-[0-9]+$"
+  output           = otelcol.exporter.otlphttp.prometheus.input
+}
+
+// What a data point may carry beside its value; anything else, a box's own job and instance included, goes.
+// http_server_requests_*: method, status, uri, outcome, exception, error. jvm_*: area, id, gc, action, cause, state.
+// hikaricp_*: pool. logback_events_*: level. node_filesystem_*: device, fstype, mountpoint. otelcol_*: exporter,
+// data_type.
+declare "tenant" {
+  argument "port" { }
+  argument "tenant" { }
+  argument "namespace" { }
+  argument "environment" { }
+  argument "instance_pattern" { }
+  argument "output" { }
+
+  local.file "token" {
+    filename  = "/etc/alloy/secrets/" + argument.tenant.value + ".token"
+    is_secret = true
+  }
+
+  otelcol.auth.bearer "token" {
+    token = local.file.token.content
+  }
+
+  otelcol.receiver.otlp "in" {
+    http {
+      endpoint = "0.0.0.0:" + string.format("%d", argument.port.value)
+      auth     = otelcol.auth.bearer.token.handler
+    }
+
+    output {
+      metrics = [otelcol.processor.memory_limiter.in.input]
+      logs    = [otelcol.processor.memory_limiter.in.input]
+    }
+  }
+
+  // refuses a push past it, which the box retries, rather than growing until the Pi runs out
+  otelcol.processor.memory_limiter "in" {
+    check_interval = "1s"
+    limit          = "256MiB"
+
+    output {
+      metrics = [otelcol.processor.transform.in.input]
+      logs    = [otelcol.processor.transform.in.input]
+    }
+  }
+
+  // the name and the instance from the box, the rest from the token; the stamped keys are never in keep_keys, so a
+  // box cannot bring its own
+  otelcol.processor.transform "in" {
+    error_mode = "ignore"
+
+    metric_statements {
+      context    = "resource"
+      statements = [
+        `keep_keys(attributes, ["service.name", "service.instance.id"])`,
+        string.format(`set(attributes["service.instance.id"], %q) where attributes["service.instance.id"] == nil or not IsMatch(attributes["service.instance.id"], %q)`, argument.environment.value + "-invalid", argument.instance_pattern.value),
+        string.format(`set(attributes["service.namespace"], %q)`, argument.namespace.value),
+        string.format(`set(attributes["deployment.environment.name"], %q)`, argument.environment.value),
+        `truncate_all(attributes, 64)`,
+      ]
+    }
+
+    metric_statements {
+      context    = "datapoint"
+      statements = [
+        `keep_keys(attributes, ["method", "status", "uri", "outcome", "exception", "error", "area", "id", "gc", "action", "cause", "state", "pool", "level", "device", "fstype", "mountpoint", "exporter", "data_type"])`,
+        `truncate_all(attributes, 128)`,
+      ]
+    }
+
+    log_statements {
+      context    = "resource"
+      statements = [
+        `keep_keys(attributes, ["service.name", "service.instance.id"])`,
+        string.format(`set(attributes["service.instance.id"], %q) where attributes["service.instance.id"] == nil or not IsMatch(attributes["service.instance.id"], %q)`, argument.environment.value + "-invalid", argument.instance_pattern.value),
+        string.format(`set(attributes["service.namespace"], %q)`, argument.namespace.value),
+        string.format(`set(attributes["deployment.environment.name"], %q)`, argument.environment.value),
+        `truncate_all(attributes, 64)`,
+      ]
+    }
+
+    log_statements {
+      context    = "log"
+      statements = [
+        `keep_keys(attributes, ["level"])`,
+        `truncate_all(attributes, 64)`,
+      ]
+    }
+
+    output {
+      metrics = [otelcol.processor.filter.in.input]
+      logs    = [otelcol.processor.filter.in.input]
+    }
+  }
+
+  // the lists live in this repo, so a box cannot widen its own; reread on change, no restart.
+  // A line is a prefix, or a whole name with a trailing $ (allow/README.md)
+  local.file "metrics" {
+    filename = "/etc/alloy/intake/allow/" + argument.namespace.value + ".txt"
+  }
+
+  local.file "services" {
+    filename = "/etc/alloy/intake/services/" + argument.namespace.value + ".txt"
+  }
+
+  // a filter's conditions are what to drop, so each list is one "not IsMatch"
+  otelcol.processor.filter "in" {
+    error_mode = "ignore"
+
+    metrics {
+      metric = [
+        string.format(`not IsMatch(name, %q)`, "^(" + string.join(string.split(string.trim_space(local.file.metrics.content), "\n"), "|") + ")"),
+        string.format(`not IsMatch(resource.attributes["service.name"], %q)`, "^(" + string.join(string.split(string.trim_space(local.file.services.content), "\n"), "|") + ")$"),
+      ]
+    }
+
+    logs {
+      log_record = [
+        string.format(`not IsMatch(resource.attributes["service.name"], %q)`, "^(" + string.join(string.split(string.trim_space(local.file.services.content), "\n"), "|") + ")$"),
+      ]
+    }
+
+    output {
+      metrics = [argument.output.value]
+      logs    = [otelcol.exporter.otlphttp.loki.input]
+    }
+  }
+
+  // this tenant's own writer: the gateway sets the Loki tenant from it
+  local.file "loki_password" {
+    filename  = "/etc/alloy/secrets/" + argument.tenant.value + ".password"
+    is_secret = true
+  }
+
+  otelcol.auth.basic "loki" {
+    username = argument.tenant.value
+    password = local.file.loki_password.content
+  }
+
+  otelcol.exporter.otlphttp "loki" {
+    client {
+      endpoint = "http://gateway:3100/otlp"
+      auth     = otelcol.auth.basic.loki.handler
+    }
+
+    sending_queue {
+      enabled = false
+    }
+
+    retry_on_failure {
+      enabled = false
+    }
+  }
+}
+
+// one writer for every tenant: Prometheus has no tenants, the stamped attributes tell them apart
+local.file "prometheus_password" {
+  filename  = "/etc/alloy/secrets/intake.password"
+  is_secret = true
+}
+
+otelcol.auth.basic "prometheus" {
+  username = "intake"
+  password = local.file.prometheus_password.content
+}
+
+otelcol.exporter.otlphttp "prometheus" {
+  client {
+    endpoint = "http://gateway:9090/api/v1/otlp"
+    auth     = otelcol.auth.basic.prometheus.handler
+  }
+
+  sending_queue {
+    enabled = false
+  }
+
+  retry_on_failure {
+    enabled = false
+  }
+}

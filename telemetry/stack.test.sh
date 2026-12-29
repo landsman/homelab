@@ -1,16 +1,17 @@
 #!/bin/sh
 # The gateway lets each login do its role and nothing else, and the Loki tenant comes from the login, never from the
-# caller. Runs Loki, Prometheus and the gateway, the versions compose.yml pins, with the files credentials.sh builds,
-# on a network of their own. Needs docker.
+# caller; the intake lets a box's token decide who its data is, whatever the box claims. Runs Loki, Prometheus, the
+# gateway, the intake and Grafana, the versions compose.yml pins, with the files gateway/credentials.sh builds, on a
+# network of their own. Needs docker and jq.
 set -eu
-here=$(cd "$(dirname "$0")" && pwd)
-stack=$(cd "$here/.." && pwd)
+stack=$(cd "$(dirname "$0")" && pwd)
+here=$stack/gateway
 
-img() { sed -n "s|^ *image: \($1:.*\)|\1|p" "$stack/compose.yml"; }
+img() { sed -n "s|^ *image: \($1:.*\)|\1|p" "$stack/compose.yml" | head -1; }
 tmp=$(mktemp -d)
-net="gateway-test-$$"
+net="stack-test-$$"
 cleanup() {
-  docker rm -f "$net-loki" "$net-prometheus" "$net-gateway" "$net-grafana" >/dev/null 2>&1 || true
+  docker rm -f "$net-loki" "$net-prometheus" "$net-gateway" "$net-grafana" "$net-intake" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   # credentials.sh hands its files to the containers' users: only a container can remove them
   docker run --rm -v "$tmp:/t" --user 0 --entrypoint rm "$(img prom/prometheus)" -rf /t/secrets >/dev/null 2>&1 || true
@@ -19,15 +20,19 @@ cleanup() {
 trap cleanup EXIT
 fail() { echo "FAIL: $1"; exit 1; }
 
-# the stack's users, plus two zoo tenants to tell apart
+# the stack's users, plus a second zoo tenant and a reader each, to tell them apart
 cp "$stack/compose.yml" "$tmp/"
-{ cat "$here/users.txt"; printf 'zoo-beta write:zoo-beta -\nzoo-beta-reader read:zoo-beta -\nzoo-prod write:zoo-prod -\nzoo-prod-reader read:zoo-prod -\n'; } > "$tmp/users.txt"
+{ cat "$here/users.txt"; printf 'zoo-beta-reader read:zoo-beta -\nzoo-prod write:zoo-prod -\nzoo-prod-reader read:zoo-prod -\n'; } > "$tmp/users.txt"
+mkdir -p "$tmp/secrets/intake"
+token=t0ken-beta
+echo "$token" > "$tmp/secrets/intake/zoo-beta.token"
+echo t0ken-prod > "$tmp/secrets/intake/zoo-prod.token"
 USERS_FILE="$tmp/users.txt" GATEWAY_CONTAINER="$net-gateway" "$here/credentials.sh" "$tmp" >/dev/null
 pw() { cat "$tmp/secrets/gateway/passwords/$1"; }
 
 docker network create "$net" >/dev/null
 docker run -d --name "$net-loki" --network "$net" --network-alias loki \
-  -v "$stack/loki/loki.yml:/etc/loki/local-config.yaml:ro" "$(img grafana/loki)" -config.file=/etc/loki/local-config.yaml >/dev/null
+  -v "$stack/loki:/etc/loki/conf:ro" "$(img grafana/loki)" -config.file=/etc/loki/conf/loki.yml >/dev/null
 docker run -d --name "$net-prometheus" --network "$net" --network-alias prometheus --user 65534 \
   -v "$stack/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" -v "$stack/prometheus/rules:/etc/prometheus/rules:ro" \
   -v "$tmp/secrets/run/prometheus:/etc/prometheus/secrets:ro" \
@@ -136,10 +141,70 @@ docker run -d --name "$net-grafana" --network "$net" -p 127.0.0.1::3000 -e GF_SE
   -v "$stack/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro" \
   -v "$tmp/secrets/run/grafana:/etc/grafana/secrets:ro" "$(img grafana/grafana)" >/dev/null
 grafana="http://$(docker port "$net-grafana" 3000 | head -1)"
-for uid in prometheus loki; do
+for uid in prometheus loki loki-zoo-beta; do
   i=0
   until curl -fsS -m 10 -u admin:gateway-test "$grafana/api/datasources/uid/$uid/health" 2>/dev/null | jq -e '.status == "OK"' >/dev/null; do
     i=$((i + 1)); [ "$i" -lt 60 ] || fail "Grafana's $uid datasource: $(curl -sS -u admin:gateway-test "$grafana/api/datasources/uid/$uid/health")"; sleep 1
   done
 done
 echo "ok   Grafana reads both through the gateway"
+
+# The intake, as compose.yml runs it
+docker run -d --name "$net-intake" --network "$net" --user 473 --read-only --tmpfs /tmp -p 127.0.0.1::4318 \
+  -v "$stack/intake:/etc/alloy/intake:ro" -v "$tmp/secrets/run/intake:/etc/alloy/secrets:ro" "$(img grafana/alloy)" \
+  run --server.http.listen-addr=127.0.0.1:12345 --storage.path=/tmp/alloy /etc/alloy/intake/config.alloy >/dev/null
+intake="http://$(docker port "$net-intake" 4318 | head -1)"
+# send <signal> <body> [token]: the status the intake answers; no third argument sends no token
+send() {
+  set -- "$1" "$2" ${3:+-H "Authorization: Bearer $3"}
+  sig=$1 body=$2; shift 2
+  curl -s -o /dev/null -w "%{http_code}" -m 20 -H "Content-Type: application/json" "$@" -d "$body" "$intake/v1/$sig" || true
+}
+# a resource as a box would send it: service.name, service.instance.id, and claims of its own
+res() { printf '{"attributes":[{"key":"service.name","value":{"stringValue":"%s"}},{"key":"service.instance.id","value":{"stringValue":"%s"}},{"key":"service.namespace","value":{"stringValue":"homelab"}},{"key":"deployment.environment.name","value":{"stringValue":"prod"}},{"key":"host.name","value":{"stringValue":"leak"}}]}' "$1" "$2"; }
+gauge() { printf '{"name":"%s","gauge":{"dataPoints":[{"asDouble":1,"timeUnixNano":"%s000000000","attributes":[{"key":"state","value":{"stringValue":"runnable"}},{"key":"job","value":{"stringValue":"node"}},{"key":"deployment_environment_name","value":{"stringValue":"prod"}},{"key":"user_id","value":{"stringValue":"42"}}]}]}}' "$1" "$(date +%s)"; }
+metrics() { printf '{"resourceMetrics":[{"resource":%s,"scopeMetrics":[{"metrics":[%s]}]}]}' "$1" "$2"; }
+
+empty='{"resourceMetrics":[]}'
+i=0
+until [ "$(send metrics "$empty" "$token")" = 200 ]; do
+  i=$((i + 1)); [ "$i" -lt 60 ] || { docker logs "$net-intake" 2>&1 | tail -5; fail "the intake never took a push"; }; sleep 1
+done
+expect 401 "$(send metrics "$empty")" "a push without a token"
+expect 401 "$(send metrics "$empty" t0ken-prod)" "a push with another tenant's token"
+echo "ok   intake: no token or another's is refused"
+
+expect 200 "$(send metrics "$(metrics "$(res backend beta-1)" "$(gauge jvm_threads_live),$(gauge secret_unlisted)")" "$token")" "a beta push"
+expect 200 "$(send metrics "$(metrics "$(res backend prod-1)" "$(gauge jvm_threads_live)")" "$token")" "a push claiming a prod instance"
+expect 200 "$(send metrics "$(metrics "$(res unlisted beta-1)" "$(gauge jvm_threads_live)")" "$token")" "a push from an unlisted service"
+printf 'machine 127.0.0.1 login heartbeat password %s\n' "$(pw heartbeat)" > "$tmp/netrc"
+series() { curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$prom/api/v1/series" --data-urlencode "match[]=$1" | jq -c '[.data[] | del(.__name__)] | sort_by(.instance)'; }
+i=0
+until [ "$(series jvm_threads_live | jq length)" = 2 ]; do
+  i=$((i + 1)); [ "$i" -lt 30 ] || fail "jvm_threads_live never reached Prometheus twice: $(series jvm_threads_live)"; sleep 1
+done
+want='[{"deployment_environment_name":"beta","instance":"beta-1","job":"zoo/backend","service_namespace":"zoo","state":"runnable"},{"deployment_environment_name":"beta","instance":"beta-invalid","job":"zoo/backend","service_namespace":"zoo","state":"runnable"}]'
+expect "$want" "$(series jvm_threads_live)" "what Prometheus holds"
+expect '[]' "$(series secret_unlisted)" "an unlisted metric"
+expect 0 "$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$prom/api/v1/query" --data-urlencode 'query=count(target_info{job="zoo/unlisted"}) or vector(0)' | jq -r '.data.result[0].value[1]')" "an unlisted service"
+echo "ok   intake: the token stamps namespace, environment and instance, and only listed metrics and services land"
+
+logs() { printf '{"resourceLogs":[{"resource":%s,"scopeLogs":[{"logRecords":[{"timeUnixNano":"%s000000000","body":{"stringValue":"%s"},"attributes":[{"key":"level","value":{"stringValue":"info"}},{"key":"user_email","value":{"stringValue":"leak"}}]}]}]}]}' "$1" "$(date +%s)" "$2"; }
+expect 200 "$(send logs "$(logs "$(res backend beta-1)" "from-beta")" "$token")" "a beta log push"
+i=0
+until got=$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$loki/loki/api/v1/query_range" --data-urlencode 'query={service_name="backend"}' --data-urlencode "start=$((now - 60))000000000" 2>/dev/null) &&
+  printf '%s' "$got" | jq -e '.data.result | length > 0' >/dev/null; do
+  printf 'machine 127.0.0.1 login zoo-beta-reader password %s\n' "$(pw zoo-beta-reader)" > "$tmp/netrc"
+  i=$((i + 1)); [ "$i" -lt 30 ] || fail "the beta log line never reached tenant zoo-beta: $got"; sleep 1
+done
+stream=$(printf '%s' "$got" | jq -c '.data.result[0].stream')
+for want in '"deployment_environment_name":"beta"' '"service_namespace":"zoo"' '"service_instance_id":"beta-1"'; do
+  case $stream in *"$want"*) ;; *) fail "the beta log stream lacks $want: $stream" ;; esac
+done
+case $stream in *leak*) fail "an attribute off the list reached Loki: $stream" ;; esac
+echo "ok   intake: logs land in the token's tenant, stamped, attributes cut to the list"
+
+docker stop "$net-loki" >/dev/null
+c=$(send logs "$(logs "$(res backend beta-1)" "loki-down")" "$token")
+case $c in 5*) ;; *) fail "a log push with Loki down: got $c, expected a 5xx the box retries" ;; esac
+echo "ok   intake: with Loki down a push is refused, not taken ($c)"

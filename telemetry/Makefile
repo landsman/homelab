@@ -46,17 +46,15 @@ $(NODE_EXPORTER_FULL):
 
 ##@ Tailnet
 SERVICE ?= svc:grafana
-# Alloy's OTLP receiver, which stamps every push before Prometheus (alloy/config.alloy); the public path stays
-# Prometheus's own, so an app's URL survives a change of what is behind it
-INTAKE ?= svc:metrics-intake
-OTLP_PATH := /api/v1/otlp/v1/metrics
+# the intake (intake/README.md), a path per tenant: serve strips it, so the intake sees /v1/metrics and /v1/logs
+INTAKE ?= svc:zoo-intake
 
 .PHONY: serve unserve serve-status
 # the service itself is declared in ../pollos/infra/tailscale.tf
-serve: ## publish Grafana as https://grafana.<tailnet>, and the OTLP intake as https://metrics-intake.<tailnet>
+serve: ## publish Grafana as https://grafana.<tailnet>, and the intake as https://zoo-intake.<tailnet>/zoo-beta/
 	tailscale serve --service=$(SERVICE) --bg --https=443 http://127.0.0.1:3211
 	-tailscale serve clear $(INTAKE)
-	tailscale serve --service=$(INTAKE) --bg --https=443 --set-path=$(OTLP_PATH) http://127.0.0.1:3216/v1/metrics
+	tailscale serve --service=$(INTAKE) --bg --https=443 --set-path=/zoo-beta http://127.0.0.1:3216
 
 unserve: ## stop publishing them
 	-tailscale serve --service=$(SERVICE) --https=443 off

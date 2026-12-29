@@ -25,6 +25,11 @@ schema_config:
         prefix: index_
         period: 24h
 
+# per tenant: overrides.yml, reread every 10s
+runtime_config:
+  file: /etc/loki/conf/overrides.yml
+
+# every tenant, the homelab's own included, unless overrides.yml says otherwise
 limits_config:
   retention_period: 14d
   volume_enabled: true

@@ -1,0 +1,10 @@
+http_server_requests_
+jvm_
+process_
+hikaricp_
+logback_events_
+up$
+otelcol_exporter_queue_
+otelcol_exporter_send_failed_
+node_filesystem_avail_bytes$
+node_filesystem_size_bytes$

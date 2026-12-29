@@ -54,7 +54,7 @@ secret() { cat "$pw/$1"; }
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
-mkdir "$stage/gateway" "$stage/prometheus" "$stage/alloy" "$stage/grafana"
+mkdir "$stage/gateway" "$stage/prometheus" "$stage/alloy" "$stage/grafana" "$stage/intake"
 
 # hash <cost> <user>...: htpasswd lines; the passwords go in on stdin, never on a command line
 hash() {
@@ -86,8 +86,16 @@ printf 'proxy_set_header Authorization "Basic %s";\n' \
 secret prometheus-self > "$stage/prometheus/self.password"
 secret prometheus > "$stage/prometheus/loki.password"
 secret homelab-docker > "$stage/alloy/homelab-docker.password"
-secret intake > "$stage/alloy/intake.password"
-secret grafana-homelab > "$stage/grafana/grafana-homelab.password"
+for u in $(echo "$list" | awk '$1 ~ /^grafana-/ { print $1 }'); do secret "$u" > "$stage/grafana/$u.password"; done
+# the intake: its Prometheus writer, a Loki writer per tenant, and the tokens the boxes send, put in
+# secrets/intake/<tenant>.token from 1Password (intake/README.md); without its token a tenant cannot start
+secret intake > "$stage/intake/intake.password"
+for u in $(echo "$list" | awk 'index($2, "write:") == 1 && $2 != "write:homelab" { print $1 }'); do
+  secret "$u" > "$stage/intake/$u.password"
+  [ -s "$secrets/intake/$u.token" ] || { echo "no $secrets/intake/$u.token: put the box's token there first, see intake/README.md" >&2; exit 1; }
+  # no newline: the intake compares the file as it is
+  printf %s "$(cat "$secrets/intake/$u.token")" > "$stage/intake/$u.token"
+done
 
 # install <folder> <uid:gid>: replace its files one by one inside the mounted folder, then hand them to that user
 install_for() {
@@ -102,6 +110,7 @@ install_for gateway 101:101
 install_for prometheus 65534:65534
 install_for alloy 473:473
 install_for grafana 472:0
+install_for intake 473:473
 
 # what heartbeat.sh reads, as the Docker user: curl takes it with --netrc-file
 printf 'machine 127.0.0.1 login heartbeat password %s\n' "$(secret heartbeat)" > "$secrets/heartbeat.netrc.new"

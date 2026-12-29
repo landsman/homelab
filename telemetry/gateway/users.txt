@@ -8,6 +8,8 @@ homelab-docker   write:homelab   -
 homelab-journal  write:homelab   -
 heartbeat        read:homelab    read
 intake           -               write
+zoo-beta         write:zoo-beta  -
+grafana-zoo-beta read:zoo-beta   -
 grafana-homelab  read:homelab    read
 preview          read:homelab    read
 prometheus       metrics         -

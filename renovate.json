@@ -1,13 +1,12 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "forgejo-mcp, which Dependabot cannot see: it is built from a git tag on a Forgejo, not pulled as an image. And authelia, so that one bot bumps both Tailscale sidecars in one PR and they never drift apart. ignoreDeps keeps the docker-compose manager from looking up the locally built forgejo-mcp image on a registry. And the Grafana plugins pinned in telemetry/compose.yml; Dependabot keeps that file's images.",
+  "description": "What Dependabot cannot see: forgejo-mcp, built from a git tag on a Forgejo, not pulled as an image, and the Grafana plugins pinned in telemetry/compose.yml. Dependabot keeps every image, the Tailscale sidecars included.",
   "commitMessageAction": "bump",
   "extends": [
     ":disableDependencyDashboard"
   ],
   "enabledManagers": [
-    "custom.regex",
-    "docker-compose"
+    "custom.regex"
   ],
   "customManagers": [
     {
@@ -45,22 +44,6 @@
     },
     {
       "matchFileNames": [
-        "authelia/**"
-      ],
-      "minimumReleaseAge": "7 days",
-      "commitMessagePrefix": "deps(authelia):"
-    },
-    {
-      "matchFileNames": [
-        "telemetry/**"
-      ],
-      "matchManagers": [
-        "docker-compose"
-      ],
-      "enabled": false
-    },
-    {
-      "matchFileNames": [
         "telemetry/**"
       ],
       "minimumReleaseAge": "7 days",
@@ -79,11 +62,7 @@
   ],
   "includePaths": [
     "forgejo-mcp/**",
-    "authelia/**",
     "telemetry/compose.yml"
-  ],
-  "ignoreDeps": [
-    "forgejo-mcp"
   ],
   "customDatasources": {
     "grafana-plugins": {

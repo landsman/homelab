@@ -1,0 +1,4 @@
+# The preview's Grafana loads the dashboards it is given from /dashboards (dashboard-preview.sh).
+apiVersion: 1
+providers:
+  - { name: preview, type: file, options: { path: /dashboards } }

@@ -25,31 +25,8 @@ mkdir "$tmp/datasources" "$tmp/dashboards"
 ssh "$box" "cat '$dir/secrets/gateway/passwords/preview'" > "$tmp/preview.password" ||
   { echo "no preview password on $box, is the stack deployed with its gateway?" >&2; exit 1; }
 printf 'machine 127.0.0.1 login preview password %s\n' "$(cat "$tmp/preview.password")" > "$tmp/netrc"
-# the password only as a file Grafana reads, not in the provisioning file
-cat > "$tmp/datasources/preview.yml" <<'YML'
-apiVersion: 1
-datasources:
-  - name: Prometheus
-    type: prometheus
-    uid: prometheus
-    url: http://host.docker.internal:13210
-    isDefault: true
-    basicAuth: true
-    basicAuthUser: preview
-    secureJsonData: { basicAuthPassword: "$__file{/etc/grafana/provisioning/preview.password}" }
-  - name: Loki
-    type: loki
-    uid: loki
-    url: http://host.docker.internal:13215
-    basicAuth: true
-    basicAuthUser: preview
-    secureJsonData: { basicAuthPassword: "$__file{/etc/grafana/provisioning/preview.password}" }
-YML
-cat > "$tmp/dashboards/preview.yml" <<'YML'
-apiVersion: 1
-providers:
-  - { name: preview, type: file, options: { path: /dashboards } }
-YML
+cp "$stack/dashboard-preview/datasources.yml" "$tmp/datasources/preview.yml"
+cp "$stack/dashboard-preview/dashboards.yml" "$tmp/dashboards/preview.yml"
 chmod -R a+rX "$tmp"
 # the folder itself the owner's only: it holds the password and its netrc
 chmod 700 "$tmp"

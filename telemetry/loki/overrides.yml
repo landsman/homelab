@@ -5,5 +5,7 @@ overrides:
   zoo-beta:
     retention_period: 90d
     ingestion_rate_mb: 0.0625
-    ingestion_burst_size_mb: 1
+    # the largest single push it takes: a bigger one is a 429 that no wait lets through, so the box drops it.
+    # The gateway's body limit
+    ingestion_burst_size_mb: 16
     max_global_streams_per_user: 500

@@ -87,11 +87,12 @@ otlp='{"resourceLogs":[{"resource":{"attributes":[{"key":"service.name","value":
 expect 204 "$(code homelab-docker "$loki/otlp/v1/logs" -X POST -H 'Content-Type: application/json' -H 'X-Scope-OrgID: zoo-prod' -d "$otlp")" "an OTLP push claiming a tenant"
 expect 204 "$(code zoo-beta "$loki/loki/api/v1/push" -X POST -H 'Content-Type: application/json' -d "$(line beta)")" "a zoo-beta push"
 expect 204 "$(code zoo-prod "$loki/loki/api/v1/push" -X POST -H 'Content-Type: application/json' -d "$(line prod)")" "a zoo-prod push"
-# 2 MiB, over nginx's default limit
-big=$(head -c 2097152 /dev/zero | tr '\0' x)
-printf '{"streams":[{"stream":{"job":"gateway-big"},"values":[["%s000000000","%s"]]}]}' "$now" "$big" > "$tmp/big.json"
+# a box's batch after an outage: 5300 lines of 400 bytes, 2 MiB, over nginx's default body limit and Loki's
+# default burst, each of which would refuse it for good
+awk -v now="$now" 'BEGIN { l = sprintf("%400s", ""); gsub(/ /, "x", l); printf "{\"streams\":[{\"stream\":{\"job\":\"gateway-big\"},\"values\":["
+  for (i = 0; i < 5300; i++) printf "%s[\"%d%09d\",\"%s\"]", (i ? "," : ""), now, i, l; print "]}]}" }' > "$tmp/big.json"
 c=$(code zoo-beta "$loki/loki/api/v1/push" -X POST -H 'Content-Type: application/json' --data-binary "@$tmp/big.json")
-[ "$c" != 413 ] || fail "a 2 MiB push was refused for its size"
+[ "$c" = 204 ] || fail "a 2 MiB push to zoo-beta: got $c, the box would drop it"
 
 stream='{job="gateway-test"}'
 # lines <reader> [selector]: the log lines that reader sees
@@ -127,8 +128,8 @@ for path in /api/v1/admin/tsdb/snapshot /api/v1/write /-/reload /-/quit /api/v1/
   case $c in 2*) fail "a reader reached $path ($c)" ;; esac
 done
 # beside it on its network, without the gateway
-docker run --rm --network "$net" --entrypoint wget "$(img prom/prometheus)" -q -O /dev/null http://prometheus:9090/api/v1/query?query=up 2>/dev/null &&
-  fail "Prometheus answered a container on its network without a password"
+out=$(docker run --rm --network "$net" --entrypoint wget "$(img prom/prometheus)" -q -O /dev/null http://prometheus:9090/api/v1/query?query=up 2>&1 || true)
+case $out in *401*) ;; *) fail "Prometheus beside it, without a password: expected 401, got: $out" ;; esac
 echo "ok   Prometheus: refused without its login, a role each, nothing past the list, and its own password beneath"
 
 # its own scrape and the one of Loki through the gateway, by the instance the storage alerts know
@@ -218,5 +219,5 @@ echo "ok   intake: logs land in the token's tenant, stamped, attributes cut to t
 
 docker stop "$net-loki" >/dev/null
 c=$(send logs "$(logs "$(res backend beta-1)" "loki-down")" "$token")
-case $c in 5*) ;; *) fail "a log push with Loki down: got $c, expected a 5xx the box retries" ;; esac
+case $c in 429 | 502 | 503 | 504) ;; *) fail "a log push with Loki down: got $c, expected a status the box retries" ;; esac
 echo "ok   intake: with Loki down a push is refused, not taken ($c)"

@@ -22,8 +22,8 @@ export const POSTS = Object.values(metas).sort((a, b) => b.published.localeCompa
  * offered it: a hidden translation only from a hidden post, so a link does not
  * give it away before it is out.
  */
-export const translationOf = (post: PostMeta) => {
-  const other = POSTS.find(({ slug }) => slug === post.translation)
+export const translationOf = (post: PostMeta, posts = POSTS) => {
+  const other = posts.find(({ slug }) => slug === post.translation)
   return other && (!other.hidden || post.hidden) ? other : undefined
 }
 

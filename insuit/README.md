@@ -110,8 +110,9 @@ imageAlt: What the picture shows.
 - `lang` is `en` or `cs`, the post's own language (`POST_LANGS` in
   `src/features/blog/post.types.ts`). The post is marked up in it, so a screen
   reader reads it right, and its `og:locale` says it too. A `cs` post has a
-  Czech address and the interface around it is Czech. One list, in English,
-  holds the posts of both, a Czech one marked "Czech" after its title.
+  Czech address and the interface around it is Czech. `/blog` lists the English
+  posts only; `/cs/blog` lists both, an English one marked "angličtina" after
+  its title. Each list's footer links to the other.
 - `updated` is optional. Set it by hand when the content changes, not for a
   typo. It is shown under the title, as "updated today" or without the year while
   that is enough (`src/features/blog/updated-date.tsx`), and it dates the post in the sitemap and

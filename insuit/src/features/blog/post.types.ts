@@ -23,10 +23,10 @@ export type PostMeta = {
 }
 
 /**
- * The addresses of one post in its languages, for hreflang: each by its
- * language, and the English one again as x-default, for a reader of neither.
+ * One page in each of its languages (a post, the list), for hreflang: each by
+ * its language, and the English one again as x-default, for a reader of neither.
  */
-export const alternates = <P extends Pick<PostMeta, 'lang' | 'slug'>>(...posts: P[]) => [
+export const alternates = <P extends { lang: PostLang }>(...posts: P[]) => [
   ...posts.map(post => ({ hreflang: post.lang as string, post })),
   ...posts.filter(post => post.lang === 'en').map(post => ({ hreflang: 'x-default', post })),
 ]

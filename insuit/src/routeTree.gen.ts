@@ -15,7 +15,8 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as CvRouteImport } from './routes/cv'
 import { Route as WorkWithMeRouteImport } from './routes/work-with-me'
 import { Route as BlogSlugRouteImport } from './routes/blog_.$slug'
-import { Route as CsBlogSlugRouteImport } from './routes/cs.blog.$slug'
+import { Route as CsBlogRouteImport } from './routes/cs.blog'
+import { Route as CsBlogSlugRouteImport } from './routes/cs.blog_.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -47,8 +48,13 @@ const BlogSlugRoute = BlogSlugRouteImport.update({
   path: '/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CsBlogRoute = CsBlogRouteImport.update({
+  id: '/cs/blog',
+  path: '/cs/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CsBlogSlugRoute = CsBlogSlugRouteImport.update({
-  id: '/cs/blog/$slug',
+  id: '/cs/blog_/$slug',
   path: '/cs/blog/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -60,6 +66,7 @@ export interface FileRoutesByFullPath {
   '/cv': typeof CvRoute
   '/work-with-me': typeof WorkWithMeRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/cs/blog': typeof CsBlogRoute
   '/cs/blog/$slug': typeof CsBlogSlugRoute
 }
 export interface FileRoutesByTo {
@@ -69,6 +76,7 @@ export interface FileRoutesByTo {
   '/cv': typeof CvRoute
   '/work-with-me': typeof WorkWithMeRoute
   '/blog/$slug': typeof BlogSlugRoute
+  '/cs/blog': typeof CsBlogRoute
   '/cs/blog/$slug': typeof CsBlogSlugRoute
 }
 export interface FileRoutesById {
@@ -79,7 +87,8 @@ export interface FileRoutesById {
   '/cv': typeof CvRoute
   '/work-with-me': typeof WorkWithMeRoute
   '/blog_/$slug': typeof BlogSlugRoute
-  '/cs/blog/$slug': typeof CsBlogSlugRoute
+  '/cs/blog': typeof CsBlogRoute
+  '/cs/blog_/$slug': typeof CsBlogSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -90,6 +99,7 @@ export interface FileRouteTypes {
     | '/cv'
     | '/work-with-me'
     | '/blog/$slug'
+    | '/cs/blog'
     | '/cs/blog/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -99,6 +109,7 @@ export interface FileRouteTypes {
     | '/cv'
     | '/work-with-me'
     | '/blog/$slug'
+    | '/cs/blog'
     | '/cs/blog/$slug'
   id:
     | '__root__'
@@ -108,7 +119,8 @@ export interface FileRouteTypes {
     | '/cv'
     | '/work-with-me'
     | '/blog_/$slug'
-    | '/cs/blog/$slug'
+    | '/cs/blog'
+    | '/cs/blog_/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -118,6 +130,7 @@ export interface RootRouteChildren {
   CvRoute: typeof CvRoute
   WorkWithMeRoute: typeof WorkWithMeRoute
   BlogSlugRoute: typeof BlogSlugRoute
+  CsBlogRoute: typeof CsBlogRoute
   CsBlogSlugRoute: typeof CsBlogSlugRoute
 }
 
@@ -165,8 +178,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BlogSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/cs/blog/$slug': {
-      id: '/cs/blog/$slug'
+    '/cs/blog': {
+      id: '/cs/blog'
+      path: '/cs/blog'
+      fullPath: '/cs/blog'
+      preLoaderRoute: typeof CsBlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cs/blog_/$slug': {
+      id: '/cs/blog_/$slug'
       path: '/cs/blog/$slug'
       fullPath: '/cs/blog/$slug'
       preLoaderRoute: typeof CsBlogSlugRouteImport
@@ -182,6 +202,7 @@ const rootRouteChildren: RootRouteChildren = {
   CvRoute: CvRoute,
   WorkWithMeRoute: WorkWithMeRoute,
   BlogSlugRoute: BlogSlugRoute,
+  CsBlogRoute: CsBlogRoute,
   CsBlogSlugRoute: CsBlogSlugRoute,
 }
 export const routeTree = rootRouteImport

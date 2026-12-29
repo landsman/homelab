@@ -39,6 +39,8 @@ declare "tenant" {
   otelcol.receiver.otlp "in" {
     http {
       endpoint = "0.0.0.0:" + string.format("%d", argument.port.value)
+      // under the gateway's 16m: over it would be a 413, which the box does not retry
+      max_request_body_size = "15MiB"
       auth     = otelcol.auth.bearer.token.handler
     }
 
@@ -64,6 +66,12 @@ declare "tenant" {
   otelcol.processor.transform "in" {
     error_mode = "ignore"
 
+    // scope attributes, name and version reach Loki as structured metadata: none of the box's own
+    metric_statements {
+      context    = "scope"
+      statements = [`keep_keys(attributes, [])`, `set(name, "")`, `set(version, "")`]
+    }
+
     metric_statements {
       context    = "resource"
       statements = [
@@ -81,6 +89,12 @@ declare "tenant" {
         `keep_keys(attributes, ["method", "status", "uri", "outcome", "exception", "error", "area", "id", "gc", "action", "cause", "state", "pool", "level", "device", "fstype", "mountpoint", "exporter", "data_type"])`,
         `truncate_all(attributes, 128)`,
       ]
+    }
+
+    // scope attributes, name and version reach Loki as structured metadata: none of the box's own
+    log_statements {
+      context    = "scope"
+      statements = [`keep_keys(attributes, [])`, `set(name, "")`, `set(version, "")`]
     }
 
     log_statements {

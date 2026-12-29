@@ -12,7 +12,7 @@ tmp=$(mktemp -d)
 net="stack-test-$$"
 cleanup() {
   docker rm -f "$net-loki" "$net-prometheus" "$net-gateway" "$net-grafana" "$net-intake" >/dev/null 2>&1 || true
-  docker network rm "$net" >/dev/null 2>&1 || true
+  for n in "$net" "$net-logs" "$net-intake" "$net-edge"; do docker network rm "$n" >/dev/null 2>&1 || true; done
   # credentials.sh hands its files to the containers' users: only a container can remove them
   docker run --rm -v "$tmp:/t" --user 0 --entrypoint rm "$(img prom/prometheus)" -rf /t/secrets >/dev/null 2>&1 || true
   rm -rf "$tmp"
@@ -30,8 +30,12 @@ echo t0ken-prod > "$tmp/secrets/intake/zoo-prod.token"
 USERS_FILE="$tmp/users.txt" GATEWAY_CONTAINER="$net-gateway" "$here/credentials.sh" "$tmp" >/dev/null
 pw() { cat "$tmp/secrets/gateway/passwords/$1"; }
 
+# the networks of compose.yml: the stack's, Loki's and the intake's internal ones, and the intake's own edge
 docker network create "$net" >/dev/null
-docker run -d --name "$net-loki" --network "$net" --network-alias loki \
+docker network create --internal "$net-logs" >/dev/null
+docker network create --internal "$net-intake" >/dev/null
+docker network create "$net-edge" >/dev/null
+docker run -d --name "$net-loki" --network "$net-logs" --network-alias loki \
   -v "$stack/loki:/etc/loki/conf:ro" "$(img grafana/loki)" -config.file=/etc/loki/conf/loki.yml >/dev/null
 docker run -d --name "$net-prometheus" --network "$net" --network-alias prometheus --user 65534 \
   -v "$stack/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro" -v "$stack/prometheus/rules:/etc/prometheus/rules:ro" \
@@ -42,6 +46,8 @@ docker run -d --name "$net-gateway" --network "$net" --network-alias gateway --r
   -p 127.0.0.1::3100 -p 127.0.0.1::9090 \
   -v "$here/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$tmp/secrets/run/gateway:/etc/nginx/secrets:ro" \
   "$(img nginxinc/nginx-unprivileged)" >/dev/null
+docker network connect --alias gateway "$net-logs" "$net-gateway"
+docker network connect --alias gateway "$net-intake" "$net-gateway"
 loki="http://$(docker port "$net-gateway" 3100 | head -1)"
 prom="http://$(docker port "$net-gateway" 9090 | head -1)"
 
@@ -77,7 +83,7 @@ now=$(date +%s)
 line() { printf '{"streams":[{"stream":{"job":"gateway-test"},"values":[["%s000000000","%s"]]}]}' "$now" "$1"; }
 expect 204 "$(code homelab-docker "$loki/loki/api/v1/push" -X POST -H 'Content-Type: application/json' -H 'X-Scope-OrgID: zoo-prod' -d "$(line claimed)")" "a push claiming a tenant"
 expect 204 "$(code homelab-docker "$loki/loki/api/v1/push" -X POST -H 'Content-Type: application/json' -H 'x-scope-orgid: zoo-prod' -H 'X-Scope-OrgID: zoo-prod' -d "$(line twice)")" "a push claiming it twice"
-otlp='{"resourceLogs":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"gateway-otlp"}}]},"scopeLogs":[{"logRecords":[{"timeUnixNano":"'"$now"'000000000","body":{"stringValue":"otlp"}}]}]}]}'
+otlp='{"resourceLogs":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"gateway-otlp"}}]},"scopeLogs":[{"scope":{"name":"leak-scope","attributes":[{"key":"scope_email","value":{"stringValue":"leak"}}]},"logRecords":[{"timeUnixNano":"'"$now"'000000000","body":{"stringValue":"otlp"}}]}]}]}'
 expect 204 "$(code homelab-docker "$loki/otlp/v1/logs" -X POST -H 'Content-Type: application/json' -H 'X-Scope-OrgID: zoo-prod' -d "$otlp")" "an OTLP push claiming a tenant"
 expect 204 "$(code zoo-beta "$loki/loki/api/v1/push" -X POST -H 'Content-Type: application/json' -d "$(line beta)")" "a zoo-beta push"
 expect 204 "$(code zoo-prod "$loki/loki/api/v1/push" -X POST -H 'Content-Type: application/json' -d "$(line prod)")" "a zoo-prod push"
@@ -150,9 +156,10 @@ done
 echo "ok   Grafana reads both through the gateway"
 
 # The intake, as compose.yml runs it
-docker run -d --name "$net-intake" --network "$net" --user 473 --read-only --tmpfs /tmp -p 127.0.0.1::4318 \
+docker run -d --name "$net-intake" --network "$net-edge" --user 473 --read-only --tmpfs /tmp -p 127.0.0.1::4318 \
   -v "$stack/intake:/etc/alloy/intake:ro" -v "$tmp/secrets/run/intake:/etc/alloy/secrets:ro" "$(img grafana/alloy)" \
   run --server.http.listen-addr=127.0.0.1:12345 --storage.path=/tmp/alloy /etc/alloy/intake/config.alloy >/dev/null
+docker network connect "$net-intake" "$net-intake"
 intake="http://$(docker port "$net-intake" 4318 | head -1)"
 # send <signal> <body> [token]: the status the intake answers; no third argument sends no token
 send() {
@@ -189,7 +196,7 @@ expect '[]' "$(series secret_unlisted)" "an unlisted metric"
 expect 0 "$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$prom/api/v1/query" --data-urlencode 'query=count(target_info{job="zoo/unlisted"}) or vector(0)' | jq -r '.data.result[0].value[1]')" "an unlisted service"
 echo "ok   intake: the token stamps namespace, environment and instance, and only listed metrics and services land"
 
-logs() { printf '{"resourceLogs":[{"resource":%s,"scopeLogs":[{"logRecords":[{"timeUnixNano":"%s000000000","body":{"stringValue":"%s"},"attributes":[{"key":"level","value":{"stringValue":"info"}},{"key":"user_email","value":{"stringValue":"leak"}}]}]}]}]}' "$1" "$(date +%s)" "$2"; }
+logs() { printf '{"resourceLogs":[{"resource":%s,"scopeLogs":[{"scope":{"name":"leak-scope","attributes":[{"key":"scope_email","value":{"stringValue":"leak"}}]},"logRecords":[{"timeUnixNano":"%s000000000","body":{"stringValue":"%s"},"attributes":[{"key":"level","value":{"stringValue":"info"}},{"key":"user_email","value":{"stringValue":"leak"}}]}]}]}]}' "$1" "$(date +%s)" "$2"; }
 expect 200 "$(send logs "$(logs "$(res backend beta-1)" "from-beta")" "$token")" "a beta log push"
 i=0
 until got=$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$loki/loki/api/v1/query_range" --data-urlencode 'query={service_name="backend"}' --data-urlencode "start=$((now - 60))000000000" 2>/dev/null) &&
@@ -202,6 +209,11 @@ for want in '"deployment_environment_name":"beta"' '"service_namespace":"zoo"' '
   case $stream in *"$want"*) ;; *) fail "the beta log stream lacks $want: $stream" ;; esac
 done
 case $stream in *leak*) fail "an attribute off the list reached Loki: $stream" ;; esac
+for key in user_email scope_email scope_name; do
+  n=$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$loki/loki/api/v1/query_range" --data-urlencode "query={service_name=\"backend\"} | $key != \"\"" \
+    --data-urlencode "start=$((now - 60))000000000" | jq '.data.result | length')
+  expect 0 "$n" "lines carrying $key as structured metadata"
+done
 echo "ok   intake: logs land in the token's tenant, stamped, attributes cut to the list"
 
 docker stop "$net-loki" >/dev/null

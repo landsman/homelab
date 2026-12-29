@@ -156,7 +156,8 @@ services:
       - "--server.http.listen-addr=127.0.0.1:12345"
       - "--storage.path=/tmp/alloy"
       - "/etc/alloy/intake/config.alloy"
-    networks: [intake]
+    # intake-edge only for its port: Docker publishes none for a container on internal networks alone
+    networks: [intake, intake-edge]
     depends_on:
       - gateway
 
@@ -214,6 +215,8 @@ networks:
   # the intake and the gateway alone
   intake:
     internal: true
+  # the intake alone, not internal, so its port can be published
+  intake-edge:
 
 # named volumes live under Docker's data-root (the RAID, not the SD card), and
 # Docker copies each image's directory ownership into a new one: no chown

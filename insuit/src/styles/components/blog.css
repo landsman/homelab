@@ -22,6 +22,7 @@
   margin-top: var(--space);
 }
 .blog-list time,
+.blog-lang,
 .blog-hidden,
 .blog-date {
   font-size: var(--font-size-small);

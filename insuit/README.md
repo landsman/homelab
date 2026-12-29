@@ -111,7 +111,7 @@ imageAlt: What the picture shows.
   `src/features/blog/post.types.ts`). The post is marked up in it, so a screen
   reader reads it right, and its `og:locale` says it too. A `cs` post has a
   Czech address and the interface around it is Czech. One list, in English,
-  holds the posts of both.
+  holds the posts of both, a Czech one marked "Czech" after its title.
 - `updated` is optional. Set it by hand when the content changes, not for a
   typo. It is shown under the title, as "updated today" or without the year while
   that is enough (`src/features/blog/updated-date.tsx`), and it dates the post in the sitemap and

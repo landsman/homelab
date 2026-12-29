@@ -3,6 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { POST_ROUTES } from '@/app/routes'
 import { POSTS, formatDate } from '@/features/blog/posts'
 import { m } from '@/paraglide/messages.js'
+import { getLocale } from '@/paraglide/runtime.js'
 
 export function BlogPage() {
   // `?qa=true` lists the hidden posts too, marked, for checking one before it
@@ -23,9 +24,18 @@ export function BlogPage() {
         <ul className="content blog-list">
           {posts.map(post => (
             <li key={post.slug}>
-              <Link to={POST_ROUTES[post.lang]} params={{ slug: post.slug }} lang={post.lang}>
-                {post.title}
-              </Link>
+              {/* One box, so the label follows the title's last word when it wraps. */}
+              <span>
+                <Link to={POST_ROUTES[post.lang]} params={{ slug: post.slug }} lang={post.lang}>
+                  {post.title}
+                </Link>
+                {post.lang !== getLocale() && (
+                  <>
+                    {' '}
+                    <span className="blog-lang">{languageName(post.lang)}</span>
+                  </>
+                )}
+              </span>
               <time dateTime={post.published}>{formatDate(post.published)}</time>
               {post.hidden && <span className="blog-hidden">{m.blog_hidden()}</span>}
             </li>
@@ -35,3 +45,7 @@ export function BlogPage() {
     </main>
   )
 }
+
+/** A language by its name in the page's own: "Czech" on an English page. */
+const languageName = (lang: string) =>
+  new Intl.DisplayNames(getLocale(), { type: 'language' }).of(lang)

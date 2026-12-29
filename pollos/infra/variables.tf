@@ -32,3 +32,9 @@ variable "tailscale_tailnet" {
   type    = string
   default = "-"
 }
+
+variable "zoo_box" {
+  description = "Tailscale hostname of the box that runs zoo, which gets tag:zoo beside tag:pollos to reach the telemetry intake; empty while there is none"
+  type        = string
+  default     = ""
+}

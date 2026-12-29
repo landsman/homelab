@@ -7,6 +7,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 echo 'https://example.invalid/heartbeat/s3cret' > "$tmp/url"
 echo 'https://example.invalid/heartbeat/al3rts' > "$tmp/alerts"
+echo 'machine 127.0.0.1 login heartbeat password p4ss' > "$tmp/netrc"
 
 # a stand-in curl: DOWN names a port that fails, LOGS is Loki's answer, RULES Prometheus's rules.
 # A ping is logged as its URL, then the body it sent, if any
@@ -32,11 +33,11 @@ chmod +x "$tmp/curl"
 some='{"data":{"result":[{"value":[1,"5"]}]}}'
 none='{"data":{"result":[]}}'
 loaded=$some
-run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1" LOGS="$2" QUIET="${3:-nothing}" RELOAD="${4:-$loaded}" HEARTBEAT_URL_FILE="$tmp/url" ALERTS_URL_FILE="$tmp/alerts" ALERTS_STATE_FILE="$tmp/state" ./heartbeat.sh >/dev/null 2>&1; }
+run() { rm -f "$tmp/pinged" "$tmp/args"; PATH="$tmp:$PATH" STATE="$tmp" DOWN="$1" LOGS="$2" QUIET="${3:-nothing}" RELOAD="${4:-$loaded}" HEARTBEAT_URL_FILE="$tmp/url" ALERTS_URL_FILE="$tmp/alerts" ALERTS_STATE_FILE="$tmp/state" HEARTBEAT_NETRC="$tmp/netrc" ./heartbeat.sh >/dev/null 2>&1; }
 # rules [firing alert] [rule error] [count] [summary] [health]: Prometheus's /api/v1/rules, as two groups.
 # Rule0, the one that fires or breaks, sits in the second group, so reading only "storage" loses it.
 rules() {
-  jq -n --arg fire "${1:-}" --arg bad "${2:-}" --argjson n "${3:-17}" --arg sum "${4:-nas /: almost full}" --arg health "${5:-ok}" '[range($n) as $i | {
+  jq -n --arg fire "${1:-}" --arg bad "${2:-}" --argjson n "${3:-24}" --arg sum "${4:-nas /: almost full}" --arg health "${5:-ok}" '[range($n) as $i | {
     name: "Rule\($i)", health: (if $i == 0 and $bad != "" then "err" elif $i == 0 then $health else "ok" end), lastError: $bad,
     alerts: (if $i == 0 and $fire != "" then [{state: "firing", labels: {alertname: $fire, severity: "critical"}, annotations: {summary: $sum}},
                                             {state: "pending", labels: {alertname: "Pending", severity: "warning"}, annotations: {summary: "not yet"}}] else [] end)
@@ -50,6 +51,10 @@ grep -qx 'https://example.invalid/heartbeat/s3cret' "$tmp/pinged" || fail "a hea
 grep -qx 'https://example.invalid/heartbeat/al3rts' "$tmp/pinged" || fail "no firing alert pings the alerts heartbeat"
 ! grep -q 'al3rts/fail' "$tmp/pinged" || fail "no firing alert must not fail"
 ! grep -q 's3cret\|al3rts' "$tmp/args" || fail "a URL reached a command line"
+! grep -q 'p4ss' "$tmp/args" || fail "the gateway password reached a command line"
+for port in 3210 3215; do
+  ! grep "127.0.0.1:$port/" "$tmp/args" | grep -qv -- "--netrc-file $tmp/netrc" || fail "a call to $port went without the gateway login"
+done
 echo "ok   pings a healthy stack, URL only on stdin"
 for job in docker journal; do
   grep -qF "{job=\"$job\"}" "$tmp/args" || fail "$job logs are not asked for on their own"
@@ -81,7 +86,7 @@ grep -qx 'critical DiskFull: nas /: almost full' "$tmp/pinged" || fail "the body
 [ "$(grep -cx 'https://example.invalid/heartbeat/al3rts' "$tmp/pinged")" = 1 ] || fail "a new firing set must close the open incident first"
 run 0 "$some"
 [ "$(grep -c 'al3rts' "$tmp/pinged")" = 1 ] || fail "the same firing set must only fail again"
-rules DiskFull "" 17 "nas /: almost full, 12 lines"
+rules DiskFull "" 24 "nas /: almost full, 12 lines"
 run 0 "$some"
 [ "$(grep -c 'al3rts' "$tmp/pinged")" = 1 ] || fail "a summary whose text moves is still the same firing set"
 rules DiskAlmostFull
@@ -90,10 +95,10 @@ grep -qx 'https://example.invalid/heartbeat/al3rts' "$tmp/pinged" || fail "a cha
 rules "" "bad_data: many-to-many"
 run 0 "$some"
 grep -q '^error Rule0: the rule cannot evaluate (bad_data' "$tmp/pinged" || fail "a rule that cannot evaluate must fail"
-rules "" "" 16
+rules "" "" 23
 run 0 "$some"
-grep -q '^error: Prometheus has 16 alert rules loaded, not 17' "$tmp/pinged" || fail "a lost rule must fail"
-rules "" "" 17 "" unknown
+grep -q '^error: Prometheus has 23 alert rules loaded, not 24' "$tmp/pinged" || fail "a lost rule must fail"
+rules "" "" 24 "" unknown
 run 0 "$some"
 ! grep -q 'al3rts/fail' "$tmp/pinged" || fail "a rule not evaluated yet, as after a restart, must not fail"
 rules

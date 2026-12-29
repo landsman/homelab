@@ -19,7 +19,7 @@ NODE_EXPORTER_FULL := grafana/dashboards/node-exporter-full.$(NODE_EXPORTER_FULL
 # a warning, not a failure, on a box where the name cannot be published yet
 up: $(NODE_EXPORTER_FULL) ## start all services, and publish Grafana's tailnet name
 	docker compose up -d
-	@$(MAKE) --no-print-directory serve || echo "warning: $(SERVICE) is not published, see README"
+	@$(MAKE) --no-print-directory serve || echo "warning: $(SERVICE) or $(INTAKE) is not published, see README"
 
 down: ## stop all services
 	docker compose down
@@ -46,14 +46,19 @@ $(NODE_EXPORTER_FULL):
 
 ##@ Tailnet
 SERVICE ?= svc:grafana
+# the intake (intake/README.md), a path per tenant: serve strips it, so the intake sees /v1/metrics and /v1/logs
+INTAKE ?= svc:zoo-intake
 
 .PHONY: serve unserve serve-status
 # the service itself is declared in ../pollos/infra/tailscale.tf
-serve: ## publish Grafana as https://grafana.<tailnet>
+serve: ## publish Grafana as https://grafana.<tailnet>, and the intake as https://zoo-intake.<tailnet>/zoo-beta/
 	tailscale serve --service=$(SERVICE) --bg --https=443 http://127.0.0.1:3211
+	-tailscale serve clear $(INTAKE)
+	tailscale serve --service=$(INTAKE) --bg --https=443 --set-path=/zoo-beta http://127.0.0.1:3216
 
-unserve: ## stop publishing it
-	tailscale serve --service=$(SERVICE) --https=443 off
+unserve: ## stop publishing them
+	-tailscale serve --service=$(SERVICE) --https=443 off
+	-tailscale serve --service=$(INTAKE) --https=443 off
 
 serve-status: ## show what tailscale serves
 	tailscale serve status
@@ -63,7 +68,7 @@ LOG ?= $(HOME)/logs/telemetry-heartbeat.log
 
 .PHONY: dashboard-preview
 dashboard-preview: ## these dashboards in a throwaway Grafana here, on the Pi's data (PI=<ssh host>)
-	@./dashboard-preview/dashboard-preview.sh "$(PI)"
+	@./dashboard-preview/dashboard-preview.sh "$(PI)" "$(PI_DIR)"
 
 # the boxes are listed in ../pollos/README.md ("HW"), each as <name>.pollos
 .PHONY: hosts-install
@@ -99,8 +104,15 @@ destroy: ## stop all services, remove images, and delete all metrics and logs (n
 	@test "$(CONFIRM)" = yes || { echo "deletes every metric and log; run make destroy CONFIRM=yes"; exit 1; }
 	docker compose down --rmi all --volumes --remove-orphans
 
-APPLY = make config-check && make up && make restart
-# heartbeat.sh stops pinging without alerts.url, and a new copy of it would arrive first
-export NEEDS = .env heartbeat.url alerts.url
+##@ Gateway
+.PHONY: credentials
+credentials: ## on the Pi: a password for every user of gateway/users.txt that has none, and the files built from them
+	./gateway/credentials.sh
+
+# credentials first: the gateway, Prometheus and the callers cannot start without their files, and it keeps passwords
+APPLY = make credentials && make config-check && make up && make restart
+# heartbeat.sh stops pinging without alerts.url, and a new copy of it would arrive first; make credentials
+# refuses without a tenant's token (intake/README.md), and would stop the deploy after the copy
+export NEEDS = .env heartbeat.url alerts.url secrets/intake/zoo-beta.token
 -include ../pi.mk
 -include ../pi-deploy.mk

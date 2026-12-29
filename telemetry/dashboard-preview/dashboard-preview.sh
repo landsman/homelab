@@ -1,9 +1,11 @@
 #!/bin/sh
 # The dashboards in this checkout, in a throwaway Grafana on this Mac that reads the Pi's live
 # metrics and logs over SSH. The Pi's Grafana is not touched. Ctrl-C stops it.
-#   make dashboard-preview [PI=<ssh host of the Pi>]
+#   make dashboard-preview [PI=<ssh host of the Pi>] [PI_DIR=<the stack's folder there>]
+# It reads as the gateway's preview user, whose password it takes from the Pi for this run only.
 set -eu
 box=${1:-containers@nas.local}
+dir=${2:-dev/apps/telemetry}
 shift "$#"
 stack=$(cd "$(dirname "$0")/.." && pwd)
 # whatever already listens there would be shown as the Pi's data
@@ -19,24 +21,21 @@ trap 'kill "$tunnel" 2>/dev/null || true; docker rm -f "$name" >/dev/null 2>&1 |
 trap 'exit 0' INT TERM
 
 mkdir "$tmp/datasources" "$tmp/dashboards"
-cat > "$tmp/datasources/preview.yml" <<'YML'
-apiVersion: 1
-datasources:
-  - { name: Prometheus, type: prometheus, uid: prometheus, url: "http://host.docker.internal:13210", isDefault: true }
-  - { name: Loki, type: loki, uid: loki, url: "http://host.docker.internal:13215" }
-YML
-cat > "$tmp/dashboards/preview.yml" <<'YML'
-apiVersion: 1
-providers:
-  - { name: preview, type: file, options: { path: /dashboards } }
-YML
+# shellcheck disable=SC2029 # the folder is on the Pi
+ssh "$box" "cat '$dir/secrets/gateway/passwords/preview'" > "$tmp/preview.password" ||
+  { echo "no preview password on $box, is the stack deployed with its gateway?" >&2; exit 1; }
+printf 'machine 127.0.0.1 login preview password %s\n' "$(cat "$tmp/preview.password")" > "$tmp/netrc"
+cp "$stack/dashboard-preview/datasources.yml" "$tmp/datasources/preview.yml"
+cp "$stack/dashboard-preview/dashboards.yml" "$tmp/dashboards/preview.yml"
 chmod -R a+rX "$tmp"
+# the folder itself the owner's only: it holds the password and its netrc
+chmod 700 "$tmp"
 
 # the tunnel first: a slow ssh would otherwise fail after the address is printed
 # wait_for <what> <url>: a minute, the SSH login included
 wait_for() {
   tries=0
-  until curl -sf -o /dev/null -m 2 "$2"; do
+  until curl -sf --netrc-file "$tmp/netrc" -o /dev/null -m 2 "$2"; do
     kill -0 "$tunnel" 2>/dev/null || { echo "no SSH tunnel to $box" >&2; exit 1; }
     tries=$((tries + 1))
     [ "$tries" -lt 60 ] || { echo "$1 on $box does not answer" >&2; exit 1; }

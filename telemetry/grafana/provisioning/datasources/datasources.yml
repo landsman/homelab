@@ -4,10 +4,28 @@ datasources:
   - name: Prometheus
     uid: prometheus
     type: prometheus
-    url: http://prometheus:9090
+    url: http://gateway:9090
     isDefault: true
+    basicAuth: true
+    basicAuthUser: grafana-homelab
+    secureJsonData:
+      basicAuthPassword: $__file{/etc/grafana/secrets/grafana-homelab.password}
 
   - name: Loki
     uid: loki
     type: loki
-    url: http://loki:3100
+    url: http://gateway:3100
+    basicAuth: true
+    basicAuthUser: grafana-homelab
+    secureJsonData:
+      basicAuthPassword: $__file{/etc/grafana/secrets/grafana-homelab.password}
+
+  # a Loki tenant each (../../../gateway/users.txt): a combined one has no live tail
+  - name: Loki zoo-beta
+    uid: loki-zoo-beta
+    type: loki
+    url: http://gateway:3100
+    basicAuth: true
+    basicAuthUser: grafana-zoo-beta
+    secureJsonData:
+      basicAuthPassword: $__file{/etc/grafana/secrets/grafana-zoo-beta.password}

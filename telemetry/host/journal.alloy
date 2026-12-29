@@ -1,0 +1,41 @@
+// The host's journal into Loki: telemetry/host/journal.sh install copies this to /etc/alloy/journal.alloy, so edit it
+// here and run that again.
+loki.relabel "journal" {
+  forward_to = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+
+  // auth (4) and authpriv (10): sudo, sshd, PAM. Never leaves the host.
+  rule {
+    source_labels = ["__journal_syslog_facility"]
+    regex         = "4|10"
+    action        = "drop"
+  }
+}
+
+loki.source.journal "host" {
+  max_age       = "12h"
+  labels        = {job = "journal"}
+  relabel_rules = loki.relabel.journal.rules
+  forward_to    = [loki.write.local.receiver]
+}
+
+// the stack's Loki, through its gateway on loopback (telemetry/gateway)
+loki.write "local" {
+  endpoint {
+    url = "http://127.0.0.1:3215/loki/api/v1/push"
+
+    basic_auth {
+      username      = "homelab-journal"
+      password_file = "/etc/alloy/journal.password"
+    }
+  }
+}

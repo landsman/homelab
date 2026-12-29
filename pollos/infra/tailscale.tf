@@ -27,6 +27,8 @@ resource "tailscale_acl" "this" {
       "tag:authelia"    = ["autogroup:admin", "tag:terraform"]
       # The NAS, tagged only because a Tailscale Service is hosted by a tagged device and never by a user's.
       "tag:nas" = ["autogroup:admin"]
+      # zoo's box, beside its tag:pollos: the one tag that reaches the telemetry intake (svc:zoo-intake)
+      "tag:zoo" = ["autogroup:admin", "tag:terraform"]
     }
 
     acls = [
@@ -144,6 +146,15 @@ locals {
       # Admins only: it shows every container's logs.
       reach = ["autogroup:admin"]
     }
+    # The telemetry intake on the NAS (../../telemetry/intake): zoo's box pushes its metrics and logs here, and its
+    # token decides who they are. tag:zoo only, not tag:pollos: the CI runners carry that one and run foreign code.
+    # A service of its own, since a grant cannot tell serve paths apart and Grafana's reach must stay admins.
+    zoo-intake = {
+      comment = "zoo's telemetry intake on the NAS"
+      ports   = [443]
+      hosts   = ["tag:nas"]
+      reach   = ["tag:zoo", "autogroup:admin"]
+    }
   }
 }
 
@@ -218,4 +229,18 @@ output "authelia_authkey" {
 output "tailscale_authkey" {
   value     = tailscale_tailnet_key.pollos.key
   sensitive = true
+}
+# tag:zoo beside tag:pollos on zoo's box, not instead: the ssh rule and the services it hosts select tag:pollos.
+# Setting a device's tags here replaces them all, so both are listed.
+data "tailscale_device" "zoo" {
+  count    = var.zoo_box == "" ? 0 : 1
+  hostname = var.zoo_box
+}
+
+resource "tailscale_device_tags" "zoo" {
+  count     = var.zoo_box == "" ? 0 : 1
+  device_id = data.tailscale_device.zoo[0].node_id
+  tags      = ["tag:pollos", "tag:zoo"]
+
+  depends_on = [tailscale_acl.this]
 }

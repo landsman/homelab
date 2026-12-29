@@ -1,0 +1,69 @@
+# zoo's boxes, through the intake (../../intake): one set per instance, so a live prod never hides a dead beta, each
+# also selecting the environment the token stamped. heartbeat.sh reports what fires to Better Stack.
+groups:
+  - name: zoo
+    rules:
+      # the box, its agent or the intake: nothing arrives. Only once something has: before the box's first push, or
+      # after a week of silence, there is nothing to miss (and the alerts heartbeat would sit red)
+      - alert: ZooBetaSilent
+        expr: >-
+          max_over_time(up{job="zoo/backend", instance="beta-1", deployment_environment_name="beta"}[7d])
+          unless max_over_time(up{job="zoo/backend", instance="beta-1", deployment_environment_name="beta"}[10m])
+        labels: { severity: critical }
+        annotations:
+          summary: "zoo beta-1: nothing for 10 minutes, the box, its agent or the intake is down"
+
+      # metrics flow, logs do not: the box's log source or a renamed service, which the intake drops without an error.
+      # Six hours, since a quiet beta may log nothing for a while; Loki counts per tenant, not per instance
+      - alert: ZooBetaLogsSilent
+        expr: >-
+          sum(max_over_time(loki_distributor_lines_received_total{job="loki", tenant="zoo-beta"}[7d]))
+          unless sum(increase(loki_distributor_lines_received_total{job="loki", tenant="zoo-beta"}[6h])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "zoo beta: no log line for 6 hours, while Loki has had some this week"
+
+      # the agent pushes, the app does not answer its scrape
+      - alert: ZooBetaAppDown
+        expr: up{job="zoo/backend", instance="beta-1", deployment_environment_name="beta"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "zoo beta-1: the backend does not answer the agent"
+
+      # the filesystem under the agent's queue, which is the box's Docker disk
+      - alert: ZooBetaDiskLow
+        expr: >-
+          node_filesystem_avail_bytes{job="zoo/agent", instance="beta-1", deployment_environment_name="beta"}
+          / node_filesystem_size_bytes{job="zoo/agent", instance="beta-1", deployment_environment_name="beta"} < 0.1
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "zoo beta-1: {{ $labels.mountpoint }} under 10 % free"
+
+      # a full queue loses what it cannot take, so warn while it fills
+      - alert: ZooBetaQueueFilling
+        expr: >-
+          otelcol_exporter_queue_size{job="zoo/agent", instance="beta-1", deployment_environment_name="beta"}
+          / otelcol_exporter_queue_capacity{job="zoo/agent", instance="beta-1", deployment_environment_name="beta"} > 0.8
+        labels: { severity: warning }
+        annotations:
+          summary: "zoo beta-1: the {{ $labels.exporter }} queue is over 80 % full"
+
+      # a refused batch is gone (a 401, 404 or 500 is not retried), so the first one counts. Alloy exports the counter
+      # only from its first failure on, which increase() cannot see: the second line is a series that is new
+      - alert: ZooBetaSendFailed
+        expr: >-
+          sum by (job, instance, deployment_environment_name, exporter) (increase({__name__=~"otelcol_exporter_send_failed_.+", job="zoo/agent", instance="beta-1", deployment_environment_name="beta"}[10m])) > 0
+          or sum by (job, instance, deployment_environment_name, exporter) ({__name__=~"otelcol_exporter_send_failed_.+", job="zoo/agent", instance="beta-1", deployment_environment_name="beta"} unless {__name__=~"otelcol_exporter_send_failed_.+", job="zoo/agent", instance="beta-1", deployment_environment_name="beta"} offset 10m) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "zoo beta-1: {{ $labels.exporter }} lost data it could not send"
+
+      # Prometheus has no series limit for pushes: a label with unbounded values shows here first. A JVM app has 1–2k,
+      # the whole Pi some 17k, so this fires before an explosion doubles Prometheus's memory
+      - alert: ZooSeriesHigh
+        expr: count by (job, deployment_environment_name) ({job=~"zoo/.+"}) > 5000
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.job }} {{ $labels.deployment_environment_name }}: {{ $value }} series, a label without bounds?"

@@ -14,71 +14,37 @@ set -eu
 #
 # Run on the Pi that runs the stack, as root:
 #
-#   curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/journal.sh | sudo sh
+#   curl -fsSL https://raw.githubusercontent.com/landsman/homelab/main/telemetry/host/journal.sh | sudo sh -s install ~containers/dev/apps/telemetry
 #
 # Subcommands, same way with `sudo sh -s <subcommand>`:
-#   install    (default) install or update, rewrite the config, restart
+#   install    (default) install or update, rewrite the config, restart. Once the stack has its gateway, it
+#              takes the stack's folder, whose secrets/ hold the journal's password:
+#              sudo sh -s install ~containers/dev/apps/telemetry
 #   status     show the unit and how many journal lines it has read and sent
 #   uninstall  remove Alloy, the Grafana apt source and everything this added
-#   config     print the Alloy config install writes (no root needed)
 #
 # Safe to re-run. Package files are left alone: the config and its flags come
 # in through a drop-in's second EnvironmentFile, which wins over
 # /etc/default/alloy, so `apt upgrade` never asks about a changed file.
 #
 
-[ "${1:-}" = config ] || [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }
 
 KEY=/etc/apt/keyrings/grafana.asc
 LIST=/etc/apt/sources.list.d/grafana.list
 PIN=/etc/apt/preferences.d/grafana
 CONF=/etc/alloy/journal.alloy
+# readable by alloy only, not by the Docker user's containers
+PASSWORD=/etc/alloy/journal.password
 ENVF=/etc/alloy/journal.env
 DROPIN=/etc/systemd/system/alloy.service.d/telemetry.conf
 
-# The Alloy config install writes. Its own subcommand, so check.sh can
-# validate it without a Pi.
-config() {
-  cat <<'EOF'
-// Written by telemetry/host/journal.sh — re-run it rather than editing.
-loki.relabel "journal" {
-  forward_to = []
-
-  rule {
-    source_labels = ["__journal__systemd_unit"]
-    target_label  = "unit"
-  }
-
-  rule {
-    source_labels = ["__journal_priority_keyword"]
-    target_label  = "level"
-  }
-
-  // auth (4) and authpriv (10): sudo, sshd, PAM. Never leaves the host.
-  rule {
-    source_labels = ["__journal_syslog_facility"]
-    regex         = "4|10"
-    action        = "drop"
-  }
-}
-
-loki.source.journal "host" {
-  max_age       = "12h"
-  labels        = {job = "journal"}
-  relabel_rules = loki.relabel.journal.rules
-  forward_to    = [loki.write.local.receiver]
-}
-
-// the stack's Loki, published on loopback only (telemetry/compose.yml)
-loki.write "local" {
-  endpoint {
-    url = "http://127.0.0.1:3215/loki/api/v1/push"
-  }
-}
-EOF
-}
-
 install() {
+  # both from the deployed stack, so the config is the version the stack runs
+  stack=${1:?the stack folder, whose host/journal.alloy is the config and secrets/gateway/passwords/homelab-journal the password}
+  [ -s "$stack/host/journal.alloy" ] || { echo "no $stack/host/journal.alloy: deploy the stack first (make deploy)"; exit 1; }
+  pw="$stack/secrets/gateway/passwords/homelab-journal"
+  [ -s "$pw" ] || { echo "no $pw: deploy the stack first (make deploy), it makes the password"; exit 1; }
   # Grafana's apt repository, as its docs set it up
   # (https://grafana.com/docs/alloy/latest/set-up/install/linux/)
   mkdir -p /etc/apt/keyrings
@@ -104,7 +70,9 @@ EOF
   # the host: this config ships the journal and nothing else.
   usermod -aG systemd-journal alloy
 
-  config > "$CONF"
+  # not install(1): this function is called install
+  cp "$pw" "$PASSWORD.new" && chown root:alloy "$PASSWORD.new" && chmod 640 "$PASSWORD.new" && mv "$PASSWORD.new" "$PASSWORD"
+  cp "$stack/host/journal.alloy" "$CONF"
 
   cat > "$ENVF" <<EOF
 CONFIG_FILE=$CONF
@@ -137,12 +105,13 @@ status() {
 uninstall() {
   systemctl disable --now alloy 2>/dev/null || true
   apt-get purge -y alloy
-  rm -f "$DROPIN" "$ENVF" "$CONF" "$LIST" "$PIN" "$KEY"
+  rm -f "$DROPIN" "$ENVF" "$CONF" "$PASSWORD" "$LIST" "$PIN" "$KEY"
   systemctl daemon-reload
   echo "removed"
 }
 
 case "${1:-install}" in
-  install | status | uninstall | config) "${1:-install}" ;;
-  *) echo "usage: $0 [install|status|uninstall|config]"; exit 1 ;;
+  install) install "${2:-}" ;;
+  status | uninstall) "$1" ;;
+  *) echo "usage: $0 [install <stack folder>|status|uninstall]"; exit 1 ;;
 esac

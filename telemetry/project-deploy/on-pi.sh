@@ -29,7 +29,14 @@ finish() {
 }
 trap finish EXIT
 trap "exit 1" HUP INT TERM PIPE
-loaded_at() { docker exec prometheus wget -qO- http://localhost:9090/metrics | grep "^prometheus_config_last_reload_success_timestamp_seconds "; }
+# when Prometheus last loaded its config, through the gateway with the heartbeat's login (gateway/credentials.sh):
+# both run as this user on the Pi and only read, so a login of its own would guard nothing. Read by curl from its
+# file: a password in a command line shows in the host's ps, a container's included
+loaded_at() {
+  curl -fsS -m 10 --netrc-file "${DEPLOY_NETRC:-../../secrets/heartbeat.netrc}" http://127.0.0.1:3210/api/v1/status/runtimeinfo |
+    jq -er 'select(.data.reloadConfigSuccess) | .data.lastConfigTime' ||
+    { echo "no config load time from Prometheus: its last reload failed, or the gateway refused" >&2; return 1; }
+}
 
 cat > "$new.tar"
 [ "$(($(wc -c < "$new.tar")))" -eq "$size" ] || { echo "the upload was cut short" >&2; exit 1; }
@@ -55,7 +62,7 @@ signalled=1
 docker kill --signal HUP prometheus >/dev/null
 # the reload is asynchronous: only a newer success time says it was taken
 tries=0
-until now=$(loaded_at) && [ -n "$now" ] && [ "$now" != "$before" ]; do
+until now=$(loaded_at 2>/dev/null) && [ -n "$now" ] && [ "$now" != "$before" ]; do
   tries=$((tries + 1))
   [ "$tries" -lt "${RELOAD_TRIES:-30}" ] || { echo "Prometheus did not take it, see docker logs prometheus" >&2; exit 1; }
   sleep 1

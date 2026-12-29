@@ -3,7 +3,7 @@
 // the blog, which grows with every post. The addresses are absolute, on the
 // site this build is for (SITE_URL), so a preview's sitemap names the preview.
 import type { Plugin } from 'vite'
-import { postPath, ROUTES } from '../src/app/routes.ts'
+import { BLOG_ROUTES, postPath, ROUTES } from '../src/app/routes.ts'
 import { SITE_URL } from '../src/app/site.ts'
 import { alternates, type PostMeta } from '../src/features/blog/post.types.ts'
 import { readPosts } from './blog.ts'
@@ -45,7 +45,14 @@ export function sitemaps(site: string, all: PostMeta[]): Record<string, string> 
   const files = {
     'sitemap-pages.xml': urlset(PAGES.map(path => ({ loc: site + path }))),
     'sitemap-blog.xml': urlset([
-      { loc: site + ROUTES.blog, lastmod: newest },
+      // The list in each language, each naming both.
+      ...(['en', 'cs'] as const).map(lang => ({
+        loc: site + BLOG_ROUTES[lang],
+        lastmod: newest,
+        alternates: alternates({ lang }, { lang: lang === 'en' ? 'cs' : 'en' }).map(
+          ({ hreflang, post }) => ({ lang: hreflang, href: site + BLOG_ROUTES[post.lang] })
+        ),
+      })),
       ...posts.map(post => {
         const other = posts.find(({ slug }) => slug === post.translation)
         return {

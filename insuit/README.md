@@ -206,8 +206,9 @@ There are two locales, English and Czech, and `make test` fails until each has
 every key. The address alone says which one a page is in: `/cs/…` is Czech
 (`localeAt` in `src/app/routes.ts`), asked by `src/server.ts` when the page is
 built and by `src/router.tsx` in the browser. Nothing is remembered and nobody is
-redirected by their browser's language. So far only posts, and the page for an
-unknown address, are under `/cs/`; the other pages exist in English only.
+redirected by their browser's language. So far only posts, the list of posts
+(`/cs/blog`, the same list with the page around it in Czech) and the page for
+an unknown address are under `/cs/`; the other pages exist in English only.
 
 Not in the catalogue: the CV itself, which is content and lives in `cv.md`, and
 the names of the services on the contact page.

@@ -101,3 +101,9 @@ Feature: Reading the blog
     Given I open the blog with "?qa=true"
     Then I am offered a link to "Hello"
     And I am not offered a link to "Ahoj"
+
+  Scenario: Back from a Czech post leads to the posts in Czech
+    Given I open the blog with "?qa=true"
+    When I follow "Nevybírejte peníze z bankomatu"
+    And I follow "Zpět"
+    Then I see the heading "Články"

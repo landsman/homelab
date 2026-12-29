@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { POST_ROUTES } from '@/app/routes'
+import type { PostLang } from '@/features/blog/post.types'
 import { POSTS, formatDate } from '@/features/blog/posts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
@@ -52,6 +53,8 @@ export function BlogPage() {
   )
 }
 
-/** A language by its name in the page's own: "Czech" on an English page. */
-const languageName = (lang: string) =>
-  new Intl.DisplayNames(getLocale(), { type: 'language' }).of(lang)
+/** A language by its name in the page's own: "Czech" on an English page. From
+    the catalogue, not Intl.DisplayNames, whose words differ between the build's
+    runtime and the browser ("Angličtina" and "angličtina"), which React then
+    finds in the file as a different page. */
+const languageName = (lang: PostLang) => ({ en: m.blog_lang_en, cs: m.blog_lang_cs })[lang]()

@@ -88,5 +88,7 @@
   "blog_code_language": "Code {n}, {language}",
   "blog_table": "Table",
   "blog_postscript": "Postscript",
-  "blog_translation": "Read in English"
+  "blog_translation": "Read in English",
+  "blog_lang_en": "English",
+  "blog_lang_cs": "Czech"
 }

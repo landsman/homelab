@@ -4,7 +4,7 @@ import { paraglideVitePlugin } from '@inlang/paraglide-js'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, configDefaults } from 'vitest/config'
-import { NOT_FOUND_PAGES, postPath, ROUTES } from './src/app/routes.ts'
+import { BLOG_ROUTES, NOT_FOUND_PAGES, postPath, ROUTES } from './src/app/routes.ts'
 import { blogPlugin, readPosts } from './vite/blog.ts'
 import { cvPlugin } from './vite/cv.ts'
 import { sitemapPlugin } from './vite/sitemap.ts'
@@ -64,7 +64,7 @@ export default defineConfig({
       // 404.html Pages answers every unknown address with.
       pages: [
         { path: ROUTES.home },
-        { path: ROUTES.blog },
+        ...Object.values(BLOG_ROUTES).map(path => ({ path })),
         // A hidden post is in no list for the crawl to follow.
         ...readPosts()
           .filter(post => post.hidden)

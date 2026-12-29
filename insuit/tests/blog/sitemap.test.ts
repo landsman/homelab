@@ -23,9 +23,8 @@ test("the blog's sitemap dates each post by its last change, the list by the new
     post('newer', '2026-03-04'),
   ])['sitemap-blog.xml']
   // The older post was updated after the newer came out.
-  expect(blog).toContain(
-    '<url><loc>https://example.com/blog</loc><lastmod>2026-05-06</lastmod></url>'
-  )
+  // Not closed with </url>: the list names its other language next (the test below).
+  expect(blog).toContain('<url><loc>https://example.com/blog</loc><lastmod>2026-05-06</lastmod>')
   expect(blog).toContain(
     '<url><loc>https://example.com/blog/older</loc><lastmod>2026-05-06</lastmod></url>'
   )
@@ -76,5 +75,17 @@ test('a translation that is hidden is named by neither', () => {
     { ...post('hello', '2026-01-02'), translation: 'ahoj' },
     { ...post('ahoj', '2026-01-02'), lang: 'cs', translation: 'hello', hidden: true },
   ])['sitemap-blog.xml']
-  expect(blog).not.toContain('xhtml:link')
+  expect(blog).not.toContain('/cs/blog/ahoj')
+  expect(blog).toContain(
+    '<url><loc>https://example.com/blog/hello</loc><lastmod>2026-01-02</lastmod></url>'
+  )
+})
+
+test('the list is listed in each language, each naming both and English as the default', () => {
+  const blog = sitemaps('https://example.com', [])['sitemap-blog.xml']
+  const link = (lang: string, path: string) =>
+    `<xhtml:link rel="alternate" hreflang="${lang}" href="https://example.com${path}"/>`
+  const [en, cs, other] = [link('en', '/blog'), link('cs', '/cs/blog'), link('x-default', '/blog')]
+  expect(blog).toContain(`<loc>https://example.com/blog</loc>${en}${cs}${other}</url>`)
+  expect(blog).toContain(`<loc>https://example.com/cs/blog</loc>${cs}${en}${other}</url>`)
 })

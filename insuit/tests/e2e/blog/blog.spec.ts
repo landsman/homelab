@@ -1,7 +1,7 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { test, expect } from '@tests/e2e/fixture'
 import { CZECH_POST, expectCleanTakeover, waitForApp } from '@tests/e2e/takeover'
-import { ROUTES } from '@/app/routes'
+import { BLOG_ROUTES, ROUTES } from '@/app/routes'
 import { NARROW_PHONE, WIDE } from '@tests/viewports'
 
 // hello.mdx stays for these tests. It is hidden: in no list and no sitemap,
@@ -254,11 +254,11 @@ test('a Czech post has the whole page in Czech, in the file and after a link', a
   await waitForApp(page)
   await expectCzech()
 
-  // The list is English, and so is the page again; then into Czech by a link.
+  // Back to the list in Czech; then from the English one into Czech by a link.
   await page.getByRole('link', { name: 'Zpět' }).click()
-  await expect(page).toHaveURL(ROUTES.blog)
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
-  await expect(page.getByRole('link', { name: 'Back' })).toBeVisible()
+  await expect(page).toHaveURL(BLOG_ROUTES.cs)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
+  await expect(page.getByRole('heading', { level: 1, name: 'Články' })).toBeVisible()
   await page.goto(`${ROUTES.blog}?qa=true`)
   await waitForApp(page)
   await page.getByRole('link', { name: 'Nevybírejte peníze z bankomatu' }).click()
@@ -686,4 +686,38 @@ test('a post and its translation are one entry in the list, in its language', as
   const main = page.getByRole('main')
   await expect(main.getByRole('link', { name: 'Hello' })).toHaveCount(1)
   await expect(main.getByRole('link', { name: 'Ahoj' })).toHaveCount(0)
+})
+
+test('the list in Czech marks an English post, and shows a pair in Czech', async ({ page }) => {
+  await expectCleanTakeover(page, `${BLOG_ROUTES.cs}?qa=true`)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
+  await expect(page.getByRole('heading', { level: 1, name: 'Články' })).toBeVisible()
+  const items = page.getByRole('main').getByRole('listitem')
+  await expect(items.filter({ hasText: 'Ban fireworks' })).toContainText('angličtina')
+  await expect(items.filter({ hasText: 'Nevybírejte peníze' })).not.toContainText('čeština')
+  await expect(items.filter({ hasText: 'Nevybírejte peníze' })).toContainText('19. července 2023')
+  await expect(page.getByRole('main').getByRole('link', { name: 'Ahoj' })).toHaveCount(1)
+  await expect(page.getByRole('main').getByRole('link', { name: 'Hello' })).toHaveCount(0)
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('each list is its own canonical page and names the other language', async ({ page }) => {
+    for (const path of Object.values(BLOG_ROUTES)) {
+      await page.goto(path)
+      const own = await page.locator('link[rel="canonical"]').getAttribute('href')
+      expect(new URL(own!).pathname, path).toBe(path)
+      const alternates = await page
+        .locator('link[rel="alternate"][hreflang]')
+        .evaluateAll(links =>
+          links.map(a => [a.getAttribute('hreflang'), new URL(a.getAttribute('href')!).pathname])
+        )
+      expect(alternates.sort(), path).toEqual([
+        ['cs', BLOG_ROUTES.cs],
+        ['en', BLOG_ROUTES.en],
+        ['x-default', BLOG_ROUTES.en],
+      ])
+    }
+  })
 })

@@ -1,7 +1,7 @@
 import { canonical, pageMeta } from '@/app/page-meta'
 import { SITE_URL } from '@/app/site'
-import { postPath } from '@/app/routes'
-import { alternates, POST_LANGS, type PostMeta } from '@/features/blog/post.types'
+import { BLOG_ROUTES, postPath } from '@/app/routes'
+import { alternates, POST_LANGS, type PostLang, type PostMeta } from '@/features/blog/post.types'
 import { translationOf } from '@/features/blog/posts'
 import { m } from '@/paraglide/messages.js'
 import styles from '@/styles/components/blog.css?url'
@@ -36,6 +36,34 @@ export function postHead(post?: PostMeta) {
         hrefLang: hreflang,
         href: SITE_URL + postPath(post),
       })),
+      { rel: 'stylesheet', href: styles },
+    ],
+  }
+}
+
+/**
+ * The list's <head>, in either language. The two lists are one page in two
+ * languages, so each names both, and English for a reader of neither.
+ */
+export function listHead(lang: PostLang) {
+  const other = lang === 'en' ? 'cs' : 'en'
+  return {
+    meta: pageMeta({
+      // Named, not asked for, as a post's title is.
+      title: m.blog_title({}, { locale: lang }),
+      description: m.blog_description({}, { locale: lang }),
+      path: BLOG_ROUTES[lang],
+      locale: POST_LANGS[lang],
+      localeAlternate: POST_LANGS[other],
+    }),
+    links: [
+      canonical(BLOG_ROUTES[lang]),
+      ...alternates({ lang }, { lang: other }).map(({ hreflang, post }) => ({
+        rel: 'alternate',
+        hrefLang: hreflang,
+        href: SITE_URL + BLOG_ROUTES[post.lang],
+      })),
+      // The blog's styles load on its pages only, not with the site's (index.css).
       { rel: 'stylesheet', href: styles },
     ],
   }

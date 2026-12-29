@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { POST_COMPONENTS } from '@/features/blog/components'
 import type { PostMeta } from '@/features/blog/post.types'
 import { formatDate, usePostBody } from '@/features/blog/posts'
-import { m } from '@/paraglide/messages.js'
+import { UpdatedDate } from '@/features/blog/updated-date'
 
 export function PostPage({ post }: { post: PostMeta }) {
   const Body = usePostBody(post.slug)
@@ -17,7 +17,7 @@ export function PostPage({ post }: { post: PostMeta }) {
           {post.updated && (
             <>
               {' · '}
-              {m.blog_updated({ date: formatDate(post.updated) })}
+              <UpdatedDate day={post.updated} />
             </>
           )}
         </p>

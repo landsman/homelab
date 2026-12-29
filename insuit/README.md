@@ -113,7 +113,8 @@ imageAlt: What the picture shows.
   Czech address and the interface around it is Czech. One list, in English,
   holds the posts of both.
 - `updated` is optional. Set it by hand when the content changes, not for a
-  typo. It is shown under the title, and it dates the post in the sitemap and
+  typo. It is shown under the title, as "updated today" or without the year while
+  that is enough (`src/features/blog/updated-date.tsx`), and it dates the post in the sitemap and
   in `article:modified_time`. Git's dates would move on every typo, and CI
   checks out without history anyway.
 - `image` and `imageAlt` are optional, and go together: the picture a shared

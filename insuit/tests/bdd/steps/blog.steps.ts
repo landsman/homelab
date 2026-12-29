@@ -66,3 +66,11 @@ Then('search engines are told its address here is the original', async function 
     new RegExp(`^https?://[^/]+${pathname}$`)
   )
 })
+
+Given('today is {string}', async function (this: AppWorld, day: string) {
+  await this.page.clock.setFixedTime(new Date(`${day}T12:00:00`))
+})
+
+Then('I read that it was {string}', async function (this: AppWorld, text: string) {
+  await expect(this.page.getByText(text)).toBeVisible()
+})

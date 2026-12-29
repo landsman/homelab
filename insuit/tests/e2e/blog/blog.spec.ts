@@ -211,6 +211,27 @@ test('the video in Hello plays on a click, and loads nothing before it', async (
   await expect.poll(() => youtube[0]).toContain('youtube-nocookie.com/embed/DLzxrzFCyOs')
 })
 
+test('the day a post was updated is said shortly, the whole date on hover', async ({ page }) => {
+  await page.setViewportSize(NARROW_PHONE)
+  const updated = page.locator('time[datetime="2026-11-02"]')
+  for (const [now, text] of [
+    ['2026-11-02T12:00:00', 'updated today'],
+    ['2026-12-31T12:00:00', 'updated November 2'],
+    ['2027-01-01T12:00:00', 'updated November 2, 2026'],
+  ]) {
+    await page.clock.setFixedTime(new Date(now))
+    await expectCleanTakeover(page, HELLO)
+    await expect(updated).toHaveText(new RegExp(`^${text}( \\(November 2, 2026\\))?$`))
+  }
+  await page.clock.setFixedTime(new Date('2026-11-02T12:00:00'))
+  await page.goto(HELLO)
+  await waitForApp(page)
+  await updated.hover()
+  await expect(updated).toHaveAttribute('data-tooltip', 'November 2, 2026')
+  await expect.poll(() => updated.evaluate(el => getComputedStyle(el, '::after').opacity)).toBe('1')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(NARROW_PHONE.width)
+})
+
 test('a Czech post has the whole page in Czech, in the file and after a link', async ({ page }) => {
   const expectCzech = async () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'cs')

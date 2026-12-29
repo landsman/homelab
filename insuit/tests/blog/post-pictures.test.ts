@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { commonsIds, missingPictures, ownPictures, videoIds } from '../../vite/post-pictures.ts'
+import { commonsIds, missingPictures, ownPictures, videoIds } from '@plugins/post-pictures'
 
 test('the build fetches a thumbnail for each video without a poster of its own', () => {
   const post = `

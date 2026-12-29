@@ -2,8 +2,8 @@
 import { Given, When, Then } from '@cucumber/cucumber'
 import { expect } from '@playwright/test'
 import { ROUTES } from '@/app/routes'
-import { waitForApp } from '../../e2e/takeover.ts'
-import { AppWorld } from '../support/world.ts'
+import { waitForApp } from '@tests/e2e/takeover'
+import { AppWorld } from '@tests/bdd/support/world'
 
 Given('I am on the home page', async function (this: AppWorld) {
   await this.page.goto(ROUTES.home)

@@ -1,9 +1,9 @@
 // Where things sit on the screen: a phone, and what fits beside what.
 import { Given, When, Then } from '@cucumber/cucumber'
 import { expect } from '@playwright/test'
-import { recordLayoutShifts, shiftedWithin } from '../../layout-shifts.ts'
-import { PHONE } from '../../viewports.ts'
-import { AppWorld } from '../support/world.ts'
+import { recordLayoutShifts, shiftedWithin } from '@tests/layout-shifts'
+import { PHONE } from '@tests/viewports'
+import { AppWorld } from '@tests/bdd/support/world'
 
 Given('I am on a phone', async function (this: AppWorld) {
   await this.page.setViewportSize(PHONE)

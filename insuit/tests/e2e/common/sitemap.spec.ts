@@ -1,4 +1,4 @@
-import { test, expect } from '../fixture'
+import { test, expect } from '@tests/e2e/fixture'
 
 // Every address the sitemaps give is a page that is there and lets search
 // engines in: a page that says noindex, or is gone, does not belong in one.

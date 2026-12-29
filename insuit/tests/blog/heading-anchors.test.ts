@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { rehypeHeadingAnchors } from '../../vite/blog.ts'
+import { rehypeHeadingAnchors } from '@plugins/blog'
 
 const heading = (value: string) => ({
   type: 'element',

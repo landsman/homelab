@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { rehypeHeadlessTables } from '../../vite/blog.ts'
+import { rehypeHeadlessTables } from '@plugins/blog'
 
 const cell = (value: string) => ({
   type: 'element',

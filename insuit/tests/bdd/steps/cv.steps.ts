@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { Given, When, Then } from '@cucumber/cucumber'
 import { expect } from '@playwright/test'
 import { ROUTES } from '@/app/routes'
-import { AppWorld } from '../support/world.ts'
+import { AppWorld } from '@tests/bdd/support/world'
 
 Given('I am on the CV', async function (this: AppWorld) {
   await this.page.goto(ROUTES.cv)

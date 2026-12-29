@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import { createHandler, parseHeaders } from '../../scripts/preview.ts'
+import { createHandler, parseHeaders } from '@scripts/preview'
 
 // The local preview stands in for Cloudflare Pages, so its rules are pinned
 // here. scripts/check-pages.ts asks a real deployment the same questions.

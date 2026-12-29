@@ -1,7 +1,7 @@
 // The theme switch: the system's preference, the override, and a next visit.
 import { Given, When, Then } from '@cucumber/cucumber'
 import { expect } from '@playwright/test'
-import { AppWorld } from '../support/world.ts'
+import { AppWorld } from '@tests/bdd/support/world'
 
 Given('my system prefers a light theme', async function (this: AppWorld) {
   await this.page.emulateMedia({ colorScheme: 'light' })

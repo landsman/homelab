@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Cv, CvProject } from '@/features/cv/cv.types'
-import { buildCv, type PictureOf } from '../../vite/cv.ts'
+import { buildCv, type PictureOf } from '@plugins/cv'
 
 const md = `![Me](/assets/cv/me.webp)
 

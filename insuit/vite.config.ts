@@ -89,8 +89,15 @@ export default defineConfig({
     assetsDir: '_build',
   },
   resolve: {
-    // `@` is the src root — tests reach into the app without counting ../
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    // `@` is the src root; the rest are for the tests, which vitest runs through
+    // this file. tsconfig.json has the same list, for the other two runners.
+    // Not `@vite` for vite/: the dev server's own client imports `@vite/env`.
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+      '@tests': fileURLToPath(new URL('./tests', import.meta.url)),
+      '@plugins': fileURLToPath(new URL('./vite', import.meta.url)),
+      '@scripts': fileURLToPath(new URL('./scripts', import.meta.url)),
+    },
   },
   define: {
     // The address on /contact comes from the environment at build time, so it

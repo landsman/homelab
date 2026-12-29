@@ -1,5 +1,5 @@
-import { test, expect } from '../fixture'
-import { PAGES, waitForApp } from '../takeover'
+import { test, expect } from '@tests/e2e/fixture'
+import { PAGES, waitForApp } from '@tests/e2e/takeover'
 import { ROUTES } from '@/app/routes'
 
 test.describe('in the file, without JavaScript', () => {

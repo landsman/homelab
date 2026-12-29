@@ -1,8 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { test, expect } from '../fixture'
-import { CZECH_POST, expectCleanTakeover, waitForApp } from '../takeover'
+import { test, expect } from '@tests/e2e/fixture'
+import { CZECH_POST, expectCleanTakeover, waitForApp } from '@tests/e2e/takeover'
 import { ROUTES } from '@/app/routes'
-import { NARROW_PHONE, WIDE } from '../../viewports'
+import { NARROW_PHONE, WIDE } from '@tests/viewports'
 
 // hello.mdx stays for these tests. It is hidden: in no list and no sitemap,
 // found by its address only.

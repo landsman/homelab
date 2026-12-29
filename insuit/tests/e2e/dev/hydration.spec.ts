@@ -1,5 +1,5 @@
-import { test } from '../fixture'
-import { expectCleanTakeover, TAKEOVER_PATHS } from '../takeover'
+import { test } from '@tests/e2e/fixture'
+import { expectCleanTakeover, TAKEOVER_PATHS } from '@tests/e2e/takeover'
 
 // The same check as common/prerender.spec.ts, against `make dev` instead of the
 // built site. A production build of React reports a differing element or text

@@ -1,7 +1,7 @@
-import { test, expect } from '../fixture'
+import { test, expect } from '@tests/e2e/fixture'
 import { ROUTES } from '@/app/routes'
-import { recordLayoutShifts, shiftedWithin } from '../../layout-shifts'
-import { PHONE, WIDE } from '../../viewports'
+import { recordLayoutShifts, shiftedWithin } from '@tests/layout-shifts'
+import { PHONE, WIDE } from '@tests/viewports'
 
 // Where a page and its chrome sit on the screen: where the heading starts, and
 // what fits beside what in the footer. A phone stacks and starts every page at

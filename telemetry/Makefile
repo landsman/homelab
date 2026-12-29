@@ -111,7 +111,8 @@ credentials: ## on the Pi: a password for every user of gateway/users.txt that h
 
 # credentials first: the gateway, Prometheus and the callers cannot start without their files, and it keeps passwords
 APPLY = make credentials && make config-check && make up && make restart
-# heartbeat.sh stops pinging without alerts.url, and a new copy of it would arrive first
-export NEEDS = .env heartbeat.url alerts.url
+# heartbeat.sh stops pinging without alerts.url, and a new copy of it would arrive first; make credentials
+# refuses without a tenant's token (intake/README.md), and would stop the deploy after the copy
+export NEEDS = .env heartbeat.url alerts.url secrets/intake/zoo-beta.token
 -include ../pi.mk
 -include ../pi-deploy.mk

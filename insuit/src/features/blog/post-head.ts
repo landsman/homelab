@@ -1,7 +1,7 @@
 import { canonical, pageMeta } from '@/app/page-meta'
 import { SITE_URL } from '@/app/site'
 import { postPath } from '@/app/routes'
-import { POST_LANGS, type PostMeta } from '@/features/blog/post.types'
+import { alternates, POST_LANGS, type PostMeta } from '@/features/blog/post.types'
 import { translationOf } from '@/features/blog/posts'
 import { m } from '@/paraglide/messages.js'
 import styles from '@/styles/components/blog.css?url'
@@ -29,11 +29,12 @@ export function postHead(post?: PostMeta) {
     }),
     links: [
       ...(post.hidden ? [] : [canonical(path)]),
-      // Both languages, this one included, as search engines ask.
-      ...(other ? [post, other] : []).map(({ lang, slug }) => ({
+      // Both languages, this one included, as search engines ask, and English
+      // for a reader of neither.
+      ...(other ? alternates(post, other) : []).map(({ hreflang, post }) => ({
         rel: 'alternate',
-        hrefLang: lang,
-        href: SITE_URL + postPath({ lang, slug }),
+        hrefLang: hreflang,
+        href: SITE_URL + postPath(post),
       })),
       { rel: 'stylesheet', href: styles },
     ],

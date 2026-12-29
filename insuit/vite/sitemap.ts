@@ -5,7 +5,7 @@
 import type { Plugin } from 'vite'
 import { postPath, ROUTES } from '../src/app/routes.ts'
 import { SITE_URL } from '../src/app/site.ts'
-import type { PostMeta } from '../src/features/blog/post.types.ts'
+import { alternates, type PostMeta } from '../src/features/blog/post.types.ts'
 import { readPosts } from './blog.ts'
 
 // What search engines are told about. Not /cv: that page asks them to stay out
@@ -51,9 +51,9 @@ export function sitemaps(site: string, all: PostMeta[]): Record<string, string> 
         return {
           loc: site + postPath(post),
           lastmod: changed(post),
-          alternates: (other ? [post, other] : []).map(p => ({
-            lang: p.lang,
-            href: site + postPath(p),
+          alternates: (other ? alternates(post, other) : []).map(({ hreflang, post }) => ({
+            lang: hreflang,
+            href: site + postPath(post),
           })),
         }
       }),

@@ -665,6 +665,7 @@ test.describe('without JavaScript', () => {
       expect(alternates.sort(), path).toEqual([
         ['cs', AHOJ],
         ['en', HELLO],
+        ['x-default', HELLO],
       ])
     }
     await expect(page.locator('meta[property="og:locale:alternate"]')).toHaveAttribute(

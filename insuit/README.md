@@ -133,7 +133,7 @@ imageAlt: What the picture shows.
 - `translation` is optional: the name of the same post in the other language,
   which names this one back (`ahoj.mdx` and `hello.mdx` are such a pair). Each
   links the other under its title, in the other's language, and both name the
-  two addresses with `hreflang`, in their head and in the sitemap. The list shows
+  two addresses with `hreflang` (the English one also as `x-default`), in their head and in the sitemap. The list shows
   the pair once, in the page's language. A hidden translation is offered only from
   a hidden post, so a link does not give it away. A translation that is missing,
   in the same language or that does not name this post back stops the build.

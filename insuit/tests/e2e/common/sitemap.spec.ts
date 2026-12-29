@@ -27,5 +27,9 @@ test('every address in the sitemaps is a page search engines may index', async (
       'content',
       'index, follow'
     )
+    // One canonical address, its own: a copy elsewhere counts for this page.
+    const own = await page.locator('meta[property="og:url"]').getAttribute('content')
+    expect(new URL(own!).pathname, path).toBe(path)
+    await expect(page.locator('link[rel="canonical"]'), path).toHaveAttribute('href', own!)
   }
 })

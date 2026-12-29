@@ -1,5 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { pageMeta } from '@/app/page-meta'
+import { canonical, pageMeta } from '@/app/page-meta'
 import { ROUTES } from '@/app/routes'
 import { HirePage } from '@/features/hire/hire-page'
 import { m } from '@/paraglide/messages.js'
@@ -13,7 +13,7 @@ export const Route = createFileRoute('/work-with-me')({
       path: ROUTES.hire,
     }),
     // The page's styles load on it only, not with the site's (index.css).
-    links: [{ rel: 'stylesheet', href: styles }],
+    links: [canonical(ROUTES.hire), { rel: 'stylesheet', href: styles }],
   }),
   component: HirePage,
 })

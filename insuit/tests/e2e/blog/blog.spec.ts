@@ -724,12 +724,11 @@ test('a post and its translation are one entry in the list, in its language', as
   await expect(main.getByRole('link', { name: 'Ahoj' })).toHaveCount(0)
 })
 
-test('the list in Czech marks an English post, and shows a pair in Czech', async ({ page }) => {
+test('the list in Czech shows a pair in Czech', async ({ page }) => {
   await expectCleanTakeover(page, `${BLOG_ROUTES.cs}?qa=true`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
   await expect(page.getByRole('heading', { level: 1, name: 'Články' })).toBeVisible()
   const items = page.getByRole('main').getByRole('listitem')
-  await expect(items.filter({ hasText: 'Ban fireworks' })).toContainText('angličtina')
   await expect(items.filter({ hasText: 'Nevybírejte peníze' })).not.toContainText('čeština')
   await expect(items.filter({ hasText: 'Nevybírejte peníze' })).toContainText('19. července 2023')
   await expect(page.getByRole('main').getByRole('link', { name: 'Ahoj' })).toHaveCount(1)

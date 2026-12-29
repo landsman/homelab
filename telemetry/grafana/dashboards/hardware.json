@@ -171,7 +171,7 @@
           }
         },
         {
-          "expr": "max by (instance) (nvme_percentage_used_ratio) * 100",
+          "expr": "max by (instance) (nvme_percentage_used_ratio * 100 or 100 - smart_health_life_left_percent)",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -528,7 +528,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "nvme wear"
+                "value": "ssd wear"
               },
               {
                 "id": "unit",

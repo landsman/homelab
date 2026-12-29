@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { POST_ROUTES } from '@/app/routes'
 import type { PostLang } from '@/features/blog/post.types'
+import { shownTitle } from '@/features/blog/nbsp'
 import { POSTS, formatDate } from '@/features/blog/posts'
 import { m } from '@/paraglide/messages.js'
 import { getLocale } from '@/paraglide/runtime.js'
@@ -34,7 +35,7 @@ export function BlogPage() {
               {/* One box, so the label follows the title's last word when it wraps. */}
               <span>
                 <Link to={POST_ROUTES[post.lang]} params={{ slug: post.slug }} lang={post.lang}>
-                  {post.title}
+                  {shownTitle(post)}
                 </Link>
                 {post.lang !== getLocale() && (
                   <>

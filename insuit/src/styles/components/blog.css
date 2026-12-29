@@ -177,6 +177,23 @@ button.blog-video:focus-visible {
   text-wrap: balance;
 }
 
+/* A post's text breaks words at the end of a line, by the rules of the language
+   its article is marked in, so a narrow column keeps an even edge. Only words
+   of six letters or more, three kept on either side. Not where a split word
+   would mislead: a heading, code, a link, a table, a video's title. */
+.blog-post .content {
+  /* Safari before 17 knows only the prefixed one. */
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  /* Where it is known (not Safari): no break leaving fewer than three letters
+     on either side. Elsewhere the browser's own limits apply. */
+  hyphenate-limit-chars: 6 3 3;
+}
+.blog-post .content :is(h2, h3, h4, pre, code, kbd, a, table, .blog-video) {
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+
 /* A post's text, written in markdown (vite/blog.ts): everything markdown and
    GFM can produce, in the site's type. The rest of the site's pages have no
    need of most of it, so it lives here, loaded with the blog only. */

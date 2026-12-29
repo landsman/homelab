@@ -107,3 +107,9 @@ Feature: Reading the blog
     When I follow "Nevybírejte peníze z bankomatu"
     And I follow "Zpět"
     Then I see the heading "Články"
+
+  Scenario: A Czech post keeps a one-letter word with the word after it
+    Given I open the blog with ""
+    When I follow "Nevybírejte peníze z bankomatu"
+    Then "z" and "bankomatu" in the title never part at the end of a line
+    And "u" and "nás" in the text never part at the end of a line

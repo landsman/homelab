@@ -40,7 +40,8 @@ set -eu
 #
 # Upgrade an enrolled box to one version, from the laptop:
 #   ssh <box>.pollos 'sudo sh -s upgrade 1.106.6' < pollos/setup/005-tailscale.sh
-# If it gets cut off, run it again; the log is `journalctl -u tailscale-upgrade`.
+# If it gets cut off, run it again: it finishes what is left, and exit 0 means the running
+# daemon is on that version.
 #
 # Optional env:
 #   TS_TAGS=tag:pollos   ACL tags to advertise (must be allowed by the key)
@@ -64,15 +65,28 @@ if [ "${1:-}" = upgrade ]; then
   case "$version" in
     *[!0-9.]*) echo "not a version: $version" >&2; exit 1 ;;
   esac
-  if [ "$(dpkg-query -W -f='${Version}' tailscale)" != "$version" ]; then
-    # its own systemd unit: the package restarts tailscaled, which carries this SSH
-    # session, and a dropped session must not leave dpkg half done.
-    systemd-run --quiet --collect --wait --unit=tailscale-upgrade \
-      --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_MODE=l \
-      sh -c "apt-get update -q && apt-get install -y -q --only-upgrade tailscale=$version"
-    tailscale wait --timeout=60s
+  # its own systemd unit: the package restarts tailscaled, which carries this SSH
+  # session, and a dropped session must not leave dpkg half done.
+  # apt restarts nothing when the package is already there, so a daemon that an earlier run
+  # left old or stopped is restarted here.
+  if ! systemd-run --quiet --collect --wait --unit=tailscale-upgrade \
+    --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_MODE=l \
+    sh -c "dpkg --configure -a && apt-get update -q && apt-get install -y -q --only-upgrade tailscale=$version &&
+      { tailscale version --daemon | grep -qF 'Daemon: $version-' || systemctl restart tailscaled; }"; then
+    echo "the upgrade failed, or an earlier one is still running: journalctl -u tailscale-upgrade" >&2
+    exit 1
   fi
-  echo "$(hostname -s): $(dpkg-query -W -f='${Version}' tailscale), $(tailscale ip -4)"
+  if ! tailscale wait --timeout=60s; then
+    echo "tailscaled is not connected: tailscale status, journalctl -u tailscaled" >&2
+    exit 1
+  fi
+  # the daemon, not the package: a failed restart in the package's postinst is ignored,
+  # and the old daemon would keep running.
+  daemon="$(tailscale version --daemon | sed -n 's/^Daemon: //p')"
+  case "$daemon" in
+    "$version"-*) echo "$(hostname -s): $daemon" ;;
+    *) echo "tailscaled runs '$daemon', not $version: journalctl -u tailscaled" >&2; exit 1 ;;
+  esac
   exit 0
 elif [ "$#" -gt 0 ]; then
   echo "unknown command: $1" >&2

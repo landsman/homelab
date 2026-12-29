@@ -67,18 +67,24 @@ if [ "${1:-}" = upgrade ]; then
   esac
   # its own systemd unit: the package restarts tailscaled, which carries this SSH
   # session, and a dropped session must not leave dpkg half done.
+  # apt restarts nothing when the package is already there, so a daemon that an earlier run
+  # left old or stopped is restarted here.
   if ! systemd-run --quiet --collect --wait --unit=tailscale-upgrade \
     --setenv=DEBIAN_FRONTEND=noninteractive --setenv=NEEDRESTART_MODE=l \
-    sh -c "dpkg --configure -a && apt-get update -q && apt-get install -y -q --only-upgrade tailscale=$version"; then
-    echo "apt failed, or an earlier upgrade is still running: journalctl -u tailscale-upgrade" >&2
+    sh -c "dpkg --configure -a && apt-get update -q && apt-get install -y -q --only-upgrade tailscale=$version &&
+      { tailscale version --daemon | grep -qF 'Daemon: $version-' || systemctl restart tailscaled; }"; then
+    echo "the upgrade failed, or an earlier one is still running: journalctl -u tailscale-upgrade" >&2
     exit 1
   fi
-  tailscale wait --timeout=60s
+  if ! tailscale wait --timeout=60s; then
+    echo "tailscaled is not connected: tailscale status, journalctl -u tailscaled" >&2
+    exit 1
+  fi
   # the daemon, not the package: a failed restart in the package's postinst is ignored,
   # and the old daemon would keep running.
   daemon="$(tailscale version --daemon | sed -n 's/^Daemon: //p')"
   case "$daemon" in
-    "$version" | "$version"-*) echo "$(hostname -s): $daemon" ;;
+    "$version"-*) echo "$(hostname -s): $daemon" ;;
     *) echo "tailscaled runs '$daemon', not $version: journalctl -u tailscaled" >&2; exit 1 ;;
   esac
   exit 0

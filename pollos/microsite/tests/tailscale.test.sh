@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests `upgrade` in setup/005-tailscale.sh: exit 0 has to mean that the running
-# daemon is on the version asked for. The package alone says less, it can be
-# installed with the old daemon still running, or with none.
+# daemon is connected and on the version asked for. The package alone says less, it
+# can be installed with the old daemon still running, or with none.
 # Everything it calls is a stub: no root, no network, no Tailscale needed.
 # shellcheck disable=SC2016 # the stubs expand their variables when they run
 set -eu
@@ -10,6 +10,7 @@ SCRIPT_DIR=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 TAILSCALE="$SCRIPT_DIR/../src/setup/005-tailscale.sh"
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
+export CALLS="$TMP/calls" DAEMON="$TMP/daemon"
 
 PASS=0
 FAIL=0
@@ -17,41 +18,61 @@ FAIL=0
 pass() { PASS=$((PASS + 1)); echo "  ok  — $1"; }
 fail() { FAIL=$((FAIL + 1)); echo "  FAIL — $1"; }
 
-stub() { printf '#!/bin/sh\n%s\n' "$2" > "$TMP/$1"; chmod +x "$TMP/$1"; }
+stub() { printf '#!/bin/sh\necho "%s $*" >> "$CALLS"\n%s\n' "$1" "$2" > "$TMP/$1"; chmod +x "$TMP/$1"; }
 stub id 'echo 0'
 stub hostname 'echo box'
-stub systemd-run 'echo "$@" >> "$CALLS"; exit "$APT"'
-stub tailscale 'echo "tailscale $1" >> "$CALLS"
-case "$1" in
-  wait) exit "$WAIT" ;;
-  version) printf "Client: 1.106.6\nDaemon: %s\n" "$DAEMON" ;;
+# Runs the unit's command, so what is inside it is tested too.
+stub systemd-run 'while [ "$1" != sh ]; do shift; done; exec "$@"'
+stub dpkg ''
+stub apt-get '[ "$APT" = ok ]'
+stub systemctl 'case "$RESTART" in
+  ok) echo 1.106.6-tabc-gdef > "$DAEMON" ;;
+  broken) exit 1 ;;
+esac'
+stub tailscale 'case "$1" in
+  wait) [ "$WAIT" = ok ] ;;
+  version) echo "Client: 1.106.6"; echo "Daemon: $(cat "$DAEMON")" ;;
 esac'
 
-# run <apt exit> <wait exit> <daemon version> <arguments...>
+# run <running daemon> <arguments...>, with APT, WAIT and RESTART as set before it
 run() {
-    APT=$1 WAIT=$2 DAEMON=$3
-    export APT WAIT DAEMON CALLS="$TMP/calls"
-    shift 3
+    echo "$1" > "$DAEMON"
+    shift
     : > "$CALLS"
     PATH="$TMP:$PATH" sh "$TAILSCALE" "$@" >/dev/null 2>&1
 }
+reset() { export APT=ok WAIT=ok RESTART=ok; }
 
-succeeds() { name=$1; shift; if run "$@"; then pass "$name"; else fail "$name"; fi; }
-refuses() { name=$1; shift; if run "$@"; then fail "$name"; else pass "$name"; fi; }
+succeeds() { name=$1; shift; if run "$@"; then pass "$name"; else fail "$name"; fi; reset; }
+refuses() { name=$1; shift; if run "$@"; then fail "$name"; else pass "$name"; fi; reset; }
+called() { if grep -q -e "$1" "$CALLS"; then pass "$2"; else fail "$2"; fi; }
+not_called() { if grep -q -e "$1" "$CALLS"; then fail "$2"; else pass "$2"; fi; }
+NEW=1.106.6-1-tabc-gdef
+OLD=1.106.5-tabc-gdef
 
-succeeds "the daemon on the new version is a success" 0 0 1.106.6-1-tabc-gdef upgrade 1.106.6
-if grep -q 'tailscale=1.106.6' "$CALLS"; then pass "apt gets the version"; else fail "apt gets the version"; fi
-if grep -q 'tailscale up' "$CALLS"; then fail "tailscale up is never called"; else pass "tailscale up is never called"; fi
+reset
+succeeds "the daemon on the new version" "$NEW" upgrade 1.106.6
+called '^systemd-run .*--wait' "waits for the unit"
+called '^dpkg --configure -a' "finishes a package left half done"
+called '^apt-get install .*--only-upgrade tailscale=1.106.6' "apt gets the version"
+not_called '^systemctl' "a current daemon is not restarted"
+not_called '^tailscale up' "tailscale up is never called"
 
-refuses "a daemon left on the old version" 0 0 1.106.5-tabc-gdef upgrade 1.106.6
-refuses "a longer version with the same start" 0 0 1.106.60-tabc-gdef upgrade 1.106.6
-refuses "a daemon that does not answer" 0 1 "" upgrade 1.106.6
-refuses "a failed apt" 100 0 1.106.6-tabc-gdef upgrade 1.106.6
+succeeds "a daemon left on the old version is restarted" "$OLD" upgrade 1.106.6
+succeeds "a stopped daemon is started" "" upgrade 1.106.6
 
-refuses "no version" 0 0 1.106.6 upgrade
-refuses "a version with a command in it" 0 0 1.106.6 upgrade '1.106.6;id'
-if [ -s "$CALLS" ]; then fail "and runs nothing"; else pass "and runs nothing"; fi
-refuses "an unknown command" 0 0 1.106.6 upgrdae 1.106.6
+RESTART=broken; refuses "a daemon that will not restart" "$OLD" upgrade 1.106.6
+RESTART=useless; refuses "a daemon still old after a restart" "$OLD" upgrade 1.106.6
+RESTART=useless; refuses "a longer version with the same start" 1.106.60-tabc upgrade 1.106.6
+WAIT=broken; refuses "a daemon that does not connect" "$NEW" upgrade 1.106.6
+APT=broken; refuses "a failed apt" "$NEW" upgrade 1.106.6
+
+# Refused before anything runs, not by a check at the end.
+for args in 'upgrade' 'upgrade 1.106.6;id' 'upgrdae 1.106.6'; do
+    # shellcheck disable=SC2086 # two arguments
+    refuses "'$args'" "$NEW" $args
+    not_called '^\(systemd-run\|systemctl\|tailscale\|apt-get\)' "  and runs nothing"
+done
 
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

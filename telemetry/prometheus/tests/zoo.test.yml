@@ -18,6 +18,33 @@ tests:
           - exp_labels: { severity: critical, job: zoo/backend, instance: beta-1, deployment_environment_name: beta }
             exp_annotations: { summary: "zoo beta-1: nothing for 10 minutes, the box, its agent or the intake is down" }
 
+  # before the box's first push nothing fires, metrics or logs
+  - interval: 1m
+    input_series:
+      - { series: 'up{job="zoo/backend",instance="prod-1",deployment_environment_name="prod"}', values: '1x30' }
+      - { series: 'loki_distributor_lines_received_total{job="loki",tenant="homelab"}', values: '0+10x30' }
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: ZooBetaSilent
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: ZooBetaLogsSilent
+        exp_alerts: []
+
+  # beta logs for an hour, then nothing: six hours later it fires
+  - interval: 10m
+    input_series:
+      - { series: 'loki_distributor_lines_received_total{job="loki",tenant="zoo-beta"}', values: '0+5x6 30x60' }
+    alert_rule_test:
+      - eval_time: 5h
+        alertname: ZooBetaLogsSilent
+        exp_alerts: []
+      - eval_time: 8h
+        alertname: ZooBetaLogsSilent
+        exp_alerts:
+          - exp_annotations: { summary: "zoo beta: no log line for 6 hours, while Loki has had some this week" }
+            exp_labels: { severity: warning }
+
   - interval: 1m
     input_series:
       - { series: 'up{job="zoo/backend",instance="beta-1",deployment_environment_name="beta"}', values: '1 0x10' }
@@ -25,12 +52,12 @@ tests:
       - { series: 'up{job="zoo/backend",instance="beta-1",deployment_environment_name="prod"}', values: '0x10' }
       - { series: 'node_filesystem_avail_bytes{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",mountpoint="/var/lib/alloy"}', values: '9x20' }
       - { series: 'node_filesystem_size_bytes{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",mountpoint="/var/lib/alloy"}', values: '100x20' }
-      - { series: 'otelcol_exporter_queue_size{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/logs"}', values: '81x5' }
-      - { series: 'otelcol_exporter_queue_capacity{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/logs"}', values: '100x5' }
-      - { series: 'otelcol_exporter_queue_size{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/metrics"}', values: '80x5' }
-      - { series: 'otelcol_exporter_queue_capacity{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/metrics"}', values: '100x5' }
-      - { series: 'otelcol_exporter_send_failed_log_records_total{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/logs"}', values: '0 0 3x5' }
-      - { series: 'otelcol_exporter_send_failed_metric_points_total{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlphttp/metrics"}', values: '0x7' }
+      - { series: 'otelcol_exporter_queue_size{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlp_http/otelcol.exporter.otlphttp.logs"}', values: '81x5' }
+      - { series: 'otelcol_exporter_queue_capacity{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlp_http/otelcol.exporter.otlphttp.logs"}', values: '100x5' }
+      - { series: 'otelcol_exporter_queue_size{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlp_http/otelcol.exporter.otlphttp.metrics"}', values: '80x5' }
+      - { series: 'otelcol_exporter_queue_capacity{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlp_http/otelcol.exporter.otlphttp.metrics"}', values: '100x5' }
+      - { series: 'otelcol_exporter_send_failed_log_records_total{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlp_http/otelcol.exporter.otlphttp.logs"}', values: '_ _ 3x5' }
+      - { series: 'otelcol_exporter_send_failed_metric_points_total{job="zoo/agent",instance="beta-1",deployment_environment_name="beta",exporter="otlp_http/otelcol.exporter.otlphttp.metrics"}', values: '0x7' }
     alert_rule_test:
       - eval_time: 3m
         alertname: ZooBetaAppDown
@@ -45,13 +72,14 @@ tests:
       - eval_time: 2m
         alertname: ZooBetaQueueFilling
         exp_alerts:
-          - exp_labels: { severity: warning, job: zoo/agent, instance: beta-1, deployment_environment_name: beta, exporter: otlphttp/logs }
-            exp_annotations: { summary: "zoo beta-1: the otlphttp/logs queue is over 80 % full" }
+          - exp_labels: { severity: warning, job: zoo/agent, instance: beta-1, deployment_environment_name: beta, exporter: otlp_http/otelcol.exporter.otlphttp.logs }
+            exp_annotations: { summary: "zoo beta-1: the otlp_http/otelcol.exporter.otlphttp.logs queue is over 80 % full" }
+      # the counter is born at its first failure, so the first failure fires
       - eval_time: 4m
         alertname: ZooBetaSendFailed
         exp_alerts:
-          - exp_labels: { severity: warning, job: zoo/agent, instance: beta-1, deployment_environment_name: beta, exporter: otlphttp/logs }
-            exp_annotations: { summary: "zoo beta-1: otlphttp/logs lost data it could not send" }
+          - exp_labels: { severity: warning, job: zoo/agent, instance: beta-1, deployment_environment_name: beta, exporter: otlp_http/otelcol.exporter.otlphttp.logs }
+            exp_annotations: { summary: "zoo beta-1: otlp_http/otelcol.exporter.otlphttp.logs lost data it could not send" }
 
   - interval: 1m
     input_series:

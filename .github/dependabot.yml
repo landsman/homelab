@@ -247,6 +247,26 @@ updates:
     commit-message:
       prefix: deps(telemetry)
 
+  # One entry for both, so their Tailscale sidecars are bumped in one PR and never drift apart.
+  - package-ecosystem: docker-compose
+    directories:
+      - /authelia
+      - /forgejo-mcp
+    schedule:
+      interval: weekly
+    ignore:
+      # built on the Pi from a git commit, on no registry; renovate.json has its version
+      - dependency-name: forgejo-mcp
+    open-pull-requests-limit: 5
+    groups:
+      all:
+        patterns:
+          - "*"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps(authelia)
+
   ## dockerfile services
   - package-ecosystem: docker
     directory: /github-runner

@@ -233,6 +233,29 @@ test('a Czech post has the whole page in Czech, in the file and after a link', a
   await page.getByRole('link', { name: 'Nevybírejte peníze z bankomatu' }).click()
   await expect(page).toHaveURL(CZECH_POST)
   await expectCzech()
+
+  // The browser's own buttons change the language too.
+  await page.goBack()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page.getByRole('link', { name: 'Back' })).toBeVisible()
+  await page.goForward()
+  await expectCzech()
+})
+
+test('the page says it is English until the Czech one it waits for is there', async ({ page }) => {
+  await page.goto(`${ROUTES.blog}?qa=true`)
+  await waitForApp(page)
+  let release = () => {}
+  const held = new Promise<void>(resolve => (release = resolve))
+  await page.route('**/*.js', async route => {
+    await held
+    await route.continue()
+  })
+  await page.getByRole('link', { name: 'Nevybírejte peníze z bankomatu' }).click()
+  await expect(page).toHaveURL(CZECH_POST)
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  release()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'cs')
 })
 
 test("a post is found under its own language's address only", async ({ page }) => {

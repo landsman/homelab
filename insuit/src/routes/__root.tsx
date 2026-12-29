@@ -54,8 +54,11 @@ export const Route = createRootRoute({
 // Every page is rendered to HTML at build time, this document around it, and
 // React takes it over in the browser.
 function Shell({ children }: { children: ReactNode }) {
-  // Followed, not read once: a link leads from one language to the other.
-  const lang = useRouterState({ select: s => localeAt(s.location.pathname) })
+  // Followed, not read once: a link leads from one language to the other. The
+  // page on screen decides, not the one still loading.
+  const lang = useRouterState({
+    select: s => localeAt((s.resolvedLocation ?? s.location).pathname),
+  })
   return (
     // The boot script below sets data-theme before React sees the element.
     <html lang={lang} suppressHydrationWarning>

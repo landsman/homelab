@@ -154,7 +154,7 @@ itself is JavaScript, so a component's types are checked in its own `.tsx`
 file and not in the post.
 
 A heading takes a short anchor of its own, `## A long title [#short]`, linked as
-`/blog/<slug>#short`. Rewording the title keeps the link working.
+`/blog/<slug>#short` (`/cs/blog/…` in a Czech post). Rewording the title keeps the link working.
 
 `vite/blog.ts` compiles each post with `@mdx-js/rollup` into a component of its
 own. The list carries only the front matter. Each post is a chunk of its own,

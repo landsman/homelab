@@ -1,6 +1,6 @@
 // The blog's posts are MDX files in content/blog/<year>/, markdown that takes
 // JSX. The year is the files' order only: a post's address is its name alone,
-// /blog/<slug>.
+// /blog/<slug>, or /cs/blog/<slug> for a Czech one.
 // @mdx-js/rollup compiles each into a component of its own, so each post is a
 // chunk of its own and no MDX compiler reaches the browser. Vite compiles a
 // file again only when it changes. Added here is `?meta`, a post's front matter

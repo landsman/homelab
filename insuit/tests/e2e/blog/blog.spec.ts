@@ -53,7 +53,7 @@ test.describe('without JavaScript', () => {
 
   test('a hidden post is a page of its own, its text in the file', async ({ page }) => {
     await page.goto(HELLO)
-    await expect(page).toHaveTitle('Hello — Michal Landsman')
+    await expect(page).toHaveTitle('Hello, by Michal Landsman')
     await expect(page.getByRole('heading', { level: 1, name: 'Hello' })).toBeVisible()
     // The body is a chunk of its own; the build still writes it into the file.
     await expect(page.getByText('The blog starts here.')).toBeVisible()
@@ -176,7 +176,7 @@ test('Hello opens by its address, its body loaded in the browser', async ({ page
     dispatchEvent(new PopStateEvent('popstate'))
   }, HELLO)
 
-  await expect(page).toHaveTitle('Hello — Michal Landsman')
+  await expect(page).toHaveTitle('Hello, by Michal Landsman')
   await expect(page.getByRole('heading', { level: 1, name: 'Hello' })).toBeVisible()
   await expect(page.getByText('The blog starts here.')).toBeVisible()
 })
@@ -191,7 +191,7 @@ test('the video in Hello plays on a click, and loads nothing before it', async (
   await waitForApp(page)
 
   const play = page.getByRole('button', {
-    name: 'Play the video: Rick Astley — Never Gonna Give You Up',
+    name: 'Play the video: Rick Astley: Never Gonna Give You Up',
   })
   await expect(play).toBeVisible()
   // Its thumbnail, served by the site.
@@ -201,7 +201,7 @@ test('the video in Hello plays on a click, and loads nothing before it', async (
   expect(youtube).toEqual([])
 
   await play.click()
-  const player = page.getByTitle('Rick Astley — Never Gonna Give You Up')
+  const player = page.getByTitle('Rick Astley: Never Gonna Give You Up')
   await expect(player).toHaveAttribute(
     'src',
     'https://www.youtube-nocookie.com/embed/DLzxrzFCyOs?autoplay=1'
@@ -287,7 +287,7 @@ test('pressing play hands focus to the player, named by its video', async ({ pag
   await page.getByRole('button', { name: /^Play the video: / }).click()
   const player = page.locator('iframe')
   await expect(player).toBeFocused()
-  await expect(player).toHaveAttribute('title', 'Rick Astley — Never Gonna Give You Up')
+  await expect(player).toHaveAttribute('title', 'Rick Astley: Never Gonna Give You Up')
 })
 
 test('the video says what a click does, on hover and on keyboard focus', async ({ page }) => {

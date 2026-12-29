@@ -96,9 +96,9 @@ secret intake > "$stage/intake/intake.password"
 for u in $(echo "$list" | awk 'index($2, "write:") == 1 && $2 != "write:homelab" { print $1 }'); do
   secret "$u" > "$stage/intake/$u.password"
   [ -s "$secrets/intake/$u.token" ] || { echo "no $secrets/intake/$u.token: put the box's token there first, see intake/README.md" >&2; exit 1; }
-  # no newline: the intake compares the file as it is
-  printf %s "$(cat "$secrets/intake/$u.token")" > "$stage/intake/$u.token"
 done
+# every token, a rotation's second one too; no newline, since the intake compares the file as it is
+for f in "$secrets"/intake/*.token; do printf %s "$(cat "$f")" > "$stage/intake/$(basename "$f")"; done
 
 # install <folder> <uid:gid>: replace its files one by one inside the mounted folder, then hand them to that user
 install_for() {

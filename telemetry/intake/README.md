@@ -23,8 +23,10 @@ a service name per line. No comments and no empty lines: each list becomes one r
 matches everything, so `make check` refuses them. Alloy rereads both without a restart, so a metric is a line in a
 reviewed PR and a deploy.
 
-A name in the allowlist is the one the box sends, before Prometheus adds its suffixes (`_total`, a unit). Dashboards
-and alerts use the names Prometheus holds, read from `/api/v1/label/__name__/values` after the first push.
+The box scrapes the app's `/actuator/prometheus` and sends what it reads, so a name in the allowlist is the one that
+page shows. Without type metadata every series arrives as a gauge, so Prometheus adds no suffix, and a histogram or a
+summary arrives as one gauge per `le` or `quantile`. Dashboards and alerts use the names Prometheus holds, read from
+`/api/v1/label/__name__/values` after the first push.
 
 ## A token
 
@@ -38,9 +40,17 @@ op read 'op://<vault>/<item>/token' > secrets/intake/zoo-beta.token   # or paste
 make credentials && docker compose restart intake
 ```
 
-A rotation: a second tenant entry with the new token (its own port and path), deploy, give the box the new URL and
-token, then remove the old one. The box does not retry a 401, so the old token has to keep working until the box
-has the new one.
+A rotation, without a window of 401s (the box does not retry one, it drops the batch):
+
+1. The new token in `secrets/intake/zoo-beta.next.token`, and a second block in `config.alloy` for the same tenant
+   with `token = "zoo-beta.next"`, a port of its own, published in `compose.yml` and `make serve` under a path of its
+   own. Deploy.
+2. Give the box the new URL and token.
+3. Move the new token into `zoo-beta.token`, point the box back at the first path, remove the second block, deploy.
+
+The gateway's passwords are made on the Pi (`../gateway/users.txt`). Rotating one is deleting its file in `secrets/gateway/passwords/` and `make
+deploy`. Grafana reads its password only at start, so `docker compose restart grafana`, and `journal.sh install`
+again for the journal's.
 
 ## A tenant
 
@@ -56,6 +66,9 @@ Grafana reader `grafana-<tenant>` in [`../gateway/users.txt`](../gateway/users.t
 ```bash
 # from a node tagged tag:zoo: a push without the token is 401
 curl -s -o /dev/null -w '%{http_code}\n' -X POST https://zoo-intake.<tailnet>.ts.net/zoo-beta/v1/metrics
+# with it, an empty push is 200. A 404 means serve kept the /zoo-beta prefix; the 401 above cannot tell
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: application/json' -H "Authorization: Bearer $(cat token)" \
+  -d '{}' https://zoo-intake.<tailnet>.ts.net/zoo-beta/v1/metrics
 # from a node tagged tag:pollos only: no answer at all
 curl -m 5 https://zoo-intake.<tailnet>.ts.net/zoo-beta/v1/metrics
 ```

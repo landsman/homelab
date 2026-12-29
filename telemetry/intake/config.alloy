@@ -9,6 +9,7 @@
 tenant "zoo_beta" {
   port             = 4318
   tenant           = "zoo-beta"
+  token            = "zoo-beta"
   namespace        = "zoo"
   environment      = "beta"
   instance_pattern = "^beta-[0-9]+$"
@@ -18,17 +19,22 @@ tenant "zoo_beta" {
 // What a data point may carry beside its value; anything else, a box's own job and instance included, goes.
 // http_server_requests_*: method, status, uri, outcome, exception, error. jvm_*: area, id, gc, action, cause, state.
 // hikaricp_*: pool. logback_events_*: level. node_filesystem_*: device, fstype, mountpoint. otelcol_*: exporter,
-// data_type.
+// data_type. le and quantile: a scraped histogram or summary arrives as gauges, one per bucket, and without them the
+// buckets would collapse into one series that Prometheus refuses.
+//
+// token names the file in secrets/, apart from the tenant, so a rotation is a second block for the same tenant
+// (README.md).
 declare "tenant" {
   argument "port" { }
   argument "tenant" { }
+  argument "token" { }
   argument "namespace" { }
   argument "environment" { }
   argument "instance_pattern" { }
   argument "output" { }
 
   local.file "token" {
-    filename  = "/etc/alloy/secrets/" + argument.tenant.value + ".token"
+    filename  = "/etc/alloy/secrets/" + argument.token.value + ".token"
     is_secret = true
   }
 
@@ -86,7 +92,7 @@ declare "tenant" {
     metric_statements {
       context    = "datapoint"
       statements = [
-        `keep_keys(attributes, ["method", "status", "uri", "outcome", "exception", "error", "area", "id", "gc", "action", "cause", "state", "pool", "level", "device", "fstype", "mountpoint", "exporter", "data_type"])`,
+        `keep_keys(attributes, ["method", "status", "uri", "outcome", "exception", "error", "area", "id", "gc", "action", "cause", "state", "pool", "level", "device", "fstype", "mountpoint", "exporter", "data_type", "le", "quantile"])`,
         `truncate_all(attributes, 128)`,
       ]
     }
@@ -108,11 +114,14 @@ declare "tenant" {
       ]
     }
 
+    // the body is the app's own line, kept whole: an e-mail address in it is the one personal value cut here, a
+    // backstop for a log message that should not have carried it
     log_statements {
       context    = "log"
       statements = [
         `keep_keys(attributes, ["level"])`,
         `truncate_all(attributes, 64)`,
+        `replace_pattern(body, "[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+([.][A-Za-z0-9-]+)+", "<email>") where IsString(body)`,
       ]
     }
 

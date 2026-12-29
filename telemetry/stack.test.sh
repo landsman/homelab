@@ -170,7 +170,7 @@ send() {
 }
 # a resource as a box would send it: service.name, service.instance.id, and claims of its own
 res() { printf '{"attributes":[{"key":"service.name","value":{"stringValue":"%s"}},{"key":"service.instance.id","value":{"stringValue":"%s"}},{"key":"service.namespace","value":{"stringValue":"homelab"}},{"key":"deployment.environment.name","value":{"stringValue":"prod"}},{"key":"host.name","value":{"stringValue":"leak"}}]}' "$1" "$2"; }
-gauge() { printf '{"name":"%s","gauge":{"dataPoints":[{"asDouble":1,"timeUnixNano":"%s000000000","attributes":[{"key":"state","value":{"stringValue":"runnable"}},{"key":"job","value":{"stringValue":"node"}},{"key":"deployment_environment_name","value":{"stringValue":"prod"}},{"key":"user_id","value":{"stringValue":"42"}}]}]}}' "$1" "$(date +%s)"; }
+gauge() { printf '{"name":"%s","gauge":{"dataPoints":[{"asDouble":1,"timeUnixNano":"%s000000000","attributes":[{"key":"state","value":{"stringValue":"runnable"}},{"key":"job","value":{"stringValue":"node"}},{"key":"deployment_environment_name","value":{"stringValue":"prod"}},{"key":"user_id","value":{"stringValue":"42"}},{"key":"le","value":{"stringValue":"0.5"}}]}]}}' "$1" "$(date +%s)"; }
 metrics() { printf '{"resourceMetrics":[{"resource":%s,"scopeMetrics":[{"metrics":[%s]}]}]}' "$1" "$2"; }
 
 empty='{"resourceMetrics":[]}'
@@ -191,14 +191,14 @@ i=0
 until [ "$(series jvm_threads_live | jq length)" = 2 ]; do
   i=$((i + 1)); [ "$i" -lt 30 ] || fail "jvm_threads_live never reached Prometheus twice: $(series jvm_threads_live)"; sleep 1
 done
-want='[{"deployment_environment_name":"beta","instance":"beta-1","job":"zoo/backend","service_namespace":"zoo","state":"runnable"},{"deployment_environment_name":"beta","instance":"beta-invalid","job":"zoo/backend","service_namespace":"zoo","state":"runnable"}]'
+want='[{"deployment_environment_name":"beta","instance":"beta-1","job":"zoo/backend","le":"0.5","service_namespace":"zoo","state":"runnable"},{"deployment_environment_name":"beta","instance":"beta-invalid","job":"zoo/backend","le":"0.5","service_namespace":"zoo","state":"runnable"}]'
 expect "$want" "$(series jvm_threads_live)" "what Prometheus holds"
 expect '[]' "$(series secret_unlisted)" "an unlisted metric"
 expect 0 "$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$prom/api/v1/query" --data-urlencode 'query=count(target_info{job="zoo/unlisted"}) or vector(0)' | jq -r '.data.result[0].value[1]')" "an unlisted service"
 echo "ok   intake: the token stamps namespace, environment and instance, and only listed metrics and services land"
 
 logs() { printf '{"resourceLogs":[{"resource":%s,"scopeLogs":[{"scope":{"name":"leak-scope","attributes":[{"key":"scope_email","value":{"stringValue":"leak"}}]},"logRecords":[{"timeUnixNano":"%s000000000","body":{"stringValue":"%s"},"attributes":[{"key":"level","value":{"stringValue":"info"}},{"key":"user_email","value":{"stringValue":"leak"}}]}]}]}]}' "$1" "$(date +%s)" "$2"; }
-expect 200 "$(send logs "$(logs "$(res backend beta-1)" "from-beta")" "$token")" "a beta log push"
+expect 200 "$(send logs "$(logs "$(res backend beta-1)" "from-beta for jane.doe@example.com")" "$token")" "a beta log push"
 i=0
 until got=$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$loki/loki/api/v1/query_range" --data-urlencode 'query={service_name="backend"}' --data-urlencode "start=$((now - 60))000000000" 2>/dev/null) &&
   printf '%s' "$got" | jq -e '.data.result | length > 0' >/dev/null; do
@@ -210,12 +210,21 @@ for want in '"deployment_environment_name":"beta"' '"service_namespace":"zoo"' '
   case $stream in *"$want"*) ;; *) fail "the beta log stream lacks $want: $stream" ;; esac
 done
 case $stream in *leak*) fail "an attribute off the list reached Loki: $stream" ;; esac
+case $got in *example.com*) fail "an e-mail address in the body reached Loki: $got" ;; *from-beta*) ;; *) fail "the beta line lost its text: $got" ;; esac
 for key in user_email scope_email scope_name; do
   n=$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$loki/loki/api/v1/query_range" --data-urlencode "query={service_name=\"backend\"} | $key != \"\"" \
     --data-urlencode "start=$((now - 60))000000000" | jq '.data.result | length')
   expect 0 "$n" "lines carrying $key as structured metadata"
 done
-echo "ok   intake: logs land in the token's tenant, stamped, attributes cut to the list"
+echo "ok   intake: logs land in the token's tenant, stamped, attributes cut to the list, no e-mail in the body"
+
+# the per-tenant counter ZooBetaLogsSilent reads
+printf 'machine 127.0.0.1 login heartbeat password %s\n' "$(pw heartbeat)" > "$tmp/netrc"
+i=0
+until [ "$(curl -fsS -m 10 --netrc-file "$tmp/netrc" -G "$prom/api/v1/query" --data-urlencode 'query=count(loki_distributor_lines_received_total{job="loki",tenant="zoo-beta"}) or vector(0)' | jq -r '.data.result[0].value[1]')" != 0 ]; do
+  i=$((i + 1)); [ "$i" -lt 60 ] || fail "Prometheus has no loki_distributor_lines_received_total for tenant zoo-beta"; sleep 1
+done
+echo "ok   Prometheus counts zoo-beta's lines, which its logs alert watches"
 
 docker stop "$net-loki" >/dev/null
 c=$(send logs "$(logs "$(res backend beta-1)" "loki-down")" "$token")

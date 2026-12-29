@@ -11,6 +11,7 @@ test(`${ROUTES.cv} stays out of search engines`, async ({ request }) => {
 })
 
 test('every file the CV names is there', async ({ request }) => {
+  test.setTimeout(90_000)
   const html = await (await request.get(ROUTES.cv)).text()
   const paths = new Set(
     [...html.matchAll(/(?:src|href|poster)="(\/[^"/][^"]*)"/g)].map(
@@ -24,14 +25,17 @@ test('every file the CV names is there', async ({ request }) => {
     const code = await (await request.get(script)).text()
     for (const [picture] of code.matchAll(/\/assets\/cv\/[\w.-]+/g)) paths.add(picture)
   }
-  const missing: string[] = []
-  await Promise.all(
-    [...paths].map(async path => {
-      const response = await request.get(path)
-      if (response.status() !== 200) missing.push(`${path} ${response.status()}`)
-    })
-  )
-  expect(missing).toEqual([])
+  // Asked again for a while: a file new in this deploy can be a 404 for some
+  // seconds after the page that names it is live (Pages' edge).
+  let missing = [...paths]
+  await expect(async () => {
+    const statuses = await Promise.all(
+      missing.map(async path => ({ path, status: (await request.get(path)).status() }))
+    )
+    const failed = statuses.filter(({ status }) => status !== 200)
+    missing = failed.map(({ path }) => path)
+    expect(failed).toEqual([])
+  }).toPass({ timeout: 60_000, intervals: [2_000, 5_000] })
 })
 
 // The page shows each QR code as a view of one sprite, cv-qr.svg#qN; a view

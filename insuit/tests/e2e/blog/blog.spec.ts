@@ -424,3 +424,24 @@ test('a post with a picture of its own shows it in link previews', async ({ page
   const file = await (await page.request.get(pathname)).body()
   expect(file.length).toBeLessThan(300_000)
 })
+
+// The site's own underline is one box as wide as the link: under a title that
+// wraps, it was a bar across the page, on the date below.
+test('a title that wraps in the list is underlined line by line', async ({ page }) => {
+  await page.setViewportSize(NARROW_PHONE)
+  await page.goto(ROUTES.blog)
+  const title = page.getByRole('link', { name: 'Ban fireworks the way we banned freons' })
+  const lines = await title.evaluate(a => {
+    const text = document.createRange()
+    text.selectNodeContents(a)
+    return text.getClientRects().length
+  })
+  expect(lines).toBeGreaterThan(1)
+  await expect(title).toHaveCSS('text-decoration-line', 'underline')
+  expect(await title.evaluate(a => getComputedStyle(a, '::after').content)).toBe('none')
+
+  const box = (await title.boundingBox())!
+  const date = (await page.getByRole('main').locator('time').first().boundingBox())!
+  expect(date.y).toBeGreaterThan(box.y + box.height)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})

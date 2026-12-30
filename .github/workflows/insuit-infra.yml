@@ -35,6 +35,10 @@ jobs:
     steps:
       - name: "Check out"
         uses: actions/checkout@v7
+        with:
+          # Not the run's own commit: rerunning an old one would undo what was
+          # applied since.
+          ref: main
       - name: "Set up Terraform"
         uses: hashicorp/setup-terraform@v4
       - name: "Terraform init"

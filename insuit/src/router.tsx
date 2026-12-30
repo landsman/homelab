@@ -8,6 +8,18 @@ import { routeTree } from '@/routeTree.gen'
 // the build.
 if (!import.meta.env.SSR) overwriteGetLocale(() => localeAt(window.location.pathname))
 
+// A tab open across a deploy asks for a page's code by its old name, which the
+// new build no longer has. Reload it once, into the new build; a second failure
+// within ten seconds is a real one, and is left to show.
+if (!import.meta.env.SSR)
+  window.addEventListener('vite:preloadError', event => {
+    const last = Number(sessionStorage.getItem('reloaded-for-chunk'))
+    if (Date.now() - last < 10_000) return
+    sessionStorage.setItem('reloaded-for-chunk', String(Date.now()))
+    event.preventDefault()
+    window.location.reload()
+  })
+
 export const getRouter = () =>
   createRouter({
     routeTree,

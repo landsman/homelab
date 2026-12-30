@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      # Not this file: a change to it puts the same site up again. To try one,
-      # start the workflow by hand.
+      # Not this file: most changes to it put the same site up again. One that
+      # should reach the site (the GTM id below) is started by hand.
       - 'insuit/**'
       - '!**/*.md'
       # content/ is what the site says, not docs — the CV's cv.md and the
@@ -13,20 +13,20 @@ on:
       - 'insuit/content/**'
       # Nothing in a test reaches the site.
       - '!insuit/tests/**'
-      - '!insuit/**/*.test.*'
+      - '!insuit/src/**/*.test.*'
+      - '!insuit/scripts/*.test.sh'
+      # Applied by insuit-infra.yml.
+      - '!insuit/infra/**'
   workflow_dispatch:
 
 # A newer push to main takes over from the deploy still going, job by job. Side
 # by side, the older one failed waiting for its commit to be live, or could
 # finish last and put the old site back.
 jobs:
-  infra:
+  # The build needs the Web Analytics token, which is kept in Terraform's state.
+  # Only read here: insuit-infra.yml is what applies.
+  analytics:
     runs-on: ubuntu-latest
-    # Waits instead: an apply killed halfway leaves the state locked. Every
-    # waiting deploy gets its turn, not only the newest.
-    concurrency:
-      group: insuit-deploy-infra
-      queue: max
     # A step that hangs fails the job here instead of holding a runner for
     # the six hours GitHub allows by default.
     timeout-minutes: 10
@@ -35,27 +35,14 @@ jobs:
       run:
         working-directory: insuit/infra
     env:
-      TF_VAR_cloudflare_api_token: ${{ secrets.INSUIT_CZ_CF_API_TOKEN }}
-      TF_VAR_cloudflare_account_id: ${{ vars.INSUIT_CZ_CF_ACCOUNT_ID }}
-      TF_VAR_cloudflare_zone_id: ${{ vars.INSUIT_CZ_CF_ZONE_ID }}
       # State lives in insuit's own R2 bucket, with a token scoped to it.
       AWS_ACCESS_KEY_ID: ${{ secrets.INSUIT_CZ_R2_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.INSUIT_CZ_R2_SECRET_ACCESS_KEY }}
     outputs:
-      analytics_token: ${{ steps.analytics.outputs.token }}
+      token: ${{ steps.analytics.outputs.token }}
     steps:
       - name: "Check out"
         uses: actions/checkout@v7
-        with:
-          # The commit before the push, to compare with.
-          fetch-depth: 0
-      # Any failure to compare counts as a change: a start by hand has no
-      # commit before it, and applying once too often is harmless.
-      - name: "Did Terraform change?"
-        id: changed
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: git diff --quiet "$BEFORE" "$GITHUB_SHA" -- . || echo "infra=true" >> "$GITHUB_OUTPUT"
       - name: "Set up Terraform"
         uses: hashicorp/setup-terraform@v4
         with:
@@ -65,10 +52,6 @@ jobs:
         env:
           ACCOUNT_ID: ${{ vars.INSUIT_CZ_CF_ACCOUNT_ID }}
         run: terraform init -backend-config="endpoints={s3=\"https://${ACCOUNT_ID}.r2.cloudflarestorage.com\"}"
-      - name: "Terraform apply"
-        if: steps.changed.outputs.infra == 'true'
-        run: terraform apply -auto-approve
-      # From the state, so it needs the init above but no apply.
       - name: "Read the analytics token"
         id: analytics
         run: echo "token=$(terraform output -raw analytics_token)" >> "$GITHUB_OUTPUT"
@@ -109,7 +92,7 @@ jobs:
           retention-days: 1
 
   content:
-    needs: [infra, og]
+    needs: [analytics, og]
     runs-on: ubuntu-latest
     # Not og's group: this job of an older deploy would cancel a newer one's og.
     concurrency:
@@ -143,7 +126,7 @@ jobs:
       - name: "Build"
         working-directory: insuit
         env:
-          VITE_CF_BEACON_TOKEN: ${{ needs.infra.outputs.analytics_token }}
+          VITE_CF_BEACON_TOKEN: ${{ needs.analytics.outputs.token }}
           # Public, and a constant per container — not kept out of the repo.
           # Only the deploy sets it, so a preview or a local build reports
           # nothing (src/app/gtm.ts).
@@ -159,6 +142,15 @@ jobs:
           apiToken: ${{ secrets.INSUIT_CZ_CF_API_TOKEN }}
           accountId: ${{ vars.INSUIT_CZ_CF_ACCOUNT_ID }}
           command: pages deploy insuit/dist/client --project-name=insuit-cz --branch=main
+      # link.insuit.cz: the hand-kept redirects the printed CV's QR codes point
+      # at (insuit/links/). Before the checks: a failed check of www used to
+      # leave the old redirects up.
+      - name: "Deploy link.insuit.cz"
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.INSUIT_CZ_CF_API_TOKEN }}
+          accountId: ${{ vars.INSUIT_CZ_CF_ACCOUNT_ID }}
+          command: pages deploy insuit/links --project-name=insuit-links --branch=main
       # The upload succeeding is not the site being live. This waits until
       # www.insuit.cz says it is this commit, then asks it what the tests asked
       # the local preview: the pages, the redirects, the 404, the caching.
@@ -167,14 +159,6 @@ jobs:
         env:
           SMOKE_COMMIT: ${{ github.sha }}
         run: make smoke ARGS=--project=site
-      # link.insuit.cz: the hand-kept redirects the printed CV's QR codes point
-      # at (insuit/links/).
-      - name: "Deploy link.insuit.cz"
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.INSUIT_CZ_CF_API_TOKEN }}
-          accountId: ${{ vars.INSUIT_CZ_CF_ACCOUNT_ID }}
-          command: pages deploy insuit/links --project-name=insuit-links --branch=main
       # The file can be right while the domain is not, so every code is asked of
       # link.insuit.cz itself.
       - name: "Check the short links"

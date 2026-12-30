@@ -10,6 +10,9 @@ on:
       # content/ is what the site says, not docs — the CV's cv.md and the
       # blog's posts. Re-included after the skip.
       - 'insuit/content/**'
+      # Nothing in a test reaches the site.
+      - '!insuit/tests/**'
+      - '!insuit/**/*.test.*'
   workflow_dispatch:
 
 # A newer push to main takes over from the deploy still going, job by job. Side

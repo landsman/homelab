@@ -382,7 +382,7 @@ so neither project's credentials reach the other's state.
 
 ## CI/CD
 
-Push to `main` touching `insuit/**` → `.github/workflows/insuit-deploy.yml`:
+Push to `main` touching `insuit/**`, tests aside → `.github/workflows/insuit-deploy.yml`:
 
 1. `terraform apply` — creates the `insuit-cz`, `insuit-preview` and `insuit-links` Pages projects
    and the Web Analytics site, and keeps email obfuscation on. It manages

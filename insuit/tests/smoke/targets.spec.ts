@@ -11,6 +11,11 @@ import { rules } from './redirects'
 // answers 200 everywhere else.
 const GONE = [404, 410]
 
+// A 404 that says it is a pause: the EU's Digital Finance Platform turns itself
+// off over Christmas. Kept to these words, because a stock 404 page also says
+// "temporarily unavailable".
+const PAUSED = /temporarily switched off/i
+
 for (const { to } of rules) {
   test(to, async ({ request }) => {
     const response = await request
@@ -27,8 +32,10 @@ for (const { to } of rules) {
       })
       return
     }
-    if (!response.ok() && !GONE.includes(response.status()))
+    const paused = GONE.includes(response.status()) && PAUSED.test(await response.text())
+    if (paused || (!response.ok() && !GONE.includes(response.status())))
       test.info().annotations.push({ type: 'not counted', description: `${response.status()}` })
+    if (paused) return
     expect(GONE, `${to} answers ${response.status()} at ${response.url()}`).not.toContain(
       response.status()
     )

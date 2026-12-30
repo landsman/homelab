@@ -164,8 +164,11 @@ test('the English list leaves out the Czech posts, the Czech one marks the Engli
   await expect(items.filter({ hasText: 'Ban fireworks' })).not.toContainText('English')
   await expect(items.filter({ hasText: 'Nevybírejte peníze' })).toHaveCount(0)
 
-  await expectCleanTakeover(page, BLOG_ROUTES.cs)
-  await expect(items.filter({ hasText: 'Ban fireworks' })).toContainText('banned freons angličtina')
+  // A hidden post, so it stays English only when every published one has a translation.
+  await expectCleanTakeover(page, `${BLOG_ROUTES.cs}?qa=true`)
+  await expect(items.filter({ hasText: 'Only in English' })).toContainText(
+    'kept for the tests angličtina'
+  )
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(NARROW_PHONE.width)
 })
 

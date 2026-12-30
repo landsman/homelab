@@ -382,16 +382,30 @@ so neither project's credentials reach the other's state.
 
 ## CI/CD
 
-Push to `main` touching `insuit/**`, tests aside → `.github/workflows/insuit-deploy.yml`:
+Push to `main` touching `insuit/infra/` → `.github/workflows/insuit-infra.yml`:
+`terraform apply` of what `infra/main.tf` on `main` declares, nothing else in the
+zone. Only this run applies: after a failed one, or an edit made by hand in
+Cloudflare, start it again.
 
-1. `terraform apply` — creates the `insuit-cz`, `insuit-preview` and `insuit-links` Pages projects
-   and the Web Analytics site, and keeps email obfuscation on. It manages
-   nothing else in the zone.
-2. `make build`, with the Web Analytics token from `terraform output` and the
+Push to `main` touching anything else in `insuit/`, except tests and `*.md`
+outside `content/` → `.github/workflows/insuit-deploy.yml`:
+
+1. `make build`, with the Web Analytics token from `terraform output` and the
    `INSUIT_CONTACT_EMAIL` variable in its environment. The address is the one
    thing left out of the prerendered HTML: it is in the bundle base64-encoded
    and shown once the page runs, so no deployed file has it as text.
-3. `wrangler pages deploy insuit/dist/client`.
+2. `wrangler pages deploy` of `insuit/dist/client`, then of `insuit/links`.
+3. The smoke tests, against both live addresses.
+
+Editing either workflow starts nothing, and the deploy does not wait for the
+apply. Start the deploy by hand (`gh workflow run insuit-deploy.yml`):
+
+- after a change to the Web Analytics site or to a Pages project;
+- after an edit of that workflow which should reach the site;
+- when a deploy failed and its fix touched only tests, `infra/` or a workflow.
+
+The apply is `gh workflow run insuit-infra.yml`. On a new account it goes first:
+the deploy needs its Pages projects and its token.
 
 PRs run `.github/workflows/insuit-ci.yml` — `make qa`, the e2e and Cucumber
 suites against the built site, and `terraform fmt`/`validate`. The Cucumber

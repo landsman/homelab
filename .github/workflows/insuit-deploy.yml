@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
     paths:
+      # Not this file: a change to it puts the same site up again. To try one,
+      # start the workflow by hand.
       - 'insuit/**'
-      - '.github/workflows/insuit-deploy.yml'
       - '!**/*.md'
       # content/ is what the site says, not docs — the CV's cv.md and the
       # blog's posts. Re-included after the skip.
@@ -45,6 +46,16 @@ jobs:
     steps:
       - name: "Check out"
         uses: actions/checkout@v7
+        with:
+          # The commit before the push, to compare with.
+          fetch-depth: 0
+      # Any failure to compare counts as a change: a start by hand has no
+      # commit before it, and applying once too often is harmless.
+      - name: "Did Terraform change?"
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: git diff --quiet "$BEFORE" "$GITHUB_SHA" -- . || echo "infra=true" >> "$GITHUB_OUTPUT"
       - name: "Set up Terraform"
         uses: hashicorp/setup-terraform@v4
         with:
@@ -55,7 +66,9 @@ jobs:
           ACCOUNT_ID: ${{ vars.INSUIT_CZ_CF_ACCOUNT_ID }}
         run: terraform init -backend-config="endpoints={s3=\"https://${ACCOUNT_ID}.r2.cloudflarestorage.com\"}"
       - name: "Terraform apply"
+        if: steps.changed.outputs.infra == 'true'
         run: terraform apply -auto-approve
+      # From the state, so it needs the init above but no apply.
       - name: "Read the analytics token"
         id: analytics
         run: echo "token=$(terraform output -raw analytics_token)" >> "$GITHUB_OUTPUT"

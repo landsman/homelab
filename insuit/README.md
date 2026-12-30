@@ -141,7 +141,8 @@ imageAlt: What the picture shows.
 - `hidden: true` leaves a post out of the list and the sitemap and asks
   search engines to stay out: it is read by its address only. `/blog?qa=true`
   lists it anyway, marked, to check it before it is out. Its title and address
-  are in the bundle all the same, so hidden is not secret. `hello.mdx` is one,
+  are in the bundle all the same, so hidden is not secret. `hello.mdx` and
+  `only-in-english.mdx`, an English post with no translation, are hidden posts
   kept for the tests.
 - A post missing a required field, in the wrong year's folder, or updated
   before it was published stops the build.

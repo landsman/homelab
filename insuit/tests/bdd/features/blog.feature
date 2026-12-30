@@ -30,10 +30,10 @@ Feature: Reading the blog
     And I am offered a link to "Zpět"
 
   Scenario: The English list keeps to English, the Czech one marks the English posts
-    Given I open the blog with ""
+    Given I open the blog with "?qa=true"
     Then I am not offered a link to "Nevybírejte peníze z bankomatu"
     When I follow "Číst česky"
-    Then the post "Ban fireworks the way we banned freons" is marked "angličtina"
+    Then the post "Only in English, a post kept for the tests" is marked "angličtina"
 
   Scenario: Checking hidden posts before they are out
     Given I open the blog with "?qa=true"

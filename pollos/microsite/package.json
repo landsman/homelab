@@ -8,7 +8,7 @@
     "format:fix": "oxfmt ."
   },
   "devDependencies": {
-    "eslint-plugin-jsdoc": "^65.9.2",
+    "eslint-plugin-jsdoc": "^65.9.3",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0"
   }

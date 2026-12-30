@@ -637,7 +637,8 @@ test('a title that wraps in the list is underlined line by line', async ({ page 
   expect(await title.evaluate(a => getComputedStyle(a, '::after').content)).toBe('none')
 
   const box = (await title.boundingBox())!
-  const date = (await page.getByRole('main').locator('time').first().boundingBox())!
+  const row = page.getByRole('main').getByRole('listitem').filter({ has: title })
+  const date = (await row.locator('time').boundingBox())!
   expect(date.y).toBeGreaterThan(box.y + box.height)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 })

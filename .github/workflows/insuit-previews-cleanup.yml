@@ -1,0 +1,44 @@
+name: "insuit.cz previews cleanup"
+
+# A pull request's preview stays on Cloudflare Pages forever unless it is deleted. Each run
+# deletes those of every branch with no open pull request, so one that was missed goes with the next.
+on:
+  pull_request:
+    types: [closed]
+    paths:
+      - 'insuit/**'
+  # An upload still running when its pull request closed lands after the run above.
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+# Two at once would delete the same previews and fail on each other's.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  delete:
+    # A fork's or Dependabot's pull request gets no secrets, and has no preview.
+    if: |
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The environment the previews are uploaded from.
+    environment: production
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # main's script, not the pull request's: it runs beside the Cloudflare token.
+      - name: "Check out"
+        uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: "Delete previews with no open pull request"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_API_TOKEN: ${{ secrets.INSUIT_CZ_CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ vars.INSUIT_CZ_CF_ACCOUNT_ID }}
+        run: insuit/scripts/previews-cleanup.sh prune "$GITHUB_REPOSITORY" insuit-preview

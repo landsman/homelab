@@ -155,6 +155,17 @@ test("a link in a post opens a new tab and says so, a footnote's mark does not",
   await expect(page).toHaveURL(/#user-content-fn-1$/)
 })
 
+test('text copied from a post leaves out the words meant for a screen reader', async ({ page }) => {
+  await page.goto(HELLO)
+  const link = page.getByRole('link', { name: 'link out (opens in a new tab)' })
+  const copied = await link.evaluate(el => {
+    getSelection()!.selectAllChildren(el.closest('p')!)
+    return getSelection()!.toString()
+  })
+  expect(copied).toContain('link out')
+  expect(copied).not.toContain('opens in a new tab')
+})
+
 test('React takes a post over without an error, and back to the list', async ({ page }) => {
   await expectCleanTakeover(page, HELLO)
 
@@ -881,7 +892,7 @@ test.describe('without JavaScript', () => {
 })
 
 // Set at build time (vite/blog.ts, features/blog/nbsp.ts), so it is in the file.
-test("a Czech post's one-letter words keep to the word after them, its title's too", async ({
+test("a Czech post's one-letter words keep to the next word, its title's too, a number to its unit", async ({
   page,
 }) => {
   await page.goto(CZECH_POST)
@@ -889,6 +900,7 @@ test("a Czech post's one-letter words keep to the word after them, its title's t
   const text = (selector: string) => page.getByRole('article').locator(selector).textContent()
   expect(await text('h1')).toBe('Nevybírejte peníze z\u00A0bankomatu')
   expect(await text('.content')).toContain('u\u00A0nás')
+  expect(await text('.content')).toContain('200\u00A0Kč')
   await expect(page).toHaveTitle('Nevybírejte peníze z bankomatu, Michal Landsman')
 })
 

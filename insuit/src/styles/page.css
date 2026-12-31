@@ -46,6 +46,9 @@ body > .home:first-child {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+  /* Left out of copied text: it is only for a screen reader. */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* <main> takes focus after a client-side navigation (routes/__root.tsx), only

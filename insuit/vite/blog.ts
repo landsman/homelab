@@ -14,6 +14,7 @@ import remarkFrontmatter from 'remark-frontmatter'
 import rehypeUnwrapImages from 'rehype-unwrap-images'
 import remarkGfm from 'remark-gfm'
 import type { Plugin } from 'vite'
+import { pictureHint } from './post-pictures.ts'
 import { nbsp } from '../src/features/blog/nbsp.ts'
 import { POST_LANGS, type PostLang, type PostMeta } from '../src/features/blog/post.types.ts'
 
@@ -220,6 +221,22 @@ export const rehypeHeadingAnchors = () => (tree: Node) => {
   }
 }
 
+/**
+ * Gives a post's own pictures (`![alt](/assets/blog/…)`) their size and a blur
+ * to show until they load (src/features/blog/picture.tsx).
+ */
+export const rehypePictureHints = () => async (tree: Node) => {
+  const walk = async (node: Node): Promise<void> => {
+    if (node.tagName === 'img')
+      node.properties = {
+        ...node.properties,
+        ...(await pictureHint(String(node.properties?.src))),
+      }
+    await Promise.all((node.children ?? []).map(walk))
+  }
+  await walk(tree)
+}
+
 // Their text is read as it is written, not set as prose.
 const VERBATIM = new Set(['pre', 'code', 'kbd', 'script', 'style'])
 
@@ -275,6 +292,7 @@ export function blogPlugin(): Plugin[] {
       rehypeHeadlessTables,
       rehypeHeadingAnchors,
       rehypeCzechNbsp,
+      rehypePictureHints,
     ],
     // The footnotes' heading is the site's word, whatever the post's language.
     remarkRehypeOptions: { footnoteLabelProperties: { className: ['sr-only'], lang: 'en' } },

@@ -126,7 +126,9 @@ imageAlt: What the picture shows.
 - A picture beside a post, `.jpg`, `.png` or `.webp`, is served at
   `/assets/blog/<name>` (`vite/post-pictures.ts`), in the front matter and in the
   text alike. The year is not in the address, so name it after the post; two of one
-  name stop the build, and so does a post naming one that is not there.
+  name stop the build, and so does a post naming one that is not there. In the text,
+  the build gives it its size, so nothing moves when it loads, and a `.jpg` a blur
+  to show until then. Save a `.jpg` as progressive (`jpegtran -copy all -progressive`).
 - `medium` is optional: the address of the post's copy on Medium. A note for us, to
   know where else to make an edit; the page does not use it. The post here is the
   original, so the canonical link goes the other way: set it on Medium, in the
@@ -167,7 +169,7 @@ itself is JavaScript, so a component's types are checked in its own `.tsx`
 file and not in the post.
 
 A component one post needs is imported by that post, under its front matter, and its
-code and styles load with that post only: `AnnotatedLetter` (`src/features/blog/annotated-letter.tsx`)
+code loads with that post only, its styles with the blog's (`blog.css`): `AnnotatedLetter` (`src/features/blog/annotated-letter.tsx`)
 shows a letter beside a numbered list of what is wrong with it. Draw the numbers in the
 picture as white on `#a05d5d` discs, as the list has them; an item is `1. **What** Why it matters.`
 `width` and `height` are the picture's own size.

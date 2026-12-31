@@ -48,6 +48,18 @@ export const missingPictures = (source: string, own: Map<string, string>): strin
     .map(([path]) => path)
     .filter(path => !own.has(path))
 
+/** A picture of ours as the page needs it before it arrives: its size, which
+    holds its place, and a blur of it, a few hundred bytes to put in the HTML. A
+    JPEG only: the blur stays behind the picture, and another type may be
+    see-through. Nothing for a picture that is not beside a post. */
+export async function pictureHint(path: string) {
+  const file = ownPictures(readdirSync(POSTS, { recursive: true, encoding: 'utf8' })).get(path)
+  if (!file) return
+  const image = new Bun.Image(readFileSync(POSTS + file))
+  const { width, height, format } = await image.metadata()
+  return { width, height, ...(format === 'jpeg' && { dataBlur: await image.placeholder() }) }
+}
+
 const readOwn = () => {
   const files = readdirSync(POSTS, { recursive: true, encoding: 'utf8' })
   const own = ownPictures(files)

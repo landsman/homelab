@@ -1,5 +1,5 @@
 /* A letter and what the numbers in it mark (features/blog/annotated-letter.tsx,
-   which loads this with the post that uses it). The list's numbers are the
+   imported by blog.css). The list's numbers are the
    discs drawn in the picture. */
 .annotated-letter {
   margin-block: calc(var(--space) * 2.5);

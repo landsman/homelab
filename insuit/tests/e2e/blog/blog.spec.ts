@@ -1,8 +1,15 @@
 import { AxeBuilder } from '@axe-core/playwright'
 import { test, expect } from '@tests/e2e/fixture'
-import { CZECH_POST, expectCleanTakeover, waitForApp } from '@tests/e2e/takeover'
+import { CZECH_LIST, CZECH_POST, expectCleanTakeover, waitForApp } from '@tests/e2e/takeover'
 import { BLOG_ROUTES, ROUTES } from '@/app/routes'
 import { NARROW_PHONE, WIDE } from '@tests/viewports'
+
+declare global {
+  interface Window {
+    /** Whether a post was ever on the page without its text. */
+    openedEmpty?: boolean
+  }
+}
 
 // hello.mdx stays for these tests. It is hidden: in no list and no sitemap,
 // found by its address only.
@@ -50,6 +57,14 @@ test("the blog's and the CV's styles each load on their own pages only", async (
 
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false })
+
+  test("a post's picture has its size and its blur in the file, and shows", async ({ page }) => {
+    await page.goto(LETTER_POST)
+    const picture = page.locator('.blog-picture img')
+    await expect(picture).toHaveAttribute('width', '1200')
+    await expect(picture).toHaveCSS('opacity', '1')
+    await expect(page.locator('.blog-picture')).toHaveCSS('background-image', /^url\("data:image/)
+  })
 
   test('a hidden post is a page of its own, its text in the file', async ({ page }) => {
     await page.goto(HELLO)
@@ -410,17 +425,45 @@ test('a swipe in the viewer steps through the gallery, as the arrows do', async 
 // The one post with <AnnotatedLetter>, which it imports itself.
 const LETTER_POST = '/cs/blog/ceska-komora-zivnostniku'
 
-test("a post's own component brings its styles with it, in the file and to no other post", async ({
-  page,
-}) => {
-  const styles = page.locator('link[rel="stylesheet"][href*="/annotated-letter-"]')
-  await page.goto(HELLO)
+test('a post opens from the list whole, its title in place from the start', async ({ page }) => {
+  await page.goto(CZECH_LIST)
   await waitForApp(page)
-  await expect(styles).toHaveCount(0)
-  // In the prerendered file, so the letter is laid out before any script runs.
-  expect(await (await page.request.get(LETTER_POST)).text()).toMatch(
-    /<link[^>]+href="[^"]*\/annotated-letter-/
-  )
+  // A stylesheet that comes late must not hold the text back.
+  await page.route(/\.css$/, async route => {
+    await new Promise(resolve => setTimeout(resolve, 500))
+    await route.fallback()
+  })
+  await page.evaluate(() => {
+    window.openedEmpty = false
+    new MutationObserver(() => {
+      const content = document.querySelector('.blog-post .content')
+      if (content && !content.textContent) window.openedEmpty = true
+    }).observe(document.body, { childList: true, subtree: true })
+  })
+  await page.locator(`a[href="${LETTER_POST}"]`).click()
+  await expect(page.locator('.annotated-letter')).toBeVisible()
+  expect(await page.evaluate(() => window.openedEmpty)).toBe(false)
+})
+
+test("a post's picture holds its place as a blur, then fades in over it", async ({ page }) => {
+  let arrive = () => {}
+  const held = new Promise<void>(resolve => (arrive = resolve))
+  await page.route('**/ceska-komora-zivnostniku.jpg', async route => {
+    await held
+    await route.fallback()
+  })
+  await page.goto(CZECH_LIST)
+  await waitForApp(page)
+  await page.locator(`a[href="${LETTER_POST}"]`).click()
+  const picture = page.locator('.blog-picture img')
+  await expect(picture).toHaveCSS('opacity', '0')
+  await expect(page.locator('.blog-picture')).toHaveCSS('background-image', /^url\("data:image/)
+  const before = await picture.boundingBox()
+  expect(before!.width / before!.height).toBeCloseTo(1200 / 630, 1)
+
+  arrive()
+  await expect(picture).toHaveCSS('opacity', '1')
+  expect(await picture.boundingBox()).toEqual(before)
 })
 
 test('a letter stands beside its list on a wide screen, above it on a narrow one', async ({

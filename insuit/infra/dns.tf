@@ -7,8 +7,6 @@
 #
 # Taking a block out of this file, or reverting it, DELETES the live record. To
 # only stop managing one, see "DNS in code" in the README.
-#
-# These already exist in the zone; imports.tf takes them over.
 # ---------------------------------------------------------------------------
 
 locals {

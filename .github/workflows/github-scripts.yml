@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - '.github/*.sh'
+      - '.github/cloudflare/*.sh'
 
 # A new push to the same PR cancels the run still going for the previous one.
 # Everything else runs to the end.
@@ -20,4 +21,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: "shellcheck + script tests"
-        run: shellcheck .github/*.sh && .github/dependabot-title.test.sh && .github/report-comment.test.sh && .github/previews-cleanup.test.sh
+        run: shellcheck .github/*.sh .github/cloudflare/*.sh && .github/dependabot-title.test.sh && .github/report-comment.test.sh && .github/cloudflare/previews-cleanup.test.sh

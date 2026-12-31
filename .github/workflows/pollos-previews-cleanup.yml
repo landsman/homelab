@@ -42,4 +42,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           CF_API_TOKEN: ${{ secrets.POLLOS_CZ_CF_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ vars.POLLOS_CZ_CF_ACCOUNT_ID }}
-        run: .github/previews-cleanup.sh prune "$GITHUB_REPOSITORY" pollos-cz
+        run: .github/cloudflare/previews-cleanup.sh prune "$GITHUB_REPOSITORY" pollos-cz

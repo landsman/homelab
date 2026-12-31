@@ -109,3 +109,7 @@ Then(
     expect(text).toContain(`${word}\u00A0${next}`)
   }
 )
+
+When('I open the document {string}', async function (this: AppWorld, name: string) {
+  await this.page.getByRole('button', { name }).click()
+})

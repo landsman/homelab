@@ -85,6 +85,11 @@ Feature: Reading the blog
     When I follow "orange with smoke"
     Then I see the picture captioned "Anthony Quintano"
 
+  Scenario: A document in a post opens at a size to read
+    Given I open the post "hello"
+    When I open the document "A tall page with numbers in it"
+    Then I see the picture captioned "A page, two things marked"
+
   Scenario: A shared link shows the post's own picture
     Given I open the post "ban-fireworks-for-good"
     Then a link to it is shared with the picture "Burnt-out fireworks"

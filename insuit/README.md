@@ -166,6 +166,10 @@ photo's Page ID there, and `title` names its author and licence. MDX
 itself is JavaScript, so a component's types are checked in its own `.tsx`
 file and not in the post.
 
+`<Document src="…" alt="…" title="…">` around a numbered list shows a page of a
+document and what the numbers drawn in it mark, side by side on a wide screen. Draw
+them as white on `#d00000` discs, as the list has them. A click opens the page to read.
+
 `<Postscript day="2026-12-29">…</Postscript>` holds what happened after the post was
 written, in a frame with its day, so the original stays as it was. Its text goes
 on lines of its own, a blank one above and below; set `updated` with it.

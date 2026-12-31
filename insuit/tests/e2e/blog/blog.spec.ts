@@ -407,6 +407,40 @@ test('a swipe in the viewer steps through the gallery, as the arrows do', async 
   await expect(photo.locator('figcaption')).toHaveText(/Ready for autumn/)
 })
 
+test('a document stands beside its list on a wide screen, above it on a narrow one', async ({
+  page,
+}) => {
+  await page.goto(HELLO)
+  await waitForApp(page)
+  const picture = page.getByRole('button', { name: 'A tall page with numbers in it' })
+  const first = page.getByRole('listitem').filter({ hasText: 'The first thing marked.' })
+  const boxes = async () => {
+    const [a, b] = [await picture.boundingBox(), await first.boundingBox()]
+    if (!a || !b) throw new Error('not laid out')
+    return { a, b }
+  }
+
+  for (const width of [1200, WIDE.width]) {
+    await page.setViewportSize({ width, height: 800 })
+    const { a, b } = await boxes()
+    expect(b.x).toBeGreaterThan(a.x + a.width)
+    expect(b.y).toBeLessThan(a.y + a.height)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
+  }
+
+  await page.setViewportSize(NARROW_PHONE)
+  const { a, b } = await boxes()
+  expect(b.y).toBeGreaterThan(a.y + a.height)
+
+  // Opened, it is wider than the phone and scrolls, so its text can be read.
+  await picture.click()
+  const viewer = page.getByRole('dialog', { name: 'Photo' })
+  await expect(viewer).toBeVisible()
+  expect(await viewer.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+})
+
 test('a post fits a 320 px screen: a long address wraps, wide parts scroll in place', async ({
   page,
 }) => {

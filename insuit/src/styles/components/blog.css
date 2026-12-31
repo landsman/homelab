@@ -435,6 +435,10 @@ button.blog-video:focus-visible {
   height: auto;
   border-radius: var(--image-radius);
 }
+/* A scan of a document is as white as the page, so it needs an edge. */
+.blog-post .content .blog-document img {
+  border: var(--border-width) solid var(--color-border);
+}
 .blog-post .content del {
   color: var(--color-muted);
 }

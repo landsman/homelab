@@ -85,10 +85,10 @@ Feature: Reading the blog
     When I follow "orange with smoke"
     Then I see the picture captioned "Anthony Quintano"
 
-  Scenario: A document in a post opens at a size to read
-    Given I open the post "hello"
-    When I open the document "A tall page with numbers in it"
-    Then I see the picture captioned "A page, two things marked"
+  Scenario: A letter in a post opens at a size to read
+    Given I open the Czech post "ceska-komora-zivnostniku"
+    When I open the letter "Přepis dopisu"
+    Then I see the letter captioned "Přepis dopisu z 18. června 2024"
 
   Scenario: A shared link shows the post's own picture
     Given I open the post "ban-fireworks-for-good"

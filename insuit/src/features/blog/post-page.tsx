@@ -1,8 +1,8 @@
-import { Suspense } from 'react'
+import { Fragment, Suspense } from 'react'
 import { Link } from '@tanstack/react-router'
 import { POST_ROUTES } from '@/app/routes'
 import { POST_COMPONENTS } from '@/features/blog/components'
-import { shownTitle } from '@/features/blog/nbsp'
+import { sentences, shownTitle } from '@/features/blog/nbsp'
 import type { PostMeta } from '@/features/blog/post.types'
 import { formatDate, translationOf, usePostBody } from '@/features/blog/posts'
 import { UpdatedDate } from '@/features/blog/updated-date'
@@ -17,7 +17,15 @@ export function PostPage({ post }: { post: PostMeta }) {
       {/* The post's own language, which a screen reader reads it in; the page
           around it is the site's. */}
       <article className="blog-post" lang={post.lang}>
-        <h1>{shownTitle(post)}</h1>
+        <h1>
+          {/* A box each (blog.css), so a title breaks between its sentences first. */}
+          {sentences(shownTitle(post)).map((sentence, at) => (
+            <Fragment key={at}>
+              {at > 0 && ' '}
+              <span>{sentence}</span>
+            </Fragment>
+          ))}
+        </h1>
         <div className="blog-date">
           <p>
             <time dateTime={post.published}>{formatDate(post.published)}</time>

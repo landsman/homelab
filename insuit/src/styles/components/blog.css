@@ -173,6 +173,10 @@ button.blog-video:focus-visible {
   border-radius: var(--image-radius);
 }
 
+/* A title of two sentences breaks between them before it breaks inside one. */
+.blog-post h1 > span {
+  display: inline-block;
+}
 /* A post's title: one step above its h2s, in their weight. */
 .blog-post h1 {
   font-size: var(--font-size-company);
@@ -478,62 +482,6 @@ button.blog-video:focus-visible {
 /* A gallery (features/blog/gallery.tsx) is media.css's row of frames. */
 .blog-gallery {
   margin: var(--space) 0;
-}
-
-/* A document and what the numbers in it mark (features/blog/document.tsx).
-   The list's numbers are the red discs drawn in the picture. */
-.blog-document {
-  margin: var(--space) 0;
-}
-.blog-post .content .blog-document figure,
-.blog-post .content .blog-document ol {
-  margin-top: 0;
-}
-.blog-post .content .blog-document ol {
-  padding-left: 0;
-}
-.blog-post .content .blog-document li {
-  position: relative;
-  padding-left: 2.6em;
-  /* Not `none`, which takes the list away from VoiceOver in Safari. */
-  list-style-type: '';
-}
-.blog-post .content .blog-document li + li {
-  margin-top: calc(var(--space) / 2);
-}
-.blog-post .content .blog-document li::before {
-  content: counter(list-item);
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1.7em;
-  font-weight: 700;
-  line-height: 1.7em;
-  text-align: center;
-  color: #ffffff;
-  background: #d00000;
-  border-radius: 50%;
-}
-/* Side by side, wider than the column of text, so the page stays readable. */
-@media (min-width: 1200px) {
-  .blog-document {
-    --width: min(1400px, 100vw - 2 * var(--page-padding));
-    display: grid;
-    grid-template-columns: 3fr 2fr;
-    gap: calc(var(--space) * 1.5);
-    align-items: start;
-    width: var(--width);
-    margin-inline: calc((100% - var(--width)) / 2);
-  }
-}
-/* Opened, it is there to be read: full width and scrolled, not shrunk to fit. */
-.blog-document-viewer .photo-dialog {
-  overflow: auto;
-}
-.blog-post .content .blog-document-viewer img {
-  width: clamp(800px, 100vw - 2 * var(--page-padding), 1200px);
-  max-width: none;
-  max-height: none;
 }
 
 /* A code block or a table can take keyboard focus, to scroll it. */

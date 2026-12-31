@@ -407,13 +407,29 @@ test('a swipe in the viewer steps through the gallery, as the arrows do', async 
   await expect(photo.locator('figcaption')).toHaveText(/Ready for autumn/)
 })
 
-test('a document stands beside its list on a wide screen, above it on a narrow one', async ({
+// The one post with <AnnotatedLetter>, which it imports itself.
+const LETTER_POST = '/cs/blog/ceska-komora-zivnostniku'
+
+test("a post's own component brings its styles with it, in the file and to no other post", async ({
   page,
 }) => {
+  const styles = page.locator('link[rel="stylesheet"][href*="/annotated-letter-"]')
   await page.goto(HELLO)
   await waitForApp(page)
-  const picture = page.getByRole('button', { name: 'A tall page with numbers in it' })
-  const first = page.getByRole('listitem').filter({ hasText: 'The first thing marked.' })
+  await expect(styles).toHaveCount(0)
+  // In the prerendered file, so the letter is laid out before any script runs.
+  expect(await (await page.request.get(LETTER_POST)).text()).toMatch(
+    /<link[^>]+href="[^"]*\/annotated-letter-/
+  )
+})
+
+test('a letter stands beside its list on a wide screen, above it on a narrow one', async ({
+  page,
+}) => {
+  await page.goto(LETTER_POST)
+  await waitForApp(page)
+  const picture = page.getByRole('button', { name: /Přepis dopisu/ })
+  const first = page.getByRole('listitem').filter({ hasText: 'Číslo jednací a razítko' })
   const boxes = async () => {
     const [a, b] = [await picture.boundingBox(), await first.boundingBox()]
     if (!a || !b) throw new Error('not laid out')
@@ -434,11 +450,22 @@ test('a document stands beside its list on a wide screen, above it on a narrow o
 
   // Opened, it is wider than the phone and scrolls, so its text can be read.
   await picture.click()
-  const viewer = page.getByRole('dialog', { name: 'Photo' })
+  const viewer = page.getByRole('dialog', { name: 'Fotka' })
   await expect(viewer).toBeVisible()
   expect(await viewer.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
   await page.keyboard.press('Escape')
   await expect(viewer).toBeHidden()
+})
+
+test('a title of two sentences breaks between them', async ({ page }) => {
+  await page.setViewportSize(WIDE)
+  await page.goto(LETTER_POST)
+  const [first, second] = await page
+    .locator('h1 > span')
+    .evaluateAll(all => all.map(el => el.getBoundingClientRect()))
+  // Each on one line: the first is no taller than the short second one.
+  expect(first.height).toBe(second.height)
+  expect(second.top).toBeGreaterThanOrEqual(first.bottom)
 })
 
 test('a post fits a 320 px screen: a long address wraps, wide parts scroll in place', async ({

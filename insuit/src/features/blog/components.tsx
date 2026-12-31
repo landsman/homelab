@@ -1,5 +1,4 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { Document } from '@/features/blog/document'
 import { Gallery } from '@/features/blog/gallery'
 import { Instagram } from '@/features/blog/instagram'
 import { PhotoHint } from '@/features/blog/photo-hint'
@@ -14,7 +13,6 @@ import { getLocale } from '@/paraglide/runtime.js'
  * gives them.
  */
 export const POST_COMPONENTS = {
-  Document,
   Gallery,
   Instagram,
   PhotoHint,

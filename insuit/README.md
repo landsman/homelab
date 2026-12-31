@@ -426,6 +426,7 @@ is posted on the PR: the project is fed by direct upload, so Cloudflare builds
 no previews of its own. A preview is the build the tests ran against: its
 pages name the preview's own address, link-preview card included, and it has no
 analytics token, no Tag Manager container and the placeholder contact address.
+Once the PR is closed, `.github/workflows/insuit-previews-cleanup.yml` deletes it.
 
 ## DNS cutover (manual, deliberate)
 

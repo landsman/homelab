@@ -128,3 +128,8 @@ Feature: Reading the blog
     And I follow "Nevybírejte peníze z bankomatu"
     Then "z" and "bankomatu" in the title never part at the end of a line
     And "u" and "nás" in the text never part at the end of a line
+
+  Scenario: A Czech post keeps a number with its unit
+    Given I open the Czech post "policie-by-nas-mela-podvadet"
+    Then "59" and "% zaměstnanců" in the text never part at the end of a line
+    And "80" and "% z" in the text never part at the end of a line

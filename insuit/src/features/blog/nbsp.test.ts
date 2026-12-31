@@ -15,6 +15,23 @@ test('a letter inside a word, or one without a word after it, stays as it is', (
   expect(nbsp('typ B a')).toBe('typ B a')
 })
 
+test.each([
+  ['odevzdalo 59 % zaměstnanců', `odevzdalo 59${NB}% zaměstnanců`],
+  ['Kliklo 80\n% z nich', `Kliklo 80${NB}% z${NB}nich`],
+  ['(0,8–2 %)', `(0,8–2${NB}%)`],
+  ['za 1 200 500 Kč', `za 1${NB}200${NB}500${NB}Kč`],
+  ['9 milionů, 5 tisíc, 8 mm', `9${NB}milionů, 5${NB}tisíc, 8${NB}mm`],
+])('a number holds on to its unit and its thousands: %s', (written, set) => {
+  expect(nbsp(written)).toBe(set)
+})
+
+test.each(['512 kadetům', 'v2 mmj', 'roku 2026 150 lidí', 'od 5 metod'])(
+  'a number before anything else may end a line: %s',
+  text => {
+    expect(nbsp(text)).toBe(text)
+  }
+)
+
 test('the title is shown with no-break spaces in Czech, as written in English', () => {
   expect(shownTitle({ title: 'Peníze z bankomatu', lang: 'cs' })).toBe(`Peníze z${NB}bankomatu`)
   expect(shownTitle({ title: 'A day in a life', lang: 'en' })).toBe('A day in a life')

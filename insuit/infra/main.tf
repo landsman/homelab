@@ -31,9 +31,9 @@ provider "cloudflare" {
 
 # ---------------------------------------------------------------------------
 # Deliberately narrow: this manages the Pages projects, their analytics, the
-# link.insuit.cz record, the zone's MX and verification TXT records (dns.tf), two
-# zone settings and the firewall rules on git.insuit.cz, all at the bottom —
-# nothing else.
+# link.insuit.cz and Maven Central records, two zone settings and the firewall
+# rules on git.insuit.cz, and in dns.tf the zone's MX and verification TXT
+# records. Nothing else.
 #
 # insuit.cz is a hand-curated, live zone — Google Workspace MX, nine Tunnel
 # CNAMEs (git, read, eat, archive, ip, welcome, t1, ...), a GitHub Pages

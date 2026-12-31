@@ -5,7 +5,7 @@
 # and GitHub Pages CNAMEs, the apex/wildcard A + AAAA. Those are provisioned
 # elsewhere and Terraform ignores records it doesn't declare.
 #
-# These already exist in the zone — import before the first apply, see README.
+# These already exist in the zone; imports.tf takes them over.
 # ---------------------------------------------------------------------------
 
 locals {

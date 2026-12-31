@@ -175,7 +175,7 @@ jobs:
   # token, so nothing a PR installs or runs executes beside the Cloudflare one.
   # That build has no analytics token and the placeholder contact address.
   # Whether the PR touches what the site serves. One that only changes
-  # Terraform, tests, scripts or docs gets no preview: there is nothing new to
+  # tests, scripts or docs gets no preview: there is nothing new to
   # look at, and its URL would only repeat main.
   changes:
     if: github.event_name == 'pull_request'

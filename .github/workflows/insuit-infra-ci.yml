@@ -1,7 +1,7 @@
 name: "insuit.cz infra ci"
 
 # Apart from insuit-ci.yml, so a change of Terraform does not build and test the site.
-# No run on main: insuit-infra.yml applies there.
+# PRs only, like domains-ci.yml: the check and the scan already read what gets merged.
 on:
   pull_request:
     paths:

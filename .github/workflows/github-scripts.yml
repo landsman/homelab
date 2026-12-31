@@ -1,6 +1,6 @@
 name: "github scripts"
 
-# The scripts beside the workflows, used by dependabot-title, dashboard-ci and insuit-ci.
+# The scripts beside the workflows, used by dependabot-title, dashboard-ci, insuit-ci and the previews cleanups.
 on:
   workflow_dispatch:
   pull_request:
@@ -20,4 +20,4 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: "shellcheck + script tests"
-        run: shellcheck .github/*.sh && .github/dependabot-title.test.sh && .github/report-comment.test.sh
+        run: shellcheck .github/*.sh && .github/dependabot-title.test.sh && .github/report-comment.test.sh && .github/previews-cleanup.test.sh

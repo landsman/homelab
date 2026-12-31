@@ -1,6 +1,8 @@
 # One-time: the records in dns.tf already exist in the zone, so the first apply
 # takes them over instead of creating them again. One it cannot find fails the
-# plan. Delete this file once that apply went through.
+# plan. Delete this file right after that apply: until then a record changed or
+# deleted by hand, or a CAA record in the zone, fails every apply
+# (cloudflare/terraform-provider-cloudflare#7004).
 data "cloudflare_dns_records" "zone" {
   zone_id = var.cloudflare_zone_id
 }

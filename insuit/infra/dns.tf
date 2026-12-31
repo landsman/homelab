@@ -1,9 +1,12 @@
 # ---------------------------------------------------------------------------
-# Zone identity records — the ones no other system recreates.
+# Hand-made records that are safe to show in a public repo.
 #
-# Deliberately NOT here: the Tunnel CNAMEs (cloudflared owns them), the
-# apex/wildcard A + AAAA (they would name the origin IP) and yt (it names the
-# tailnet). Terraform ignores records it doesn't declare.
+# Deliberately NOT here: the Tunnel CNAMEs (they name the Tunnel UUIDs), the
+# apex/wildcard A + AAAA (the origin IP) and yt (the tailnet). Terraform
+# ignores records it doesn't declare.
+#
+# Taking a block out of this file, or reverting it, DELETES the live record. To
+# only stop managing one, see "DNS in code" in the README.
 #
 # These already exist in the zone; imports.tf takes them over.
 # ---------------------------------------------------------------------------
@@ -30,6 +33,11 @@ resource "cloudflare_dns_record" "mx" {
   content  = each.key
   priority = each.value
   ttl      = 1
+
+  # Mail stops without these: a key dropped from the map fails the apply.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "cloudflare_dns_record" "google_site_verification" {

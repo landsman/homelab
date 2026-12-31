@@ -432,16 +432,31 @@ Once the PR is closed, `.github/workflows/insuit-previews-cleanup.yml` deletes i
 
 ## DNS in code
 
-`infra/dns.tf` holds the records nothing else recreates: the Google Workspace MX,
-the two verification TXT, `www` and `music`. `infra/main.tf` has the link.insuit.cz
-CNAME and the Maven Central TXT.
+`infra/dns.tf` holds the hand-made records that are safe to show in a public repo:
+the Google Workspace MX, the two verification TXT, `www` and `music`.
+`infra/main.tf` has the link.insuit.cz CNAME and the Maven Central TXT.
+
+**Reverting that code, or deleting a block of it, deletes the live record**, the MX
+included, and the apply asks nobody. To only stop managing a record, replace its block with
+
+```hcl
+removed {
+  from = cloudflare_dns_record.music
+  lifecycle {
+    destroy = false
+  }
+}
+```
 
 The rest is only in Cloudflare, and Terraform leaves it alone:
 
-- the Tunnel CNAMEs, which cloudflared owns;
-- the apex and `*`, which would name the origin IP, and `yt`, which names the tailnet;
-- the redirect from the apex to `www`. Cloudflare allows one ruleset per phase per
-  zone, so declaring it would overwrite every other Redirect Rule.
+- the Tunnel CNAMEs, which name the Tunnel UUIDs. Cloudflare adds one with each
+  published route of a tunnel;
+- the apex and `*`, which name the origin IP, and `yt`, which names the tailnet;
+- `www.insuit.cz` as the custom domain of the Pages project `insuit-cz`;
+- the redirect from the apex to `www`, which answers before the origin is asked.
+  Cloudflare allows one ruleset per phase per zone, so declaring it would overwrite
+  every other Redirect Rule.
 
 Never commit a BIND export of the zone. The repo is public, and the export holds
 what Cloudflare's proxy hides: the origin IP, the Tunnel UUIDs and the tailnet name.

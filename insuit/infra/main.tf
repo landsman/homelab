@@ -106,8 +106,8 @@ resource "cloudflare_dns_record" "maven_central_namespace" {
 
 # Web Analytics for www.insuit.cz. Host-based with the snippet in the HTML,
 # not zone-based: auto_install on the zone would inject the beacon into every
-# proxied hostname on insuit.cz (git, read, eat, ...), and this config stays
-# out of the zone for the reasons above. The token is public — every visitor's
+# proxied hostname on insuit.cz (git, read, eat, ...), and they are
+# not this site. The token is public — every visitor's
 # browser gets it — so the pages carry it as a literal.
 resource "cloudflare_web_analytics_site" "site" {
   account_id   = var.cloudflare_account_id
@@ -121,8 +121,8 @@ output "analytics_token" {
 
 # Scrape Shield: Cloudflare rewrites email addresses in HTML served through the
 # zone, so the address on /contact isn't readable to scrapers. A single zone
-# setting — no records, no rulesets — so it can't collide with the hand-kept
-# zone described above. It covers every hostname in the zone;
+# setting — no records, no rulesets — so it can't collide with what is
+# kept by hand in the zone. It covers every hostname in the zone;
 # insuit-cz.pages.dev bypasses it.
 resource "cloudflare_zone_setting" "email_obfuscation" {
   zone_id    = var.cloudflare_zone_id

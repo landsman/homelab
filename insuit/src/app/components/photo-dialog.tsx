@@ -3,11 +3,16 @@ import { Modal } from '@/app/components/modal'
 import { useSwipe } from '@/app/hooks/use-swipe'
 import { m } from '@/paraglide/messages.js'
 
-/**
- * A picture the viewer can show: a markdown title, when it has one, is its caption.
- * One taller than the screen needs its size, or the viewer opens scrolled to its end.
- */
-export type Photo = { src: string; alt: string; title?: string; width?: number; height?: number }
+/** A picture the viewer can show. */
+export type Photo = {
+  src: string
+  alt: string
+  /** Its caption, from the markdown title; without one the caption is `alt`. */
+  title?: string
+  /** Its own size. One taller than the screen needs it, or the viewer opens scrolled to its end. */
+  width?: number
+  height?: number
+}
 
 type Props = {
   /** The photos in gallery order, and which one is shown. */

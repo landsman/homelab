@@ -90,6 +90,11 @@ Feature: Reading the blog
     When I open the letter "Přepis dopisu"
     Then I see the letter captioned "Přepis dopisu z 18. června 2024"
 
+  Scenario: A post's picture has its place before it arrives
+    Given the post's picture "ceska-komora-zivnostniku.jpg" never arrives
+    When I open the Czech post "ceska-komora-zivnostniku"
+    Then a blur of the picture holds its place
+
   Scenario: A shared link shows the post's own picture
     Given I open the post "ban-fireworks-for-good"
     Then a link to it is shared with the picture "Burnt-out fireworks"

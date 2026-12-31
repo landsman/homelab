@@ -3,6 +3,7 @@
    by the blog's routes only (routes/blog.tsx, routes/blog_.$slug.tsx), not with
    the site's styles. Pictures, the photo viewer and the play badge come from
    media.css, shared with the CV. */
+@import './annotated-letter.css';
 
 .blog-list {
   padding: 0;
@@ -438,6 +439,25 @@ button.blog-video:focus-visible {
   max-width: 100%;
   height: auto;
   border-radius: var(--image-radius);
+}
+/* A post's own picture over a blur of it, until it loads (features/blog/picture.tsx). */
+.blog-picture {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  background-size: 100% 100%;
+  border-radius: var(--image-radius);
+}
+.blog-picture img {
+  transition: opacity 0.4s;
+}
+.blog-picture-waiting img {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .blog-picture img {
+    transition: none;
+  }
 }
 .blog-post .content del {
   color: var(--color-muted);

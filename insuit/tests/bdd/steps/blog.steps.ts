@@ -123,3 +123,13 @@ Then('I see the letter captioned {string}', async function (this: AppWorld, capt
     new RegExp(caption)
   )
 })
+
+Given("the post's picture {string} never arrives", async function (this: AppWorld, name: string) {
+  await this.page.route(`**/${name}`, route => route.abort())
+})
+
+Then('a blur of the picture holds its place', async function (this: AppWorld) {
+  const place = this.page.locator('.blog-picture')
+  await expect(place).toHaveCSS('background-image', /^url\("data:image/)
+  expect((await place.boundingBox())!.height).toBeGreaterThan(100)
+})

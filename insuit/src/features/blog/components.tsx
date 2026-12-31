@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from 'react'
 import { Gallery } from '@/features/blog/gallery'
 import { Instagram } from '@/features/blog/instagram'
 import { PhotoHint } from '@/features/blog/photo-hint'
+import { Picture } from '@/features/blog/picture'
 import { Postscript } from '@/features/blog/postscript'
 import { YouTube } from '@/features/blog/youtube'
 import { m } from '@/paraglide/messages.js'
@@ -73,11 +74,11 @@ export const POST_COMPONENTS = {
   img: ({ title, ...props }: ComponentProps<'img'>) =>
     title ? (
       <figure>
-        <img {...props} />
+        <Picture {...props} />
         <figcaption>{title}</figcaption>
       </figure>
     ) : (
-      <img {...props} />
+      <Picture {...props} />
     ),
   // A GFM task's box (`- [x]`) shows a state and is no control: it is named
   // by that state, since its text is not a label for it.

@@ -1,0 +1,80 @@
+/* A letter and what the numbers in it mark (features/blog/annotated-letter.tsx,
+   which loads this with the post that uses it). The list's numbers are the
+   discs drawn in the picture. */
+.annotated-letter {
+  margin-block: calc(var(--space) * 2.5);
+}
+.blog-post .content .annotated-letter figure {
+  margin-top: 0;
+}
+/* White paper on a white page needs a stronger edge than a photo does. */
+.annotated-letter .photo-zoom:not(:hover, :focus-visible) {
+  border-color: light-dark(#aab1b8, var(--color-border));
+}
+.blog-post .content .annotated-letter ol {
+  margin: 0;
+  padding-left: 0;
+}
+.blog-post .content .annotated-letter li {
+  position: relative;
+  padding-left: 48px;
+  font-size: 1rem;
+  line-height: 1.6;
+  /* Not `none`, which takes the list away from VoiceOver in Safari. */
+  list-style-type: '';
+}
+.blog-post .content .annotated-letter li + li {
+  margin-top: calc(var(--space) * 1.4);
+}
+/* What is marked, in bold on a line of its own, and under it why it matters. */
+.blog-post .content .annotated-letter li > strong:first-child {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  letter-spacing: 0;
+  text-wrap: balance;
+  hyphens: manual;
+}
+.blog-post .content .annotated-letter li::before {
+  content: counter(list-item);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+  color: #ffffff;
+  background: #a05d5d;
+  border-radius: 50%;
+  /* Printed too, as the discs in the picture are. */
+  print-color-adjust: exact;
+}
+/* Side by side, wider than the column of text, so the page stays readable. */
+@media (min-width: 1200px) {
+  .annotated-letter {
+    --width: min(1400px, 100vw - 2 * var(--page-padding));
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: calc(var(--space) * 2.5);
+    align-items: center;
+    width: var(--width);
+    margin-inline: calc((100% - var(--width)) / 2);
+  }
+  .blog-post .content .annotated-letter figure {
+    margin-bottom: 0;
+  }
+}
+/* Opened, it is there to be read: full width and scrolled, not shrunk to fit. */
+.annotated-letter-viewer .photo-dialog {
+  overflow: auto;
+  /* Not vh: its end would sit under a phone browser's toolbar. */
+  max-height: 100dvh;
+}
+.blog-post .content .annotated-letter-viewer img {
+  width: clamp(800px, 100vw - 2 * var(--page-padding), 1200px);
+  max-width: none;
+  max-height: none;
+}

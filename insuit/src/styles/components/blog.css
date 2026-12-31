@@ -173,6 +173,10 @@ button.blog-video:focus-visible {
   border-radius: var(--image-radius);
 }
 
+/* A title of two sentences breaks between them before it breaks inside one. */
+.blog-post h1 > span {
+  display: inline-block;
+}
 /* A post's title: one step above its h2s, in their weight. */
 .blog-post h1 {
   font-size: var(--font-size-company);
@@ -586,4 +590,8 @@ button.blog-video:focus-visible {
   font-size: var(--font-size-small);
   line-height: var(--line-height-small);
   color: var(--color-muted);
+}
+/* In the viewer it sits on the near-black backdrop in both themes. */
+.blog-post .content .photo-dialog figcaption {
+  color: var(--color-photo-close);
 }

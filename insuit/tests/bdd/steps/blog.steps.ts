@@ -109,3 +109,17 @@ Then(
     expect(text).toContain(`${word}\u00A0${next}`)
   }
 )
+
+Given('I open the Czech post {string}', async function (this: AppWorld, slug: string) {
+  await this.page.goto(`/cs${ROUTES.blog}/${slug}`)
+})
+
+When('I open the letter {string}', async function (this: AppWorld, name: string) {
+  await this.page.getByRole('button', { name }).click()
+})
+
+Then('I see the letter captioned {string}', async function (this: AppWorld, caption: string) {
+  await expect(this.page.getByRole('dialog', { name: 'Fotka' }).locator('figcaption')).toHaveText(
+    new RegExp(caption)
+  )
+})

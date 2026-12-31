@@ -166,6 +166,12 @@ photo's Page ID there, and `title` names its author and licence. MDX
 itself is JavaScript, so a component's types are checked in its own `.tsx`
 file and not in the post.
 
+A component one post needs is imported by that post, under its front matter, and its
+code and styles load with that post only: `AnnotatedLetter` (`src/features/blog/annotated-letter.tsx`)
+shows a letter beside a numbered list of what is wrong with it. Draw the numbers in the
+picture as white on `#a05d5d` discs, as the list has them; an item is `1. **What** Why it matters.`
+`width` and `height` are the picture's own size.
+
 `<Postscript day="2026-12-29">…</Postscript>` holds what happened after the post was
 written, in a frame with its day, so the original stays as it was. Its text goes
 on lines of its own, a blank one above and below; set `updated` with it.

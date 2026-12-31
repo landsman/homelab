@@ -11,7 +11,7 @@ url() {
   grep -oE 'https://reports\.cucumber\.io/reports/[0-9a-f-]+' | tail -n 1 || true
 }
 
-# ponytail: earlier report comments stay visible; hide them as preview-comment.sh does if they pile up.
+# ponytail: earlier report comments stay visible; hide them as cloudflare/preview-comment.sh does if they pile up.
 post() {
   local repo=$1 pr=$2 url=$3 commit=$4
   gh pr comment "$pr" --repo "$repo" \

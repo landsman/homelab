@@ -111,4 +111,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           URL: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
-        run: 'gh pr comment "$PR" --edit-last --create-if-none --body "pollos.cz preview: $URL"'
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: .github/cloudflare/preview-comment.sh post pollos.cz "$GITHUB_REPOSITORY" "$PR" "$URL" "$COMMIT"

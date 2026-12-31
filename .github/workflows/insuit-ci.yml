@@ -235,7 +235,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           URL: ${{ steps.deploy.outputs.pages-deployment-alias-url || steps.deploy.outputs.deployment-url }}
           COMMIT: ${{ github.event.pull_request.head.sha }}
-        run: insuit/scripts/preview-comment.sh post "$GITHUB_REPOSITORY" "$PR" "$URL" "$COMMIT"
+        run: .github/cloudflare/preview-comment.sh post insuit.cz "$GITHUB_REPOSITORY" "$PR" "$URL" "$COMMIT"
 
   # The local preview the tests ran against is this repo's own reading of
   # Pages' rules (scripts/preview.ts). The same questions go to the real thing

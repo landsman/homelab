@@ -1,6 +1,6 @@
 name: "github scripts"
 
-# The scripts beside the workflows, used by dependabot-title, dashboard-ci, insuit-ci and the previews cleanups.
+# The scripts beside the workflows, and those for Cloudflare previews that insuit.cz and pollos.cz share.
 on:
   workflow_dispatch:
   pull_request:
@@ -21,4 +21,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: "shellcheck + script tests"
-        run: shellcheck .github/*.sh .github/cloudflare/*.sh && .github/dependabot-title.test.sh && .github/report-comment.test.sh && .github/cloudflare/previews-cleanup.test.sh
+        run: |
+          shellcheck .github/*.sh .github/cloudflare/*.sh
+          for t in .github/*.test.sh .github/cloudflare/*.test.sh; do "$t"; done

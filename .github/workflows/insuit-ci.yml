@@ -9,6 +9,8 @@ on:
       # content/ is what the site says, not docs — the CV's cv.md and the
       # blog's posts. Re-included after the skip.
       - 'insuit/content/**'
+      # Terraform has its own checks, insuit-infra-ci.yml.
+      - '!insuit/infra/**'
   push:
     branches: [main]
     paths:
@@ -18,6 +20,8 @@ on:
       # content/ is what the site says, not docs — the CV's cv.md and the
       # blog's posts. Re-included after the skip.
       - 'insuit/content/**'
+      # Terraform has its own checks, insuit-infra-ci.yml.
+      - '!insuit/infra/**'
   workflow_dispatch:
 
 # A new push to the same PR cancels the run still going for the previous one,
@@ -264,25 +268,11 @@ jobs:
           SMOKE_COMMIT: ${{ github.event.pull_request.head.sha }}
         run: make install smoke ARGS=--project=site
 
-  infra:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: insuit/infra
-    steps:
-      - name: "Check out"
-        uses: actions/checkout@v7
-      - name: "Set up Terraform"
-        uses: hashicorp/setup-terraform@v4
-      - name: "Terraform check"
-        run: make ci
-
   # The scan lives in landsman/config and is called, not copied — one place to
   # change the scanner, the image or a default pack for every repo of mine.
   # Its own job so a finding reads as a finding rather than as a broken build.
   security:
     uses: landsman/config/.github/workflows/semgrep.yml@main
     with:
-      packs: p/secrets p/typescript p/terraform
+      packs: p/secrets p/typescript
       path: insuit

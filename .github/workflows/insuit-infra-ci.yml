@@ -1,0 +1,40 @@
+name: "insuit.cz infra ci"
+
+# Apart from insuit-ci.yml, so a change of Terraform does not build and test the site.
+# No run on main: insuit-infra.yml applies there.
+on:
+  pull_request:
+    paths:
+      - 'insuit/infra/**'
+      - '.github/workflows/insuit-infra-ci.yml'
+      - '!**/*.md'
+  workflow_dispatch:
+
+# A new push to a pull request cancels that PR's run still going: only the newest commit's result counts.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: insuit/infra
+    steps:
+      - name: "Check out"
+        uses: actions/checkout@v7
+      - name: "Set up Terraform"
+        uses: hashicorp/setup-terraform@v4
+      - name: "Terraform check"
+        run: make ci
+
+  security:
+    uses: landsman/config/.github/workflows/semgrep.yml@main
+    with:
+      packs: p/secrets p/terraform
+      path: insuit/infra

@@ -183,9 +183,10 @@ A heading takes a short anchor of its own, `## A long title [#short]`, linked as
 
 In a Czech post, a one-letter word (v, k, s, z, o, u, a, i) is kept off the end
 of a line by a no-break space the build puts after it, in the text and the title
-(`src/features/blog/nbsp.ts`), so nobody types `&nbsp;`. A number is
-kept with its unit (59 %, 200 Kč) and its thousands (3 432) the same way; a new unit
-goes on the list in that file. Code is left as it is.
+(`src/features/blog/nbsp.ts`), so nobody types `&nbsp;`.
+In a post in either language, a number is kept with its unit (59 %, 200 Kč,
+9 million) and its thousands (3 432) the same way; a new unit goes on the list in
+that file. Both have to be in one run of text: `**59** %` is not held. Code is left as it is.
 The text of a post in either language hyphenates at the end of a line; headings,
 code and links do not.
 

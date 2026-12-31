@@ -241,15 +241,15 @@ export const rehypePictureHints = () => async (tree: Node) => {
 const VERBATIM = new Set(['pre', 'code', 'kbd', 'script', 'style'])
 
 /**
- * Keeps a Czech post's one-letter words off the end of a line (nbsp), so
- * nobody types &nbsp;. Only text nodes change: a component's props and an
- * expression keep what the post wrote.
+ * Keeps a number with its unit, and a Czech one-letter word with the next word
+ * (nbsp), so nobody types &nbsp;. Only text nodes change: a component's props
+ * and an expression keep what the post wrote.
  */
-export const rehypeCzechNbsp = () => (tree: Node, file: { value: unknown }) => {
+export const rehypeNbsp = () => (tree: Node, file: { value: unknown }) => {
   const front = FRONT_MATTER.exec(String(file.value))?.[1] ?? ''
-  if (!/^lang:\s*cs\s*$/m.test(front)) return
+  const lang = /^lang:\s*(\w+)\s*$/m.exec(front)?.[1] ?? 'en'
   const walk = (node: Node) => {
-    if (node.type === 'text' && node.value) node.value = nbsp(node.value)
+    if (node.type === 'text' && node.value) node.value = nbsp(node.value, lang)
     else if (!VERBATIM.has(node.tagName ?? '')) node.children?.forEach(walk)
   }
   walk(tree)
@@ -291,7 +291,7 @@ export function blogPlugin(): Plugin[] {
       rehypeNumberCode,
       rehypeHeadlessTables,
       rehypeHeadingAnchors,
-      rehypeCzechNbsp,
+      rehypeNbsp,
       rehypePictureHints,
     ],
     // The footnotes' heading is the site's word, whatever the post's language.

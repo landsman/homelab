@@ -133,3 +133,7 @@ Feature: Reading the blog
     Given I open the Czech post "policie-by-nas-mela-podvadet"
     Then "59" and "% zaměstnanců" in the text never part at the end of a line
     And "80" and "% z" in the text never part at the end of a line
+
+  Scenario: An English post keeps a number with its unit
+    Given I open the post "ban-fireworks-for-good"
+    Then "9" and "million euros" in the text never part at the end of a line

@@ -369,8 +369,8 @@ would count an in-app navigation twice.
    Tick **both** Read and Edit on Account Settings. Unlike most Cloudflare
    permissions, Edit does not include Read here: Edit alone creates the site but
    every later refresh of it fails with a 403, and Read alone can't create it
-   (cloudflare/terraform-provider-cloudflare#3234). Apex and www
-   DNS stay manual (see the cutover section).
+   (cloudflare/terraform-provider-cloudflare#3234). What stays
+   out of Terraform is in "DNS in code" below.
 
 4. Create an R2 token scoped to **Object Read & Write on `insuit-cz-tf-state`
    only** — R2 → Manage API tokens.
@@ -432,42 +432,19 @@ Once the PR is closed, `.github/workflows/insuit-previews-cleanup.yml` deletes i
 
 ## DNS in code
 
-`infra/dns.tf` holds the records nothing else recreates: the Google Workspace MX
-and the two verification TXT. `infra/main.tf` has the link.insuit.cz CNAME and the
-Maven Central TXT. The rest of the zone is not declared, so Terraform leaves it alone.
+`infra/dns.tf` holds the records nothing else recreates: the Google Workspace MX,
+the two verification TXT, `www` and `music`. `infra/main.tf` has the link.insuit.cz
+CNAME and the Maven Central TXT.
+
+The rest is only in Cloudflare, and Terraform leaves it alone:
+
+- the Tunnel CNAMEs, which cloudflared owns;
+- the apex and `*`, which would name the origin IP, and `yt`, which names the tailnet;
+- the redirect from the apex to `www`. Cloudflare allows one ruleset per phase per
+  zone, so declaring it would overwrite every other Redirect Rule.
 
 Never commit a BIND export of the zone. The repo is public, and the export holds
 what Cloudflare's proxy hides: the origin IP, the Tunnel UUIDs and the tailnet name.
-
-## DNS cutover (manual, deliberate)
-
-`insuit.cz` is a live, hand-curated zone: Google Workspace MX, nine Tunnel
-CNAMEs, a GitHub Pages CNAME, a proxied wildcard, and existing Redirect Rules.
-Terraform never touches records it doesn't declare, so none of that is at risk —
-but the apex and `www` need changing by hand, because two collisions make them
-unsafe to automate:
-
-- Both already hold **A + AAAA** records. A CNAME cannot coexist with A/AAAA on
-  the same name, so a declared `cloudflare_dns_record` would fail the apply.
-- Cloudflare allows **one ruleset per phase per zone**. Managing
-  `http_request_dynamic_redirect` in Terraform would overwrite _every_ Redirect
-  Rule in the zone, including the live `www.insuit.cz → github.com/landsman` one.
-
-Today the domain serves: `insuit.cz` → 301 → `www.insuit.cz` → 301 →
-`github.com/landsman`.
-
-To point it at this site, in the Cloudflare dashboard:
-
-1. **Redirect Rules** → delete (or disable) the `www.insuit.cz →
-   github.com/landsman` rule. Keep the apex→www rule; it's the direction this
-   site's `og:url` already assumes.
-2. **DNS** → delete the A and AAAA records on `www.insuit.cz`, and replace them
-   with `CNAME www → insuit-cz.pages.dev`, proxied.
-3. **Workers & Pages → insuit-cz → Custom domains** → add `www.insuit.cz`.
-4. Leave the apex A/AAAA and the `*` wildcard alone — the apex→www rule fires at
-   the edge before origin, so the apex never needs to reach the origin.
-
-Verify with `curl -sI https://www.insuit.cz` before and after.
 
 ## link.insuit.cz (the printed CV's QR codes)
 

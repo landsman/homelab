@@ -10,7 +10,7 @@ locals {
   record_ids = {
     for r in data.cloudflare_dns_records.zone.result :
     "${r.type} ${r.name} ${trim(r.content, "\"")}" => r.id...
-    if contains(["MX", "TXT"], r.type)
+    if contains(["CNAME", "MX", "TXT"], r.type)
   }
 }
 
@@ -28,4 +28,14 @@ import {
 import {
   to = cloudflare_dns_record.github_pages_challenge
   id = "${var.cloudflare_zone_id}/${one(local.record_ids["TXT _github-pages-challenge-landsman.insuit.cz e9ede38a78b41f517f450a444a3e49"])}"
+}
+
+import {
+  to = cloudflare_dns_record.www
+  id = "${var.cloudflare_zone_id}/${one(local.record_ids["CNAME www.insuit.cz insuit-cz.pages.dev"])}"
+}
+
+import {
+  to = cloudflare_dns_record.music
+  id = "${var.cloudflare_zone_id}/${one(local.record_ids["CNAME music.insuit.cz landsman.github.io"])}"
 }

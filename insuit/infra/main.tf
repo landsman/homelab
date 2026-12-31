@@ -32,31 +32,20 @@ provider "cloudflare" {
 # ---------------------------------------------------------------------------
 # Deliberately narrow: this manages the Pages projects, their analytics, the
 # link.insuit.cz and Maven Central records, two zone settings and the firewall
-# rules on git.insuit.cz, and in dns.tf the zone's MX and verification TXT
+# rules on git.insuit.cz, and in dns.tf the MX, verification TXT, www and music
 # records. Nothing else.
 #
-# insuit.cz is a hand-curated, live zone — Google Workspace MX, nine Tunnel
-# CNAMEs (git, read, eat, archive, ip, welcome, t1, ...), a GitHub Pages
-# CNAME, a proxied wildcard, and existing Redirect Rules. Terraform does not
-# touch records it doesn't declare, so all of that is safe as written.
+# insuit.cz is a live zone with more in it: Tunnel CNAMEs, a proxied wildcard,
+# Redirect Rules. Terraform does not touch what it doesn't declare.
 #
 # What is NOT managed here, and why:
 #
-#   * apex and www DNS. Both already hold A + AAAA records. A CNAME cannot
-#     coexist with A/AAAA on the same name, so declaring one would fail the
-#     apply — or, worse, replace a record the rest of the zone depends on.
-#     Cut these over by hand (see README) once you're ready to move the site.
-#
 #   * cloudflare_ruleset for http_request_dynamic_redirect. Cloudflare allows
 #     exactly ONE ruleset per phase per zone, so managing that phase here
-#     would silently overwrite every Redirect Rule already in the zone —
-#     including the live www.insuit.cz -> github.com/landsman rule. Not worth
-#     owning for a single apex->www redirect that already exists.
+#     would silently overwrite every Redirect Rule already in the zone. Not
+#     worth owning for a single apex->www redirect that already exists.
 #
-#   * cloudflare_pages_domain for apex and www. Attaching a custom domain can
-#     provision DNS on a same-account zone, which is the same collision as
-#     above. Attach those in the dashboard as part of the manual cutover.
-#     link.insuit.cz is the exception, at the links project below.
+#   * cloudflare_pages_domain for www. It was attached in the dashboard.
 # ---------------------------------------------------------------------------
 
 resource "cloudflare_pages_project" "site" {
@@ -85,7 +74,7 @@ resource "cloudflare_pages_project" "links" {
   production_branch = "main"
 }
 
-# Unlike apex and www, link had no record of its own — only the proxied
+# link had no record of its own — only the proxied
 # wildcard caught it, and sent every QR code to a 404 on the wildcard's origin.
 # A specific name outranks the wildcard, so this record collides with nothing.
 # Attaching the domain over the API does not create the record; both are here.
@@ -133,8 +122,8 @@ output "analytics_token" {
 # Scrape Shield: Cloudflare rewrites email addresses in HTML served through the
 # zone, so the address on /contact isn't readable to scrapers. A single zone
 # setting — no records, no rulesets — so it can't collide with the hand-kept
-# zone described above. It covers every hostname in the zone, and applies to the
-# site only once www is cut over to Pages; insuit-cz.pages.dev bypasses it.
+# zone described above. It covers every hostname in the zone;
+# insuit-cz.pages.dev bypasses it.
 resource "cloudflare_zone_setting" "email_obfuscation" {
   zone_id    = var.cloudflare_zone_id
   setting_id = "email_obfuscation"

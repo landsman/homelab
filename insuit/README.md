@@ -418,8 +418,11 @@ apply. Start the deploy by hand (`gh workflow run insuit-deploy.yml`):
 The apply is `gh workflow run insuit-infra.yml`. On a new account it goes first:
 the deploy needs its Pages projects and its token.
 
-PRs run `.github/workflows/insuit-ci.yml` — `make qa`, the e2e and Cucumber
-suites against the built site, and `terraform fmt`/`validate`. The Cucumber
+PRs that touch `insuit/infra/` run `.github/workflows/insuit-infra-ci.yml`:
+`terraform fmt`/`validate` and a security scan. PRs that touch anything else in
+`insuit/`, except `*.md` outside `content/`, run `.github/workflows/insuit-ci.yml`:
+`make qa`, the e2e and Cucumber suites against the built site, and a security scan.
+A PR with both runs both. The Cucumber
 report is published to reports.cucumber.io, its link in the "Feature tests" log
 for 24 hours, and kept 14 days as the run's `cucumber-report` artifact. When the feature
 tests fail on a PR, the link is also commented on it. Each PR from a branch of this

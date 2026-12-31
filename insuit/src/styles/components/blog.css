@@ -591,3 +591,7 @@ button.blog-video:focus-visible {
   line-height: var(--line-height-small);
   color: var(--color-muted);
 }
+/* In the viewer it sits on the near-black backdrop in both themes. */
+.blog-post .content .photo-dialog figcaption {
+  color: var(--color-photo-close);
+}

@@ -429,7 +429,7 @@ test('a letter stands beside its list on a wide screen, above it on a narrow one
   await page.goto(LETTER_POST)
   await waitForApp(page)
   const picture = page.getByRole('button', { name: /Přepis dopisu/ })
-  const first = page.getByRole('listitem').filter({ hasText: 'Číslo jednací a razítko' })
+  const first = page.locator('.annotated-letter li').first()
   const boxes = async () => {
     const [a, b] = [await picture.boundingBox(), await first.boundingBox()]
     if (!a || !b) throw new Error('not laid out')
@@ -444,17 +444,32 @@ test('a letter stands beside its list on a wide screen, above it on a narrow one
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0)
   }
 
+  // Opened, it is taller than the screen and starts at its top.
+  const viewer = page.getByRole('dialog', { name: 'Fotka' })
+  await picture.click()
+  await expect.poll(() => viewer.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true)
+  expect(await viewer.evaluate(el => el.scrollTop)).toBe(0)
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+
   await page.setViewportSize(NARROW_PHONE)
   const { a, b } = await boxes()
   expect(b.y).toBeGreaterThan(a.y + a.height)
 
-  // Opened, it is wider than the phone and scrolls, so its text can be read.
+  // On a phone it is wider than the screen and scrolls, so its text can be read.
   await picture.click()
-  const viewer = page.getByRole('dialog', { name: 'Fotka' })
   await expect(viewer).toBeVisible()
   expect(await viewer.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true)
   await page.keyboard.press('Escape')
   await expect(viewer).toBeHidden()
+})
+
+test('a letter keeps its place on the page before its picture arrives', async ({ page }) => {
+  await page.route('**/*-dopis.webp', route => route.abort())
+  await page.setViewportSize(WIDE)
+  await page.goto(LETTER_POST)
+  const box = await page.locator('.annotated-letter .photo-zoom img').boundingBox()
+  expect(box?.height).toBeGreaterThan(box?.width ?? Infinity)
 })
 
 test('a title of two sentences breaks between them', async ({ page }) => {

@@ -4,6 +4,9 @@ import { getLocale } from '@/paraglide/runtime.js'
 import styles from '@/styles/components/annotated-letter.css?url'
 
 type Props = Photo & {
+  /** The picture's own size, which holds its place until it loads. */
+  width: number
+  height: number
   /** A numbered list, each item `**What** Why it matters.` */
   children: ReactNode
 }
@@ -23,7 +26,7 @@ export function AnnotatedLetter({ children, ...letter }: Props) {
       <link rel="stylesheet" href={styles} precedence="post" />
       <figure>
         <button type="button" className="photo-zoom" onClick={() => setOpen(true)}>
-          <img src={letter.src} alt={letter.alt} />
+          <img src={letter.src} alt={letter.alt} width={letter.width} height={letter.height} />
         </button>
         {letter.title && <figcaption>{letter.title}</figcaption>}
       </figure>

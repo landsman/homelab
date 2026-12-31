@@ -3,8 +3,11 @@ import { Modal } from '@/app/components/modal'
 import { useSwipe } from '@/app/hooks/use-swipe'
 import { m } from '@/paraglide/messages.js'
 
-/** A picture the viewer can show: a markdown title, when it has one, is its caption. */
-export type Photo = { src: string; alt: string; title?: string }
+/**
+ * A picture the viewer can show: a markdown title, when it has one, is its caption.
+ * One taller than the screen needs its size, or the viewer opens scrolled to its end.
+ */
+export type Photo = { src: string; alt: string; title?: string; width?: number; height?: number }
 
 type Props = {
   /** The photos in gallery order, and which one is shown. */
@@ -61,7 +64,13 @@ export function PhotoDialog({ zoom, onStep, onClose }: Props) {
       {photo && (
         <figure {...swipe}>
           {/* The full-size photo closes on a click anywhere on it, too. */}
-          <img src={photo.src} alt={photo.alt} onClick={() => dialog.current?.close()} />
+          <img
+            src={photo.src}
+            alt={photo.alt}
+            width={photo.width}
+            height={photo.height}
+            onClick={() => dialog.current?.close()}
+          />
           {/* A markdown title (`![alt](src "caption")`) wins; otherwise the alt text. */}
           <figcaption>{photo.title || photo.alt}</figcaption>
         </figure>

@@ -49,6 +49,8 @@
   color: #ffffff;
   background: #a05d5d;
   border-radius: 50%;
+  /* Printed too, as the discs in the picture are. */
+  print-color-adjust: exact;
 }
 /* Side by side, wider than the column of text, so the page stays readable. */
 @media (min-width: 1200px) {
@@ -68,6 +70,8 @@
 /* Opened, it is there to be read: full width and scrolled, not shrunk to fit. */
 .annotated-letter-viewer .photo-dialog {
   overflow: auto;
+  /* Not vh: its end would sit under a phone browser's toolbar. */
+  max-height: 100dvh;
 }
 .blog-post .content .annotated-letter-viewer img {
   width: clamp(800px, 100vw - 2 * var(--page-padding), 1200px);
